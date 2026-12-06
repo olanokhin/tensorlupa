@@ -198,7 +198,8 @@ export class AttentionView {
       g2.strokeStyle = linked ? '#f2b33d' : 'rgba(255,255,255,0.28)'; g2.lineWidth = 1; g2.beginPath();
       g2.moveTo(50, y1); g2.lineTo(46, y1); g2.lineTo(46, y2); g2.lineTo(50, y2); g2.stroke();
       g2.save(); g2.translate(36, (y1 + y2) / 2); g2.rotate(-Math.PI / 2); g2.font = `600 11px ${ui}`; g2.fillStyle = linked ? '#ffe08a' : ink2; g2.textAlign = 'center';
-      g2.fillText(tx('a.layer', { n: l + 1 }), 0, 0); g2.restore();
+      const ln = this.info.layerNames?.[l];      // micro-qwen4: the model's own layer numbers (q4.js)
+      g2.fillText(ln ? tx(ln.kind === 'decoder' ? 'a.layer.loop' : 'a.layer', { n: ln.n }) : tx('a.layer', { n: l + 1 }), 0, 0); g2.restore();
       // GQA: головы группы читают одни и те же ключи и значения
       const G = g.NH / this.info.kvHeads;
       if (G > 1) for (let k = 0; k < this.info.kvHeads; k++) { const a = g.rowY(l, k * G) + 3, b = g.rowY(l, k * G + G - 1) + g.rowH - 3;

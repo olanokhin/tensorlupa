@@ -1,4 +1,4 @@
-// Copy of esp/mq4.h from micro-qwen4 (commit ee39a52), the same C engine as the ESP32-S3 firmware.
+// Copy of esp/mq4.h from micro-qwen4 (commit b8c7ddf), the same C engine as the ESP32-S3 firmware.
 // Update with scripts/sync-engine4.sh; do not edit here.
 // micro-qwen4: one-token decode of the Qwen4-style hybrid (Gated DeltaNet + gated full attention) in plain C,
 // for the Mac (checks against MLX) and the ESP32-S3 (speed and memory on the board).
@@ -124,6 +124,7 @@ typedef struct {
     float *mlp_out;    // [L][d]: the MoE MLP's contribution
     float *attn_p;     // [L][H][max_pos]: attention weights of this token over positions 0..pos (attention layers)
     float *head_out;   // [L][H*hd]: gated head outputs before the out projection (attention layers)
+    float *v_out;      // [L][kvh*hd]: the value this token puts into the cache (attention layers; decoder: from memory)
     float *gdn_beta;   // [L][nv]: write strength of every value head (GDN layers)
     float *gdn_decay;  // [L][nv]: how much of the state it keeps, a = exp(g)
     float *gdn_out;    // [L][nv*dv]: head outputs after the gated norm, before the out projection

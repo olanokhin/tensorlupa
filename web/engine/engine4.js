@@ -110,6 +110,7 @@ export class Engine4 extends Engine {
       resid: this.f32(this.f.tr_resid, (L + 1) * d),
       mixOut: this.f32(this.f.tr_mix_out, L * d), mlpOut: this.f32(this.f.tr_mlp_out, L * d), attnP,
       headOut: this.f32(this.f.tr_head_out, L * H * this.info.headDim),
+      vOut: this.f32(this.f.tr_v_out, L * this.info.kvHeads * this.info.headDim),
       gdnBeta: this.f32(this.f.tr_gdn_beta, L * NV), gdnDecay: this.f32(this.f.tr_gdn_decay, L * NV),
       gdnOut: this.f32(this.f.tr_gdn_out, L * NV * DV), gdnState: this.f32(this.f.tr_gdn_state, L * NV * DK * DV),
       routerP: this.f32(this.f.tr_router_p, L * E), pick: this.i32(this.f.tr_pick, L * K),
@@ -138,5 +139,15 @@ export class Engine4 extends Engine {
     return { prompt, words, nPrompt, settings: { ...this.cfg }, steps };
   }
 
-  weights() { throw new Error('weights: not in the micro-qwen4 engine yet'); }
+  // The out projection of layer l in float ('o': [dim × heads·headDim] for attention layers), as Engine.weights.
+  weights(layer, which) {
+    if (which !== 'o') throw new Error('weights: only "o" in the micro-qwen4 engine');
+    this.wcache = this.wcache || {};
+    if (!this.wcache[layer]) {
+      const cols = this.info.layerKinds[layer] === 'gdn' ? this.info.gdnHeads * this.info.gdnValueDim : this.info.heads * this.info.headDim;
+      const p = this.f.weights(layer, 0) >> 2;
+      this.wcache[layer] = this.M.HEAPF32.slice(p, p + this.info.dim * cols);
+    }
+    return this.wcache[layer];
+  }
 }

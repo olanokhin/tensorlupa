@@ -4,7 +4,7 @@
 
 const all = [];
 
-export function popover(btn, pop, { align = 'right', onOpen } = {}) {
+export function popover(btn, pop, { align = 'right', onOpen, onClose } = {}) {
   pop.hidden = true;
   document.body.appendChild(pop);
   const place = () => {
@@ -16,6 +16,7 @@ export function popover(btn, pop, { align = 'right', onOpen } = {}) {
   const api = {
     open(on) {
       if (on) { all.forEach((p) => p !== api && p.open(false)); place(); onOpen?.(); }
+      else if (!pop.hidden) onClose?.();
       pop.hidden = !on; btn.classList.toggle('open', on); btn.setAttribute('aria-expanded', String(on));
     },
     get isOpen() { return !pop.hidden; },

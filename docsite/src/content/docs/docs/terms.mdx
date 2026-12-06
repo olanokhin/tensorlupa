@@ -10,7 +10,8 @@ The studio uses the terms you will meet in papers, code and documentation. This 
 | **language model** | A language model predicts the next piece of text. It reads what is written so far, scores every possible next token, picks one, adds it and repeats. [article](../glossary/language-model/) |
 | **token** | A token is a piece of text the model reads and writes: a whole word, part of a word or a sign. micro-qwen3 knows 4,096 of them. [article](../glossary/token/) |
 | **prompt** | The prompt is everything the model reads before it answers: here, your request wrapped in chat markers. The completion is what it writes after. [article](../glossary/prompt/) |
-| **special token** | A special token is a reserved marker, not text: `<\|im_start\|>` and `<\|im_end\|>` open and close a turn of the chat, `<\|endoftext\|>` ends a text. The model ends a story by writing `<\|im_end\|>` itself. [article](../glossary/special-tokens/) |
+| **special token** | A special token is a reserved marker, not text. In micro-qwen3, `<\|im_start\|>` and `<\|im_end\|>` open and close a turn of the chat; in micro-qwen4, USER, WORDS, FEATURES, SENTENCE and ASSISTANT mark the parts of an order. `<\|endoftext\|>` ends a text. The model ends a story itself, by writing such a marker. [article](../glossary/special-tokens/) |
+| **features** | Features are extra wishes of an order in micro-qwen4, as in its training data: a dialogue, a bad ending, a moral, a twist. Each one becomes a special token of the order. [article](../glossary/undefined/) |
 | **Instruct** | Instruct: the model follows a request written in the chat format, here a story with your words. [article](../glossary/instruct/) |
 | **Completion** | Completion: the model simply continues the text you started, without any request. [article](../glossary/completion/) |
 | **base model** | A base model only continues text. It has not been taught to follow requests. [article](../glossary/completion/) |

@@ -10,7 +10,7 @@ import { Controls } from './controls.js';
 import { MModel } from './mmodel.js';
 import { MAttn } from './mattn.js';
 import { DocPane } from './docs.js';
-import { DEF, QK, linkDefaults, DEMO_SEED, COMPLETION_SEED, MODELS, parseWords, PICKS_ALL, countRun, DOC_SLUG } from './core.js';
+import { DEF, QK, linkDefaults, DEMO_SEED, COMPLETION_SEED, MODELS, MODELS3, parseWords, PICKS_ALL, countRun, DOC_SLUG } from './core.js';
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -144,7 +144,7 @@ function buildSheet() {
   panes.push(new Controls(sr, P, live).slider('speed', L('speed'), 1, 120, 1).toggle('autoplay', L('autoplay')));
   const bits = document.createElement('div'); bits.className = 'm-bits';
   bits.innerHTML = `<span class="ctl-l">${t('mob.weights')}</span><span class="pair" id="m-bits">` +
-    MODELS.map((x) => `<button class="pair-o${x.bits === S.bits ? ' on' : ''}" data-v="${x.bits}">${t('mob.bits', { n: x.bits })}</button>`).join('') + '</span>';
+    MODELS3.map((x) => `<button class="pair-o${x.bits === S.bits ? ' on' : ''}" data-v="${x.bits}">${t('mob.bits', { n: x.bits })}</button>`).join('') + '</span>';
   sr.appendChild(bits);
   bits.addEventListener('click', (e) => { const b = e.target.closest('.pair-o'); if (!b || Number(b.dataset.v) === S.bits) return;
     try { localStorage.setItem('mq.bits', b.dataset.v); } catch { /* без памяти */ }
@@ -454,7 +454,7 @@ async function boot() {
   S.docs = new DocPane(document.querySelector('[data-pane=docs]'), { t, home: DOCS_HOME, onStudio: (href) => openStudioLink(href) });
   setTab(S.tab);
   try {
-    const file = (MODELS.find((x) => x.bits === S.bits) || MODELS[0]).file;
+    const file = (MODELS3.find((x) => x.bits === S.bits) || MODELS3[0]).file;
     S.engine = await loadEngine(new Uint8Array(await (await fetch(file)).arrayBuffer()));
   } catch (e) { $('m-status').textContent = t('status.fail', { msg: e.message }); $('m-status').classList.add('fail'); return; }
   $('m-status').hidden = true;

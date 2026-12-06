@@ -22,6 +22,7 @@ To add a language: add its code to `LANGS` in the source and fill `word` and `ti
 | token | calque |  | токен | токен | token |  |
 | prompt | calque |  | промпт | промпт | prompt |  |
 | special token | translate |  | служебный токен | служебный токен | special-tokens |  |
+| features | translate |  | особенности | особенности | undefined | TinyStoriesInstruct: "Features: Dialogue, BadEnding, MoralValue, Twist" |
 | Instruct | keep |  | по инструкции | Instruct | instruct | instruct models on Hugging Face |
 | Completion | keep |  | продолжение текста | Completion | completion | completions API, base models |
 | base model | translate |  | базовая модель | базовая модель | completion |  |
@@ -77,8 +78,13 @@ To add a language: add its code to `LANGS` in the source and fill `word` and `ti
 
 **special token**
 
-- en: A special token is a reserved marker, not text: &lt;|im_start|> and &lt;|im_end|> open and close a turn of the chat, &lt;|endoftext|> ends a text. The model ends a story by writing &lt;|im_end|> itself.
-- ru: Special token · служебный токен. Зарезервированная метка, а не текст. &lt;|im_start|> и &lt;|im_end|> открывают и закрывают реплику в чате, &lt;|endoftext|> завершает текст. Историю модель заканчивает сама, когда пишет &lt;|im_end|>.
+- en: A special token is a reserved marker, not text. In micro-qwen3, &lt;|im_start|> and &lt;|im_end|> open and close a turn of the chat; in micro-qwen4, USER, WORDS, FEATURES, SENTENCE and ASSISTANT mark the parts of an order. &lt;|endoftext|> ends a text. The model ends a story itself, by writing such a marker.
+- ru: Special token · служебный токен. Зарезервированная метка, а не текст. У micro-qwen3 метки &lt;|im_start|> и &lt;|im_end|> открывают и закрывают реплику в чате, у micro-qwen4 метки USER, WORDS, FEATURES, SENTENCE и ASSISTANT размечают части заказа. &lt;|endoftext|> завершает текст. Историю модель заканчивает сама, когда пишет такую метку.
+
+**features**
+
+- en: Features are extra wishes of an order in micro-qwen4, as in its training data: a dialogue, a bad ending, a moral, a twist. Each one becomes a special token of the order.
+- ru: Features · особенности. Дополнительные пожелания к заказу у micro-qwen4, как в её обучающих данных: диалог, плохой конец, мораль, поворот. Каждая становится служебным токеном заказа.
 
 **Instruct**
 

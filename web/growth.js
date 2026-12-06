@@ -11,7 +11,8 @@ export class GrowthChart {
     this.cv = canvas; this.info = info; this.pos = 0;
     const { dim: d, inter: I, layers: L, heads: H, kvHeads: KV, headDim: hd, vocab: V } = info;
     // умножений на токен в матрицах: q, k, v, o, gate, up, down в каждом слое + выходной слой
-    this.M = L * (d * H * hd + 2 * d * KV * hd + H * hd * d + 3 * d * I) + V * d;
+    // micro-qwen4: the count comes with info (q4.js macs: GDN layers, the picked experts, the decoder)
+    this.M = info.macs ?? L * (d * H * hd + 2 * d * KV * hd + H * hd * d + 3 * d * I) + V * d;
     this.A1 = L * H * 2 * hd;                       // attention: на каждую пару «запрос–ключ» q·k и вклад в сумму по V
     this.cross = Math.ceil(this.M / this.A1);        // позиция, где attention на токен сравнялся бы с матрицами
     new ResizeObserver(() => this.draw()).observe(canvas);

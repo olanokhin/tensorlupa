@@ -48,6 +48,7 @@ float *viz_tr_mix_out(void);         // [L][d]: GDN or attention contribution
 float *viz_tr_mlp_out(void);         // [L][d]: MoE contribution
 float *viz_tr_attn_p(void);          // [L][H][max_pos]: attention layers only (GDN rows stay zero)
 float *viz_tr_head_out(void);        // [L][H*hd]
+float *viz_tr_v_out(void);           // [L][kvh*hd]: the value this token puts into the cache (attention layers)
 float *viz_tr_gdn_beta(void);        // [L][nv]
 float *viz_tr_gdn_decay(void);       // [L][nv]
 float *viz_tr_gdn_out(void);         // [L][nv*dv]
@@ -58,6 +59,9 @@ float *viz_tr_pick_w(void);          // [L][K]
 float *viz_tr_shared_g(void);        // [L]
 float *viz_tr_mem(void);             // [d]: this token's loop memory
 float *viz_tr_final_norm(void);      // [d]
+
+// the out projection of layer l in float, which 0: [dim][in] (attention: in = H·hd); the buffer lives until the next call
+float *viz_weights(int layer, int which);
 
 float *viz_logits_raw(void);
 float *viz_logits_final(void);       // after bias, automaton mask, loop penalty, and the ids without text masked

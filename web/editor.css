@@ -100,6 +100,7 @@ button:disabled { opacity: .5; cursor: default; }
 .tok:hover { background: #ffffff14; }
 .tok.prompt { color: var(--prompt); }
 .tok.special { color: var(--dim); font-size: 11px; }
+.tok.special + .tok.special { margin-left: 5px; }   /* метки заказа micro-qwen4 идут подряд: USER WORDS, а не USERWORDS */
 .tok.forced { box-shadow: inset 0 -3px 0 var(--forced); }
 .tok.biased { box-shadow: inset 0 -1px 0 var(--bias); }
 .tok.word { color: var(--accent-2); }
@@ -1448,6 +1449,25 @@ a.brand { gap: calc(var(--pad) - 1px) !important; }
 .field .model-pill::before { display: none !important; }
 .field .model-pill:hover, .field .model-pill.open, .field #mode:hover { background-color: rgba(255, 255, 255, 0.06) !important; }
 .field #mode { font: var(--ctl-font) !important; }
+/* micro-qwen4: особенности заказа — последний элемент поля, того же вида, что пилюля модели */
+.field .feats-btn { flex: none; display: inline-flex; align-items: center; gap: 6px; padding: 0 10px 0 12px !important; font: var(--ctl-font) !important; color: var(--ink-2) !important; white-space: nowrap; border-radius: 0 var(--r-control) var(--r-control) 0 !important; }
+.field .feats-btn:hover, .field .feats-btn.open { color: var(--ink-1) !important; background-color: rgba(255, 255, 255, 0.06) !important; }
+.field .feats-btn svg { width: 11px; height: 11px; opacity: 0.7; transition: transform 200ms; }
+.field .feats-btn.open svg { transform: rotate(180deg); }
+.field > input:has(~ .feats-btn:not([hidden])) { border-radius: 0 !important; }
+.feats-sent label { display: flex; flex-direction: column; gap: 2px; }
+.feats-sent b { font: 600 13px var(--ui); color: var(--ink-1); }
+.feats-sent small { font: 12px var(--ui); color: var(--ink-3); }
+.feats-sent input { margin-top: 8px; height: 30px; padding: 0 10px; border-radius: 8px; border: 0; background: rgba(255, 255, 255, 0.07); color: var(--ink-1); font: 12.5px var(--ui); box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.12); }
+.feats-sent input:focus { outline: none; box-shadow: inset 0 0 0 1px rgba(242, 179, 61, 0.5); }
+/* micro-qwen4: окно «Модель» до следующего этапа — карточка со слоями */
+.q4-pane { position: absolute; inset: 0; display: flex; align-items: safe center; justify-content: center; padding: 16px 20px; overflow: auto; }
+.q4-card { max-width: 420px; padding: 16px 20px; border-radius: var(--r-surface); background: rgba(255, 255, 255, 0.04); box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.1); color: var(--ink-2); font: 13px/19px var(--ui); }
+.q4-card .q4-t { font: 600 14px var(--ui); color: var(--ink-1); margin-bottom: 8px; }
+.q4-card ol { margin: 0 0 10px; padding-left: 0; list-style: none; }
+.q4-card li { margin: 3px 0; }
+.q4-card li b { display: inline-block; min-width: 64px; color: var(--ink-1); font-weight: 600; }
+.q4-card .note { color: var(--ink-3); font-size: 12.5px; }
 /* кнопки: Tour, Docs, Share, кубик, «О проекте», язык — одно и то же стекло */
 #top .tour-btn, #top .navpad-btn, #top .lang-btn { position: relative; height: var(--ctl-h) !important; border-radius: var(--r-control) !important; font: var(--ctl-font) !important;
   color: var(--ink-1) !important; opacity: 1 !important; background: var(--btn-bg) !important; box-shadow: var(--btn-shadow) !important;

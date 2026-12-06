@@ -10,7 +10,8 @@ const rms = (a) => { let q = 0; for (const x of a) q += x * x; return Math.sqrt(
 
 // сколько очков вектор v (часть остаточного потока шага step) добавил логиту токена tok
 export function partLogit(engine, step, v, tok) {
-  const { layers: L, dim: d } = engine.info, xf = step.resid.subarray(L * d, (L + 1) * d);
+  // residLayers: micro-qwen4's attention view counts only the attention layers, the stream has all of them (q4.js)
+  const { dim: d } = engine.info, L = engine.info.residLayers ?? engine.info.layers, xf = step.resid.subarray(L * d, (L + 1) * d);
   const rv = rms(v); return rv < 1e-9 ? 0 : engine.lens(v)[tok] * rv / rms(xf);
 }
 

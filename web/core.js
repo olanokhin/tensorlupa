@@ -21,10 +21,21 @@ export const COMPLETION_SEED = { 8: 1246, 4: 633 };
 // одна модель, две версии весов: 8 бит — по умолчанию, качество как у полных весов; 4 бит (W4R) — сжатая, как на плате
 // ESP32. Выбор версии хранится в браузере и попадает в ссылку на эксперимент (q=8 / q=4): получатель увидит ту же
 // историю. Старые ссылки без q сделаны на 4-битной версии — она для них и остаётся
+// micro-qwen4 (arch 'qwen4'): the second model, a Qwen4-style hybrid (Gated DeltaNet + attention, MoE, loops), 8-bit;
+// chosen with m=q4 in the link and 'mq.model' = 'q4' in the browser; the qwen3 versions keep q=8 / q=4
 export const MODELS = [
-  { id: 'micro-qwen3', bits: 8, file: 'model-8bit.bin', params: 1056656 },
-  { id: 'micro-qwen3', bits: 4, file: 'model.bin', params: 1056656 },
+  { id: 'micro-qwen3', arch: 'qwen3', bits: 8, file: 'model-8bit.bin', params: 1056656 },
+  { id: 'micro-qwen3', arch: 'qwen3', bits: 4, file: 'model.bin', params: 1056656 },
+  { id: 'micro-qwen4', arch: 'qwen4', bits: 8, file: 'model4-8bit.mq4w', params: 15220082 },
 ];
+export const MODELS3 = MODELS.filter((m) => m.arch === 'qwen3');
+// micro-qwen4: its own defaults. The corpus penalty is off (its table is in micro-qwen3 token ids), answers are longer
+// (micro-qwen4's evals allow 320 tokens). Seeds: the same search as for micro-qwen3 (all words, ended by itself, no
+// repeated sentences, fewest repeated three-word runs), picked from 300 seeds per order.
+export const DEF4 = { ...DEF, loopPenalty: false, maxNew: 320 };
+export const DEMO_SEED4 = 278;
+export const COMPLETION_SEED4 = 40;
+
 
 // Ключевые слова: движок понимает до трёх английских слов (a–z, дефис, апостроф, до 23 букв), разделители — пробел
 // или запятая. Лишние и неанглийские слова не уходят ни в движок, ни в промпт (иначе модель просят то, что не подталкивают),
@@ -43,6 +54,11 @@ export function parseWords(raw) {
 export const PICKS_ALL = [
   ['dragon, cookie, school', 3, 1111], ['share, toy, kind', 147, 1238], ['find, treasure, brave', 319, 705],
   ['run, dog, fast', 1158, 1339], ['fly, kite, red', 670, 1409], ['play, ball, happy', 273, 711], ['robot, moon', 1002, 474],
+];
+// the same orders for micro-qwen4: [words, seed]
+export const PICKS4 = [
+  ['dragon, cookie, school', 278], ['share, toy, kind', 182], ['find, treasure, brave', 275],
+  ['run, dog, fast', 148], ['fly, kite, red', 51], ['play, ball, happy', 187], ['robot, moon', 298],
 ];
 
 // Счётчик прогонов на главной: после каждой готовой истории — анонимный «+1» на наш же сервер (tensorlupa.com/api/run).

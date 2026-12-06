@@ -1,4 +1,4 @@
-// Copy of esp/mq4_image.c from micro-qwen4 (commit ee39a52), the same C engine as the ESP32-S3 firmware.
+// Copy of esp/mq4_image.c from micro-qwen4 (commit b8c7ddf), the same C engine as the ESP32-S3 firmware.
 // Update with scripts/sync-engine4.sh; do not edit here.
 // Board image of a trained model: one walk over the tensors, either writing them (host) or pointing into the image.
 #include <string.h>

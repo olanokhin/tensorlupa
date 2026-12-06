@@ -10,11 +10,13 @@ import { startTour } from './tour.js';
 import { Controls } from './controls.js';
 import { t, lang, LANGS, setLang } from './i18n.js';
 import { loadEngine, Engine, Corpus } from './engine/engine.js';
+import { loadEngine4, FEATURE } from './engine/engine4.js';
+import { attnEngine, attnSteps } from './q4.js';
 import { LogitStrip, show } from './logits.js';
 import { AttentionView } from './attention.js';
 import { ModelView } from './modelview.js';
 import { GrowthChart } from './growth.js';
-import { DEF, QK, linkDefaults, DEMO_SEED, COMPLETION_SEED, MODELS, parseWords, PICKS_ALL, countRun, softmaxT, DOC_SLUG } from './core.js';
+import { DEF, QK, linkDefaults, DEMO_SEED, COMPLETION_SEED, MODELS, MODELS3, DEF4, DEMO_SEED4, COMPLETION_SEED4, PICKS4, parseWords, PICKS_ALL, countRun, softmaxT, DOC_SLUG } from './core.js';
 import { readHeader, localMeta, localActive, setLocalActive, saveLocal, readLocal } from './localmodel.js';
 
 const $ = (id) => document.getElementById(id);
@@ -32,10 +34,12 @@ let engineReady; S.ready = new Promise((r) => { engineReady = r; });   // мод
 function readLink() {
   const q = new URLSearchParams(location.search);
   if (q.has('q') && !q.has('seed')) S.bits = q.get('q') === '4' ? 4 : 8;   // «открыть 4-битную версию» с лендинга
+  if (q.has('m')) S.q4 = q.get('m') === 'q4';      // m=q4 — micro-qwen4; ссылка с q и без m — micro-qwen3
+  else if (q.has('q') || q.has('seed')) S.q4 = false;   // ссылки из Docs и старые ссылки — на micro-qwen3
   if (!q.has('seed')) return null;
   S.local = S.local && q.get('m') === 'local';   // ссылка без m=local — на опубликованную модель
   // у своей модели штраф за повторы по умолчанию выключен (DEF_P), ссылка хранит отличия от этих умолчаний
-  const D = S.local ? { ...linkDefaults(q), loopPenalty: false } : linkDefaults(q);
+  const D = S.local ? { ...linkDefaults(q), loopPenalty: false } : S.q4 ? DEF4 : linkDefaults(q);
   for (const [key, short] of Object.entries(QK)) {
     if (!q.has(short)) { P[key] = D[key]; continue; }
     const v = q.get(short);
@@ -43,6 +47,8 @@ function readLink() {
   }
   P.seed = Math.max(1, Math.min(99999, Number(q.get('seed')) || 1));
   S.bits = S.local ? localMeta().bits : q.get('q') === '8' ? 8 : 4;   // ссылка без q — со времён, когда в студии была только 4-битная версия
+  if (S.local) S.q4 = false;
+  if (S.q4) { S.bits = 8; S.feats = Number(q.get('f')) || 0; S.sentence = q.get('sent') || ''; }
   if (q.get('mode') === 'lab' || q.get('mode') === 'guide') { S.mode = q.get('mode'); S.modeFromLink = true; }   // только на эту загрузку
   if (q.has('p')) { $('mode').value = 'continue'; $('prompt').value = q.get('p'); $('words').hidden = true; $('prompt').hidden = false; }
   else if (q.has('w')) $('words').value = q.get('w');
@@ -56,23 +62,33 @@ function writeLink() {
   const D = DEF_P();
   for (const [key, short] of Object.entries(QK)) if (P[key] !== D[key]) q.set(short, typeof DEF[key] === 'boolean' ? (P[key] ? 1 : 0) : P[key]);
   q.set('s', S.cur);
-  q.set('q', S.bits);
+  if (!S.q4) q.set('q', S.bits);
   if (S.local) q.set('m', 'local');   // своя модель: ссылка откроет её только в этом браузере
+  else if (S.q4) {                     // micro-qwen4: фичи заказа и фраза — тоже часть эксперимента
+    q.set('m', 'q4');
+    if ($('mode').value === 'order' && S.feats) q.set('f', S.feats);
+    if ($('mode').value === 'order' && S.sentence) q.set('sent', S.sentence);
+  }
   if (S.mode === 'lab') q.set('mode', 'lab');
   history.replaceState(null, '', location.pathname + '?' + q.toString().replace(/%2C/g, ','));   // путь явно: на странице есть <base href="/">
 }
 try { S.mode = localStorage.getItem('mq.mode') || 'guide'; } catch { S.mode = 'guide'; }
 try { S.bits = localStorage.getItem('mq.bits') === '4' ? 4 : 8; } catch { S.bits = 8; }
+try { S.q4 = localStorage.getItem('mq.model') === 'q4'; } catch { S.q4 = false; }
+S.feats = 0; S.sentence = '';       // micro-qwen4: фичи заказа (биты FEATURE) и фраза
 S.local = localActive();   // своя модель с компьютера (localmodel.js)
-if (S.local) S.bits = localMeta().bits;
+if (S.local) { S.bits = localMeta().bits; S.q4 = false; }
+if (S.q4) S.bits = 8;
 // умолчания настроек: у своей модели штраф за повторы выключен — таблица 4-грамм корпуса записана номерами токенов
 // словаря опубликованной модели, с другим словарём она штрафовала бы случайные токены
-const DEF_P = () => (S.local ? { ...DEF, loopPenalty: false } : DEF);
+// То же у micro-qwen4: у неё свой словарь. Ответ у неё длиннее (замеры micro-qwen4 — до 320 токенов).
+const DEF_P = () => (S.local ? { ...DEF, loopPenalty: false } : S.q4 ? DEF4 : DEF);
 const LINK = readLink();
 // штраф за повторы с учётом корпуса и min-p 0.02 включены по умолчанию у обеих версий (замер в micro-qwen3,
 // experiments/ngram: зацикленных историй 9–16% → 1–2%, историй с обломками слов не больше, у 4 бит — вдвое меньше)
 if (!LINK) P.loopPenalty = DEF_P().loopPenalty;
-if (!LINK) P.seed = DEMO_SEED[S.bits];
+if (!LINK) P.seed = S.q4 ? DEMO_SEED4 : DEMO_SEED[S.bits];
+if (!LINK && S.q4) P.maxNew = DEF_P().maxNew;
 
 // Гайд · Лаб: Гайд — главное простыми словами (простые логиты, одна карточка «что произошло», только сэмплинг,
 // 3D и веса attention), Лаб — весь редактор. Названия про вид, а не про человека.
@@ -94,8 +110,14 @@ function setMode(m, persist = true) {
 // модели студии: опубликованные версии (MODELS) и своя, загруженная с компьютера
 const MODEL = () => {
   if (S.local) { const m = localMeta(); return { id: m.name, bits: m.bits, params: m.params, file: null, local: true }; }
-  return MODELS.find((m) => m.bits === S.bits) || MODELS[0];
+  if (S.q4) return MODELS.find((m) => m.arch === 'qwen4');
+  return MODELS3.find((m) => m.bits === S.bits) || MODELS3[0];
 };
+// служебные токены: у micro-qwen3 — 0..2 (<|endoftext|> и метки чата), у micro-qwen4 — 0 и метки заказа с 4097
+const FEATS = ['dialogue', 'badEnding', 'moral', 'twist'];   // особенности заказа micro-qwen4 (featsMenu)
+const isSpecial = (tok) => (S.q4 ? tok === 0 || tok >= 4097 : tok <= 2);
+// номер слоя для подписей: «Внимание» micro-qwen4 показывает только её слои с вниманием (2 и 5), с настоящими номерами
+const layerNo = (l) => (S.q4 ? S.aeng.info.layerNames[l].n : l + 1);
 const ICON_PLAY = '<svg viewBox="0 0 16 16"><path d="M5 3.1v9.8a.7.7 0 0 0 1.06.6l7.7-4.9a.7.7 0 0 0 0-1.2l-7.7-4.9A.7.7 0 0 0 5 3.1z"/></svg>';
 const ICON_PAUSE = '<svg viewBox="0 0 16 16"><rect x="4" y="3" width="2.8" height="10" rx="0.9"/><rect x="9.2" y="3" width="2.8" height="10" rx="0.9"/></svg>';
 window.__viz = S;   // для отладки из консоли
@@ -107,7 +129,7 @@ async function boot() {
     if (S.local && !buf) { S.local = false; setLocalActive(false); }   // файл пропал из браузера — опубликованная модель
     if (!buf) buf = new Uint8Array(await (await fetch(MODEL().file)).arrayBuffer());
     S.modelBytes = buf.length;
-    S.engine = await loadEngine(buf);
+    S.engine = S.q4 ? await loadEngine4(buf) : await loadEngine(buf);
   } catch (e) {
     if (S.local) setLocalActive(false);   // своя модель не открылась: следующая загрузка — опубликованная
     $('status').textContent = t('status.fail', { msg: e.message }); $('status').classList.add('fail');
@@ -120,7 +142,9 @@ async function boot() {
   S.strip = new LogitStrip($('logits-canvas'), $('tip'), S.engine.tokenText);
   S.amode = 'look';
   S.attn = new AttentionView($('attn-canvas'), (sel) => { tintStory(); linkAttnToModel(); renderInspector(S.run.steps[S.cur]); });
-  S.attn.engine = S.engine; S.attn.mode = S.amode;
+  // micro-qwen4: «Внимание» видит только её слои с вниманием (q4.js); остальное — сама модель
+  S.aeng = S.q4 ? attnEngine(S.engine) : S.engine;
+  S.attn.engine = S.aeng; S.attn.mode = S.amode;
   // связь окон: голова под курсором или выбранная во «Внимании» обводит пластину голов своего слоя в «Модели»
   S.attn.onHover = () => linkAttnToModel();
   // счёт какого слова показывать в карточке головы: то же слово, за которым следят в «Модели»
@@ -128,17 +152,18 @@ async function boot() {
   // 3D нужен WebGL. На некоторых машинах его нет (Linux с отключённым драйвером, школьные компьютеры, старые
   // видеокарты): тогда обе панели сразу в 2D, переключатели 3D скрыты, Гайд не возвращает 3D (no3d).
   let View3D = null;
-  if (webglOK()) {
+  if (S.q4) q4ModelPane();         // вид модели для micro-qwen4 — следующий этап; пока карточка-заглушка
+  else if (webglOK()) {
     try { ({ View3D } = await import('./view3d.js')); }   // 3D только у «Модели»; «Внимание» плоское
     catch (e) { console.error(e); }
   }
-  S.growth = new GrowthChart($('growth-canvas'), S.engine.info);
-  S.model = new ModelView($('model-canvas'), S.engine);
+  S.growth = new GrowthChart($('growth-canvas'), S.aeng.info);
+  S.model = S.q4 ? { set() {}, step: null } : new ModelView($('model-canvas'), S.engine);
   S.view = '3d';
   if (View3D) try { S.v3d = new View3D($('model-3d'), S.engine); S.v3d.onSelect = () => { linkModelToAttn(); renderInspector(S.run.steps[S.cur]); };
     S.v3d.onHover = (pl, idx) => { S.attn.link = pl && pl.kind === 'heads' ? { layer: pl.layer, head: idx >= 0 && idx < S.engine.info.heads ? idx : -1 } : null; S.attn.cardKey = ''; S.attn.draw(); }; }
   catch (e) { S.v3d = null; console.error(e); }
-  if (!S.v3d) no3d();              // 3D теперь только у «Модели»; «Внимание» плоское и от WebGL не зависит
+  if (!S.v3d && !S.q4) no3d();     // 3D теперь только у «Модели»; «Внимание» плоское и от WebGL не зависит
   // драйвер может потерять WebGL и позже: тогда тоже переходим на 2D, а не оставляем чёрный прямоугольник
   for (const v of [S.v3d]) v?.renderer?.domElement.addEventListener('webglcontextlost', (e) => { e.preventDefault(); no3d(); });
   // управление 3D-видами: выпадающая стеклянная панель в углу (камера, раздвинуть, линии, сброс)
@@ -166,7 +191,9 @@ function buildPane() {
   const L = (k) => t('set.' + k);
   const fs = new Controls(S.deck.add('sampling', t('card.sampling')), P, live)
     .slider('temperature', L('temperature'), 0.05, 1.5, 0.05).slider('topK', L('topK'), 1, 64, 1).slider('minP', L('minP'), 0, 0.2, 0.01)
-    .slider('seed', L('seed'), 1, 99999, 1).slider('maxNew', L('maxNew'), 20, 220, 10).toggle('loopPenalty', L('loopPenalty'));
+    .slider('seed', L('seed'), 1, 99999, 1).slider('maxNew', L('maxNew'), 20, S.q4 ? 400 : 220, 10);
+  // штраф за повторы опирается на таблицу 4-грамм корпуса в номерах токенов micro-qwen3: у micro-qwen4 его нет
+  if (!S.q4) fs.toggle('loopPenalty', L('loopPenalty'));
   const fo = new Controls(S.deck.add('order', t('card.order')), P, live)
     .slider('wbBase', L('wbBase'), 0, 6, 0.25).slider('wbTau', L('wbTau'), 10, 400, 10)
     .slider('wbStart', L('wbStart'), 0, 1, 0.25).toggle('fsm', L('fsm'));
@@ -201,7 +228,7 @@ function wordsHint(key, field = 'words') {
   clearTimeout(wordsHint.tm); wordsHint.tm = setTimeout(() => h.remove(), 5000);
 }
 
-const PICKS = PICKS_ALL.map(([ws, s4, s8]) => [ws, S.bits === 4 ? s4 : s8]);
+const PICKS = S.q4 ? PICKS4 : PICKS_ALL.map(([ws, s4, s8]) => [ws, S.bits === 4 ? s4 : s8]);
 function picksMenu() {
   const w = $('words'), box = document.createElement('div');
   box.className = 'cc-mod words-picks'; box.hidden = true;
@@ -241,7 +268,8 @@ function generate({ newSeed = false, live: isLive = false, atStep = -1 } = {}) {
   let words = '';
   if (mode === 'order') {
     const pw = parseWords($('words').value);
-    if (!pw.words.length) { wordsHint(pw.foreign ? 'words.foreign' : 'words.empty'); return; }   // пустой заказ не запускаем
+    // пустой заказ не запускаем; у micro-qwen4 заказ может быть и без слов: только фичи или фраза
+    if (!pw.words.length && !(S.q4 && (S.feats || S.sentence))) { wordsHint(pw.foreign ? 'words.foreign' : 'words.empty'); return; }
     wordsHint(pw.foreign ? 'words.foreign' : pw.extra ? 'words.extra' : null);
     words = pw.words.join(', ');
   } else if (!$('prompt').value.trim()) { wordsHint('prompt.empty', 'prompt'); return; }   // пустое начало — нечего продолжать
@@ -249,16 +277,17 @@ function generate({ newSeed = false, live: isLive = false, atStep = -1 } = {}) {
   const prompt = mode === 'order' ? Engine.orderPrompt(words) : $('prompt').value;
   if (newSeed) { P.seed = 1 + Math.floor(Math.random() * 99999); S.pane.refresh(); }
   // штраф за повторы опирается на статистику корпуса (corpus-4grams.bin, ~2,3 МБ): грузим при первом включении
-  if (P.loopPenalty && !S.engine.corpus) {
+  if (P.loopPenalty && !S.q4 && !S.engine.corpus) {
     S.corpusLoading ||= fetch('corpus-4grams.bin').then((r) => r.arrayBuffer()).then((b) => { S.engine.corpus = new Corpus(new Uint8Array(b)); })
       .catch((e) => { console.error(e); S.corpusLoading = null; });
     S.corpusLoading.then(() => { if (S.engine.corpus) generate({ live: isLive, atStep }); });
     return;
   }
   S.engine.settings({ temperature: P.temperature, topK: P.topK, seed: P.seed, wbBase: P.wbBase, wbTau: P.wbTau,
-    wbStart: P.wbStart, fsm: P.fsm, corpusPenalty: P.loopPenalty, minP: P.minP, maxNew: P.maxNew });
+    wbStart: P.wbStart, fsm: P.fsm, corpusPenalty: P.loopPenalty && !S.q4, minP: P.minP, maxNew: P.maxNew });
   const t0 = performance.now();
-  S.run = S.engine.run(prompt, words);
+  S.run = S.q4 && mode === 'order' ? S.engine.runOrder(words, S.feats, S.sentence) : S.engine.run(prompt, words);
+  if (S.q4) S.run.attnSteps = attnSteps(S.aeng, S.run.steps);   // шаги в раскладке «Внимания»: только слои с вниманием
   const ms = performance.now() - t0;
   if (!isLive && S.mode === 'guide' && !document.querySelector('.tour-card')) setTimeout(hoverHint, 1800);   // «наведите на подчёркнутое» — один раз
   if ($('run-note')) $('run-note').textContent = t('card.runNote', { ms: ms < 10 ? ms.toFixed(1) : ms.toFixed(0) });
@@ -301,7 +330,7 @@ function buildStory() {
   S.items = [];
   const add = (tok, step, cls) => {
     const sp = document.createElement('span');
-    const special = tok <= 2;
+    const special = isSpecial(tok);
     sp.className = 'tok ' + cls + (special ? ' special' : '');
     if (special) sp.dataset.term = 'specialTokens';   // служебные метки чата: подсказка «что это»
     sp.textContent = special ? tt[tok] : tt[tok];
@@ -342,7 +371,7 @@ function setCur(i) {
   $('logits-sub').textContent = t('logits.sub.head', { step: S.cur + 1, tok: show(S.engine.tokenText[step.input]) }) +
     (step.forced >= 0 ? t('logits.sub.forced') : step.kind === 'prompt' ? t('logits.sub.prompt')
       : t('logits.sub.gen', { temp: S.run.settings.temperature, topk: S.run.settings.topK }));
-  S.attn.set(S.run.steps, S.cur, S.engine.info);
+  S.attn.set(S.q4 ? S.run.attnSteps : S.run.steps, S.cur, S.aeng.info);
   S.growth.set(step.pos);
   if (S.view === 'schema') S.model.set(step); else S.model.step = step;
   if (S.v3d && S.view === '3d') S.v3d.set(step, true, S.timer ? Math.min(600, 900 / P.speed) : 600, S.run.steps);
@@ -356,7 +385,7 @@ function tintStory() {
   const sel = S.attn.sel, rgb = S.amode === 'contrib' ? '169,140,240' : '217,137,74';
   const contrib = S.amode === 'contrib';
   $('attn-sub').textContent = sel.layer < 0 ? t('attn.sub.all', { contrib })
-    : t('attn.sub.one', { contrib, head: sel.head + 1, layer: sel.layer + 1 });
+    : t('attn.sub.one', { contrib, head: sel.head + 1, layer: layerNo(sel.layer) });
   for (const it of S.items) {
     const key = it.step + 1;                       // позиция токена в тексте (первый токен промпта — 0)
     const v = w && key <= S.cur ? w[key] : 0;
@@ -396,7 +425,7 @@ function guideCard(s) {
   const top = s.topk.slice().sort((a, b) => b.p - a.p)[0];
   let h = `<h4>${t('g.title')}</h4>`;
   if (s.kind === 'prompt') return h + `<div class="note">${t('g.prompt', { out: pill(s.output) })}</div>`;
-  if (s.output <= 2) h += `<div class="note">${t('g.end')}</div>`;
+  if (isSpecial(s.output)) h += `<div class="note">${t('g.end')}</div>`;
   else h += `<div class="note">${t('g.read', { in: pill(s.input), out: pill(s.output) })}</div>`;
   if (s.forced >= 0) h += `<div class="note">${t('g.forced')}</div>`;
   else if (top && top.tok === s.output) h += `<div class="note">${t('g.top')}</div>`;
@@ -433,7 +462,7 @@ function renderInspector(s) {
     const sel = S.attn.sel, look = S.attn.weights('look'), con = S.attn.weights('contrib');
     if (look && con) {
       const top = Array.from(look.keys()).sort((a, b) => (look[b] + con[b]) - (look[a] + con[a])).slice(0, 6);
-      const who = sel.layer >= 0 ? t('insp.cmp.one', { head: sel.head + 1, layer: sel.layer + 1 }) : t('insp.cmp.all');
+      const who = sel.layer >= 0 ? t('insp.cmp.one', { head: sel.head + 1, layer: layerNo(sel.layer) }) : t('insp.cmp.all');
       h += `<h4>${t('insp.cmp.head', { who })}</h4><table class="cmp"><tr><th>${t('insp.cmp.token')}</th><th class="bar-look"><span data-term="weights">${t('insp.cmp.look')}</span></th><th class="bar-contrib"><span data-term="valueWeighted">${t('insp.cmp.contrib')}</span></th></tr>` +
         top.map((t) => `<tr><td>${pill(S.run.steps[t].input)} <span style="color:var(--dim)">#${t}</span></td><td class="bar-look">${(100 * look[t]).toFixed(0)}%</td><td class="bar-contrib">${(100 * con[t]).toFixed(0)}%</td></tr>`).join('') +
         `</table><div class="note">${t('insp.cmp.note')}</div>`;
@@ -516,6 +545,7 @@ function linkAttnToModel() {
 }
 
 function switchView(v) {
+  if (S.q4) { S.view = 'q4'; return; }   // у micro-qwen4 в окне модели пока карточка (q4ModelPane)
   if (v === '3d' && !S.v3d) v = 'schema';
   S.view = v;
   setPair('view-pair', v);
@@ -523,6 +553,18 @@ function switchView(v) {
   $('model-sub').hidden = false;   // подзаголовок и в 3D: как у панели внимания
   $('model-sub').textContent = t(v === '3d' ? 'model.sub.3d' : 'model.sub.schema');
   if (S.run) { const st = S.run.steps[S.cur]; if (v === 'schema') S.model.set(st); else if (S.v3d) { S.v3d.resize(); S.v3d.set(st, false); } }
+}
+
+// окно «Модель» для micro-qwen4: 3D и схема нарисованы под micro-qwen3 (головы и нейроны MLP в каждом слое);
+// виды для её слоёв (память Gated DeltaNet, выбор экспертов, петли) — следующий этап. Пока честная карточка
+function q4ModelPane() {
+  $('model-3d').hidden = true; $('model-canvas').hidden = true; $('view-pair').hidden = true;
+  $('model-sub').textContent = t('model.q4.sub');
+  const box = document.createElement('div'); box.className = 'q4-pane';
+  const kinds = S.engine.info.layerKinds.map((k, l) => `<li><b>${t('q4.layer', { n: l + 1 })}</b> ${t('q4.kind.' + k)}</li>`).join('');
+  box.innerHTML = `<div class="q4-card"><div class="q4-t">${t('q4.pane.title')}</div><ol>${kinds}</ol><div class="note">${t('q4.pane.note')}</div></div>`;
+  $('model-3d').parentElement.appendChild(box);
+  S.view = 'q4';
 }
 
 // заливка пройденной части у ползунков (CSS-переменная --p)
@@ -598,9 +640,10 @@ window.addEventListener('mq-open-doc', (e) => openDoc(e.detail));
 function openStudioLink(href) {
   const q = new URL(href, location.href).searchParams;
   // ссылка на другую версию весов (без q — 4 бита, так записаны примеры в Docs) — открываем страницу заново с ней
-  if (!q.has('seed') || !S.run || (q.get('q') === '8' ? 8 : 4) !== S.bits) { location.href = href; return; }
+  const q4 = q.get('m') === 'q4';
+  if (!q.has('seed') || !S.run || q4 !== !!S.q4 || (!q4 && (q.get('q') === '8' ? 8 : 4) !== S.bits)) { location.href = href; return; }
   const target = {};
-  const LD = linkDefaults(q);
+  const LD = q4 ? DEF4 : linkDefaults(q);
   for (const [key, short] of Object.entries(QK)) target[key] = q.has(short) ? (typeof DEF[key] === 'boolean' ? q.get(short) === '1' : Number(q.get(short))) : LD[key];
   target.seed = Math.max(1, Math.min(99999, Number(q.get('seed')) || 1));
   const step = q.has('s') ? Number(q.get('s')) : -1;
@@ -640,10 +683,11 @@ function bindUI() {
   bindPair('view-pair', switchView);
   $('mode').addEventListener('change', () => {
     const order = $('mode').value === 'order';
-    $('words').hidden = !order; $('prompt').hidden = order;
+    $('words').hidden = !order; $('prompt').hidden = order; $('feats').hidden = !order || !S.q4;
     // пока seed не трогали, у каждого режима свой проверенный: история по умолчанию хорошая в обоих
-    const from = order ? COMPLETION_SEED : DEMO_SEED, to = order ? DEMO_SEED : COMPLETION_SEED;
-    if (P.seed === from[S.bits]) { P.seed = to[S.bits]; S.pane.refresh(); }
+    const dem = S.q4 ? DEMO_SEED4 : DEMO_SEED[S.bits], com = S.q4 ? COMPLETION_SEED4 : COMPLETION_SEED[S.bits];
+    const from = order ? com : dem, to = order ? dem : com;
+    if (P.seed === from) { P.seed = to; S.pane.refresh(); }
   });
   $('t-range').addEventListener('input', (e) => { stop(); setCur(Number(e.target.value)); });
   $('t-prev').addEventListener('click', () => { stop(); setCur(S.cur - 1); });
@@ -674,6 +718,7 @@ S.deck.sync(`<h4>${t('empty.title')}</h4><div class="note">${t('empty.insp')}</d
 $('story-text').innerHTML = `<div class="empty-hint">${t('empty.story')}</div>`;
 modelMenu();
 modeMenu();
+featsMenu();
 aboutMenu();
 langMenu();
 shareMenu();
@@ -706,7 +751,7 @@ async function runTour() {
   const notFavourite = () => {
     const st = S.run.steps;
     for (let k = firstGen() + 4; k < st.length; k++) {
-      const x = st[k]; if (x.kind !== 'gen' || x.forced >= 0 || x.output <= 2) continue;
+      const x = st[k]; if (x.kind !== 'gen' || x.forced >= 0 || isSpecial(x.output)) continue;
       const top = x.topk.slice().sort((a, b) => b.p - a.p)[0];
       if (top && top.tok !== x.output && top.p < 0.8) return k;
     }
@@ -872,20 +917,24 @@ function modelMenu() {
   const pop = document.createElement('div'); pop.className = 'lang-pop model-pop';
   const cur = MODEL();
   $('model-pill').querySelector('.mp-name').textContent = cur.local ? cur.id : cur.bits === 4 ? `${cur.id} · ${t('model.b4.short')}` : cur.id;
+  const key = (v) => (v.arch === 'qwen4' ? 'model.q4' : 'model.b' + v.bits);
   const reopen = (q) => { if (q.has('seed')) location.search = q.toString().replace(/%2C/g, ','); else location.reload(); };
   const mbText = (n) => { const mb = (n / 1e6).toFixed(2); return lang === 'ru' ? mb.replace('.', ',') : mb; };
   // версии одной модели: щелчок по другой — страница открывается заново с этой версией (и с тем же экспериментом)
   const items = MODELS.map((v) => {
     const b = document.createElement('button'); b.type = 'button'; b.className = 'cc-mod lang-item mode-item' + (!cur.local && v === cur ? ' on' : '');
-    b.innerHTML = `<span class="mi-t"><b>${t('model.b' + v.bits)}</b><small>${t('model.b' + v.bits + '.d')}</small></span>${CHECK}`;
+    b.innerHTML = `<span class="mi-t"><b>${t(key(v))}</b><small>${t(key(v) + '.d')}</small></span>${CHECK}`;
     b.addEventListener('click', () => {
       m.open(false);
       if (!cur.local && v === cur) return;
       setLocalActive(false);
-      try { localStorage.setItem('mq.bits', String(v.bits)); } catch { /* только по ссылке */ }
+      const q4 = v.arch === 'qwen4';
+      try { localStorage.setItem('mq.model', q4 ? 'q4' : 'q3'); if (!q4) localStorage.setItem('mq.bits', String(v.bits)); } catch { /* только по ссылке */ }
+      // другая модель — другие умолчания и проверенные seed: эксперимент по ссылке не переносим, только слова
       const q = new URLSearchParams(location.search);
-      q.set('q', v.bits); q.delete('m');
-      reopen(q);
+      if (q4 !== !!S.q4) for (const k of [...q.keys()]) if (k !== 'w' && k !== 'mode') q.delete(k);
+      if (q4) { q.set('m', 'q4'); q.delete('q'); } else { q.set('q', v.bits); q.delete('m'); }
+      location.search = q.toString().replace(/%2C/g, ',');
     });
     return b;
   });
@@ -938,6 +987,13 @@ function modelMenu() {
       card.querySelectorAll('li').forEach((li, i) => { li.textContent = lines[i]; });
       return;
     }
+    if (cur.arch === 'qwen4') {
+      const mb = ((S.modelBytes || 15.62e6) / 1e6).toFixed(1);
+      card.innerHTML = `<div class="ic-title">${t('model.current')}</div><ul>` +
+        [t('model.q4.arch'), t('model.params', { n: cur.params }), t('model.q4.size', { mb: lang === 'ru' ? mb.replace('.', ',') : mb }),
+          t('model.q4.vocab'), t('model.q4.data'), t('model.q4.views')].map((x) => `<li>${x}</li>`).join('') + '</ul>';
+      return;
+    }
     const mb = S.modelBytes ? (S.modelBytes / 1e6).toFixed(2) : (cur.bits === 4 ? '0.68' : '1.14');
     card.innerHTML = `<div class="ic-title">${t('model.current')}</div><ul>` +
       [t('model.arch'), t('model.params', { n: cur.params }), t('model.size' + cur.bits, { mb: lang === 'ru' ? mb.replace('.', ',') : mb }),
@@ -953,6 +1009,38 @@ function modelMenu() {
   };
   pop.append(...items, card, file);
   const m = popover($('model-pill'), pop, { align: 'left', onOpen: fill });
+}
+
+// micro-qwen4: особенности заказа, как в её данных (TinyStoriesInstruct): диалог, плохой конец, мораль, поворот —
+// каждая становится служебным токеном заказа — и фраза, которую история должна содержать. Меню в поле после слов,
+// только у micro-qwen4 и только в режиме Instruct. Новая история — когда меню закрыли и заказ изменился
+function featsLabel() {
+  const n = FEATS.filter((f) => S.feats & FEATURE[f]).length + (S.sentence ? 1 : 0);
+  $('feats').querySelector('.fb-t').textContent = n ? t('feat.btn.n', { n }) : t('feat.btn');
+}
+function featsMenu() {
+  const btn = $('feats');
+  btn.hidden = !S.q4 || $('mode').value !== 'order';
+  if (!S.q4) return;
+  featsLabel();
+  const pop = document.createElement('div'); pop.className = 'lang-pop model-pop feats-pop';
+  const items = FEATS.map((f) => {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'cc-mod lang-item mode-item';
+    b.innerHTML = `<span class="mi-t"><b>${t('feat.' + f)}</b><small>${t('feat.' + f + '.d')}</small></span>${CHECK}`;
+    b.addEventListener('click', () => { S.feats ^= FEATURE[f]; fill(); featsLabel(); });
+    pop.appendChild(b); return [f, b];
+  });
+  const sent = document.createElement('div'); sent.className = 'cc-mod info-card feats-sent';
+  sent.innerHTML = `<label><b>${t('feat.sentence')}</b><small>${t('feat.sentence.d')}</small><input type="text" spellcheck="false" maxlength="160"></label>`;
+  const inp = sent.querySelector('input'); inp.placeholder = t('feat.sentence.ph');
+  inp.addEventListener('input', () => { S.sentence = inp.value.trim(); featsLabel(); });
+  inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') m.open(false); });
+  pop.appendChild(sent);
+  let before = '';
+  const key = () => S.feats + '|' + S.sentence;
+  const fill = () => { items.forEach(([f, b]) => b.classList.toggle('on', !!(S.feats & FEATURE[f]))); inp.value = S.sentence; };
+  const m = popover(btn, pop, { align: 'left', onOpen: () => { before = key(); fill(); },
+    onClose: () => { if (key() !== before && S.engine) generate(); } });
 }
 
 // режим Instruct / Completion: вместо системного списка — стеклянное меню, как у модели. Значение по-прежнему
