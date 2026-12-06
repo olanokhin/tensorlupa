@@ -7,3 +7,4 @@ dist
 docsite/node_modules
 docsite/dist
 docsite/.astro
+engine/cli4

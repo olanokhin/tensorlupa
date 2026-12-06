@@ -53,3 +53,37 @@ stage is computed as usual, but the answer tokens are taken from the list instea
   to ~4·10⁻⁶ (float rounding in `expf`/`sqrtf` between libm's); where an int8 KV-cache value sits on a rounding edge,
   up to ~0.2 with the same leading token. Free runs match token for token in 16 of 20 stories.
 - Speed in Node: ~1500 steps per second with full tracing.
+
+## micro-qwen4
+
+The second model has its own WebAssembly module (`web/engine/mq4viz.{js,wasm}` over `engine/viz4.c`, the C engine of
+micro-qwen4 `engine/mq4.c` with 8-bit weights) and wrapper (`web/engine/engine4.js`, `Engine4` extends `Engine`).
+The decoding is the same code (`microqwen.c`: word bias, automaton, loop penalty, sampling); the order is made of
+service tokens: `engine.beginOrder(words, features, sentence)`, features as bits (`FEATURE.dialogue | FEATURE.moral`).
+In an answer the ids without text (service tokens, the reserved block) are masked; `<|endoftext|>` is the only stop.
+
+A step has the decoding fields above and, instead of the qwen3 internals (L = 5 layers: GDN, attention, GDN, GDN,
+U-MoLT decoder; d = 192, H = 4 heads, E = 24 experts, K = 2 per token, NV = 3 GDN value heads, DK = DV = 32):
+
+```js
+  resid:     Float32Array((L+1)·d),   // residual stream before each layer and after the last
+  mixOut:    Float32Array(L·d),       // the mixer's contribution: GDN or attention (after its out projection)
+  mlpOut:    Float32Array(L·d),       // the MoE contribution;  resid[l+1] = resid[l] + mixOut[l] + mlpOut[l]
+  attnP:     Float32Array(L·H·(pos+1)),  // attention weights (attention and decoder layers; GDN rows are zero)
+  headOut:   Float32Array(L·H·hd),    // gated head outputs (attention layers)
+  gdnBeta:   Float32Array(L·NV),      // GDN write strength per value head
+  gdnDecay:  Float32Array(L·NV),      // how much of the memory it keeps at this token, a = exp(g)
+  gdnOut:    Float32Array(L·NV·DV),   // head outputs after the gated norm
+  gdnState:  Float32Array(L·NV·DK·DV),   // the GDN memory after this token (float)
+  routerP:   Float32Array(L·E),       // router probabilities
+  pick:      [L·K],                   // the experts picked, best first;  pickW: their weights (sum 1)
+  sharedG:   Float32Array(L),         // the shared expert's gate
+  mem:       Float32Array(d),         // this token's loop memory: what the decoder layer of later tokens reads
+  finalNorm: Float32Array(d),
+```
+
+Checks: `engine/cli4 model.mq4w` (native; the trace adds up: lens(resid[L]) equals the logits exactly, the residual
+stream sums, attention, router and picked weights sum to 1) and `web/engine/test_replay4.mjs` (WebAssembly against the
+native build on the same text: logits to ~5·10⁻⁶ except one step at an int8 rounding edge, the leader the same at
+every step). `sh build.sh check` runs both when `web/model4-8bit.mq4w` exists (or `MODEL4=path`). Speed: ~850 steps
+per second with the full trace in Node and in the browser.
