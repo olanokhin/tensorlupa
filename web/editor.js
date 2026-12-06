@@ -12,6 +12,7 @@ import { t, lang, LANGS, setLang } from './i18n.js';
 import { loadEngine, Engine, Corpus } from './engine/engine.js';
 import { loadEngine4, FEATURE } from './engine/engine4.js';
 import { attnEngine, attnSteps } from './q4.js';
+import { Q4View } from './q4view.js';
 import { LogitStrip, show } from './logits.js';
 import { AttentionView } from './attention.js';
 import { ModelView } from './modelview.js';
@@ -158,7 +159,14 @@ async function boot() {
     catch (e) { console.error(e); }
   }
   S.growth = new GrowthChart($('growth-canvas'), S.aeng.info);
-  S.model = S.q4 ? { set() {}, step: null } : new ModelView($('model-canvas'), S.engine);
+  S.model = S.q4 ? new Q4View($('model-canvas'), S.engine) : new ModelView($('model-canvas'), S.engine);
+  if (S.q4) {
+    S.model.onStep = (k) => { stop(); setCur(k); };            // щелчок по истории экспертов — на этот шаг
+    S.model.onAttn = (l) => {                                    // щелчок по слою с вниманием — он же во «Внимании»
+      const k = S.aeng.layers.indexOf(l); if (k < 0) return;
+      S.attn.sel = { layer: k, head: 0 }; S.attn.cardKey = ''; S.attn.draw(); tintStory(); renderInspector(S.run.steps[S.cur]);
+    };
+  }
   S.view = '3d';
   if (View3D) try { S.v3d = new View3D($('model-3d'), S.engine); S.v3d.onSelect = () => { linkModelToAttn(); renderInspector(S.run.steps[S.cur]); };
     S.v3d.onHover = (pl, idx) => { S.attn.link = pl && pl.kind === 'heads' ? { layer: pl.layer, head: idx >= 0 && idx < S.engine.info.heads ? idx : -1 } : null; S.attn.cardKey = ''; S.attn.draw(); }; }
@@ -373,7 +381,7 @@ function setCur(i) {
       : t('logits.sub.gen', { temp: S.run.settings.temperature, topk: S.run.settings.topK }));
   S.attn.set(S.q4 ? S.run.attnSteps : S.run.steps, S.cur, S.aeng.info);
   S.growth.set(step.pos);
-  if (S.view === 'schema') S.model.set(step); else S.model.step = step;
+  if (S.q4) S.model.set(step, S.run.steps, S.cur); else if (S.view === 'schema') S.model.set(step); else S.model.step = step;
   if (S.v3d && S.view === '3d') S.v3d.set(step, true, S.timer ? Math.min(600, 900 / P.speed) : 600, S.run.steps);
   tintStory();
   renderInspector(step);
@@ -555,15 +563,12 @@ function switchView(v) {
   if (S.run) { const st = S.run.steps[S.cur]; if (v === 'schema') S.model.set(st); else if (S.v3d) { S.v3d.resize(); S.v3d.set(st, false); } }
 }
 
-// окно «Модель» для micro-qwen4: 3D и схема нарисованы под micro-qwen3 (головы и нейроны MLP в каждом слое);
-// виды для её слоёв (память Gated DeltaNet, выбор экспертов, петли) — следующий этап. Пока честная карточка
+// окно «Модель» для micro-qwen4: свой плоский вид (q4view.js) — путь токена через пять её слоёв: память Gated DeltaNet,
+// выбор экспертов, вклад каждого блока в счёт выбранного токена, память петли и история выбора экспертов.
+// 3D и схема micro-qwen3 нарисованы под её слои (головы и нейроны MLP в каждом слое), здесь они скрыты
 function q4ModelPane() {
-  $('model-3d').hidden = true; $('model-canvas').hidden = true; $('view-pair').hidden = true;
-  $('model-sub').textContent = t('model.q4.sub');
-  const box = document.createElement('div'); box.className = 'q4-pane';
-  const kinds = S.engine.info.layerKinds.map((k, l) => `<li><b>${t('q4.layer', { n: l + 1 })}</b> ${t('q4.kind.' + k)}</li>`).join('');
-  box.innerHTML = `<div class="q4-card"><div class="q4-t">${t('q4.pane.title')}</div><ol>${kinds}</ol><div class="note">${t('q4.pane.note')}</div></div>`;
-  $('model-3d').parentElement.appendChild(box);
+  $('model-3d').hidden = true; $('model-canvas').hidden = false; $('view-pair').hidden = true;
+  $('model-sub').innerHTML = t('model.q4.sub');
   S.view = 'q4';
 }
 

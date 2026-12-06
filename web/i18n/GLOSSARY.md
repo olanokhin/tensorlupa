@@ -22,6 +22,9 @@ To add a language: add its code to `LANGS` in the source and fill `word` and `ti
 | token | calque |  | токен | токен | token |  |
 | prompt | calque |  | промпт | промпт | prompt |  |
 | special token | translate |  | служебный токен | служебный токен | special-tokens |  |
+| Gated DeltaNet | keep |  | Gated DeltaNet | Gated DeltaNet | undefined | Yang et al. 2024, Gated Delta Networks; Qwen3-Next |
+| mixture of experts (MoE) | translate |  | смесь экспертов | эксперты | undefined | Shazeer et al. 2017; Qwen3 MoE |
+| loop memory | translate |  | память петли | память петли | undefined | MoLT, U-MoLT (looped transformers) |
 | features | translate |  | особенности | особенности | undefined | TinyStoriesInstruct: "Features: Dialogue, BadEnding, MoralValue, Twist" |
 | Instruct | keep |  | по инструкции | Instruct | instruct | instruct models on Hugging Face |
 | Completion | keep |  | продолжение текста | Completion | completion | completions API, base models |
@@ -80,6 +83,21 @@ To add a language: add its code to `LANGS` in the source and fill `word` and `ti
 
 - en: A special token is a reserved marker, not text. In micro-qwen3, &lt;|im_start|> and &lt;|im_end|> open and close a turn of the chat; in micro-qwen4, USER, WORDS, FEATURES, SENTENCE and ASSISTANT mark the parts of an order. &lt;|endoftext|> ends a text. The model ends a story itself, by writing such a marker.
 - ru: Special token · служебный токен. Зарезервированная метка, а не текст. У micro-qwen3 метки &lt;|im_start|> и &lt;|im_end|> открывают и закрывают реплику в чате, у micro-qwen4 метки USER, WORDS, FEATURES, SENTENCE и ASSISTANT размечают части заказа. &lt;|endoftext|> завершает текст. Историю модель заканчивает сама, когда пишет такую метку.
+
+**Gated DeltaNet**
+
+- en: Gated DeltaNet is a layer with a memory of fixed size instead of a cache of all tokens: at every token part of the memory fades (decay) and the new token is written into it (β). Reading it costs the same at token 10 and at token 500.
+- ru: Gated DeltaNet · Gated DeltaNet. Слой с памятью постоянного размера вместо кэша всех токенов: на каждом токене часть памяти гаснет (decay), а новый токен в неё записывается (β). Читать её одинаково дёшево и на 10-м, и на 500-м токене.
+
+**mixture of experts (MoE)**
+
+- en: Instead of one MLP a layer has many smaller ones, the experts. A router scores them for every token and only the best few run; a shared expert runs always. micro-qwen4: 24 experts, 2 per token.
+- ru: Mixture of experts (MoE) · смесь экспертов. Вместо одного MLP в слое много маленьких, эксперты. Роутер оценивает их для каждого токена, и работают только лучшие; общий эксперт работает всегда. У micro-qwen4 24 эксперта, по 2 на токен.
+
+**loop memory**
+
+- en: micro-qwen4 loops in one pass: after the first three layers each token leaves a memory, and layer 5 of the later tokens reads these memories as if it ran the model a second time over the text.
+- ru: Loop memory · память петли. micro-qwen4 делает петлю за один проход: после первых трёх слоёв каждый токен оставляет память, а слой 5 следующих токенов читает эти памяти, как будто модель прошла по тексту второй раз.
 
 **features**
 
