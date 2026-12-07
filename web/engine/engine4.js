@@ -27,7 +27,7 @@ export class Engine4 extends Engine {
       orderTok: c('viz_order_tok', 'number', ['number']),
     });
     for (const n of ['tr_mix_out', 'tr_gdn_beta', 'tr_gdn_decay', 'tr_gdn_out', 'tr_gdn_state', 'tr_router_p',
-      'tr_pick', 'tr_pick_w', 'tr_shared_g', 'tr_mem']) {
+      'tr_pick', 'tr_pick_w', 'tr_shared_g', 'tr_exp_out', 'tr_exp_act', 'tr_mem']) {
       this.f[n] = c('viz_' + n, 'number', []);
     }
   }
@@ -115,6 +115,8 @@ export class Engine4 extends Engine {
       gdnOut: this.f32(this.f.tr_gdn_out, L * NV * DV), gdnState: this.f32(this.f.tr_gdn_state, L * NV * DK * DV),
       routerP: this.f32(this.f.tr_router_p, L * E), pick: this.i32(this.f.tr_pick, L * K),
       pickW: this.f32(this.f.tr_pick_w, L * K), sharedG: this.f32(this.f.tr_shared_g, L),
+      expOut: this.f32(this.f.tr_exp_out, L * (K + 1) * d),
+      expAct: this.f32(this.f.tr_exp_act, L * (K + 1) * Math.max(this.info.inter, this.info.sharedInter)),
       mem: this.f32(this.f.tr_mem, d), finalNorm: this.f32(this.f.tr_final_norm, d),
       logitsRaw: this.f32(this.f.logits_raw, V), logitsFinal: this.f32(this.f.logits_final, V),
       bias: bt.map((t, i) => ({ tok: t, val: bv[i] })),

@@ -1,6 +1,7 @@
 // Check of the micro-qwen4 visualization engine on the Mac: engine/cli4 model.mq4w
 //  1) the trace adds up: lens(resid[L]) == the model's logits, resid[l+1] == resid[l] + mix_out[l] + mlp_out[l],
-//     attention weights of every head sum to 1, router probabilities sum to 1, picked weights sum to 1;
+//     attention weights of every head sum to 1, router probabilities sum to 1, picked weights sum to 1,
+//     the experts' rows (picked + shared) sum to mlp_out;
 //  2) prints a few stories for orders with words, features and a sentence.
 //  engine/cli4 model.mq4w --order "words" FEATURES "sentence"   prints the order's token ids (for the encoder check)
 //  engine/cli4 model.mq4w --dump "words" FEATURES SEED out.bin  answer tokens and the raw logits of every step
@@ -47,7 +48,7 @@ int main(int argc, char **argv) {
         return 0;
     }
 
-    double worst_lens = 0, worst_sum = 0, worst_attn = 0, worst_router = 0, worst_pick = 0;
+    double worst_lens = 0, worst_sum = 0, worst_attn = 0, worst_router = 0, worst_pick = 0, worst_exp = 0;
     struct { const char *w; int f; const char *s; } orders[] = {
         {"", 0, ""}, {"dog ball", 1, ""}, {"rain sad", 2, ""}, {"share", 4, ""}, {"box", 8, ""},
         {"cat tree", 1 | 4, ""}, {"", 0, "The sun was shining."}, {"luxury shiny play", 0, ""},
@@ -82,6 +83,12 @@ int main(int argc, char **argv) {
                 for (int j = 0; j < K; j++) w += viz_tr_pick_w()[l * K + j];
                 if (fabs(s - 1) > worst_router) worst_router = fabs(s - 1);
                 if (fabs(w - 1) > worst_pick) worst_pick = fabs(w - 1);
+                for (int i = 0; i < d; i++) {
+                    double y = 0;
+                    for (int j = 0; j <= K; j++) y += viz_tr_exp_out()[((size_t)l * (K + 1) + j) * d + i];
+                    double e = fabs(y - mlp[(size_t)l * d + i]);
+                    if (e > worst_exp) worst_exp = e;
+                }
             }
             if (r == 2) {
                 forced += viz_step_int(4) >= 0; masked += viz_step_int(5) >= 0;
@@ -93,9 +100,9 @@ int main(int argc, char **argv) {
     }
     double dt = (double)(clock() - t0) / CLOCKS_PER_SEC;
     printf("trace: max |lens(resid[L]) - logits| %.2e, max |resid sum| %.2e, attention sums to 1 within %.1e, "
-           "router %.1e, picked weights %.1e; %d steps, %.0f steps/s\n",
-           worst_lens, worst_sum, worst_attn, worst_router, worst_pick, steps, steps / dt);
-    int ok = worst_lens < 1e-3 && worst_sum < 1e-4 && worst_attn < 1e-4 && worst_router < 1e-4 && worst_pick < 1e-4;
+           "router %.1e, picked weights %.1e, experts sum to the MoE output within %.1e; %d steps, %.0f steps/s\n",
+           worst_lens, worst_sum, worst_attn, worst_router, worst_pick, worst_exp, steps, steps / dt);
+    int ok = worst_lens < 1e-3 && worst_sum < 1e-4 && worst_attn < 1e-4 && worst_router < 1e-4 && worst_pick < 1e-4 && worst_exp < 1e-4;
     printf(ok ? "OK\n" : "FAILED\n");
     return !ok;
 }

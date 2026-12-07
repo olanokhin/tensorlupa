@@ -57,6 +57,8 @@ float *viz_tr_router_p(void);        // [L][E]
 int *viz_tr_pick(void);              // [L][K]
 float *viz_tr_pick_w(void);          // [L][K]
 float *viz_tr_shared_g(void);        // [L]
+float *viz_tr_exp_out(void);         // [L][K+1][d]: each picked expert's weighted output, then the shared one's
+float *viz_tr_exp_act(void);         // [L][K+1][I]: their hidden activations (I = max(expert width, shared width))
 float *viz_tr_mem(void);             // [d]: this token's loop memory
 float *viz_tr_final_norm(void);      // [d]
 

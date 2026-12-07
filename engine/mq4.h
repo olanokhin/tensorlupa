@@ -1,4 +1,4 @@
-// Copy of esp/mq4.h from micro-qwen4 (commit b8c7ddf), the same C engine as the ESP32-S3 firmware.
+// Copy of esp/mq4.h from micro-qwen4 (commit 3cf3f30), the same C engine as the ESP32-S3 firmware.
 // Update with scripts/sync-engine4.sh; do not edit here.
 // micro-qwen4: one-token decode of the Qwen4-style hybrid (Gated DeltaNet + gated full attention) in plain C,
 // for the Mac (checks against MLX) and the ESP32-S3 (speed and memory on the board).
@@ -133,6 +133,9 @@ typedef struct {
     int *pick;         // [L][K]: the experts picked, best first
     float *pick_w;     // [L][K]: their weights in the sum
     float *shared_g;   // [L]: the shared expert's gate
+    float *exp_out;    // [L][K+1][d]: what each picked expert (best first) and then the shared one adds, weighted:
+                       //   the K+1 rows sum to mlp_out
+    float *exp_act;    // [L][K+1][I]: their hidden activations silu(gate)·up (I: the wider of expert and shared)
     float *mem;        // [d]: this token's loop memory (the source the later tokens' decoder layers read)
     float *final_norm; // [d]: input of the output layer
 } MQ4Trace;

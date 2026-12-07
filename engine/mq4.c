@@ -1,4 +1,4 @@
-// Copy of esp/mq4.c from micro-qwen4 (commit b8c7ddf), the same C engine as the ESP32-S3 firmware.
+// Copy of esp/mq4.c from micro-qwen4 (commit 3cf3f30), the same C engine as the ESP32-S3 firmware.
 // Update with scripts/sync-engine4.sh; do not edit here.
 // micro-qwen4 decode engine (see mq4.h). The int8 and W4R PIE kernels and the int8 KV attention come from
 // micro-qwen3 (esp/microqwen.c); the Gated DeltaNet step, the conv, the gates and partial RoPE are new.
@@ -666,6 +666,18 @@ static void ffn(MQ4Model *m, float *y, const MQ4Mat *gu, const MQ4Mat *dn, const
     PROF_ADD(MQ4P_MAT, *t);
 }
 
+#ifdef MQ_TRACE
+// row j of the step's expert record: the weighted output (m->ey · w) and the hidden activations (m->hb, I of them)
+static void trace_expert(MQ4Model *m, int j, float w, int I) {
+    MQ4Config *c = &m->c;
+    int d = c->dim, K1 = c->top_k + 1, IM = c->exp_inter > c->shared_inter ? c->exp_inter : c->shared_inter;
+    float *o = mq4_trace->exp_out + ((size_t)g_tl * K1 + j) * d, *a = mq4_trace->exp_act + ((size_t)g_tl * K1 + j) * IM;
+    for (int i = 0; i < d; i++) o[i] = w * m->ey[i];
+    memcpy(a, m->hb, (size_t)I * 4);
+    for (int i = I; i < IM; i++) a[i] = 0;
+}
+#endif
+
 static void moe_mlp(MQ4Model *m, MQ4Layer *L, uint64_t *t) {
     MQ4Config *c = &m->c;
     int E = c->n_exp, K = c->top_k, d = c->dim;
@@ -708,6 +720,9 @@ static void moe_mlp(MQ4Model *m, MQ4Layer *L, uint64_t *t) {
         ffn(m, m->ey, &L->e_gu[e], &L->e_down[e], m->xq2, sum, sx, t);
         float we = w[j] / ws;
         for (int i = 0; i < d; i++) m->y[i] += we * m->ey[i];
+#ifdef MQ_TRACE
+        if (mq4_trace) trace_expert(m, j, we, L->e_down[e].in);
+#endif
         PROF_ADD(MQ4P_OTHER, *t);
     }
     if (c->shared_inter) {
@@ -719,6 +734,9 @@ static void moe_mlp(MQ4Model *m, MQ4Layer *L, uint64_t *t) {
 #endif
         ffn(m, m->ey, &L->sh_gu, &L->sh_down, m->xq2, sum, sx, t);
         for (int i = 0; i < d; i++) m->y[i] += g * m->ey[i];
+#ifdef MQ_TRACE
+        if (mq4_trace) trace_expert(m, K, g, L->sh_down.in);
+#endif
         PROF_ADD(MQ4P_OTHER, *t);
     }
 }

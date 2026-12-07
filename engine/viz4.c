@@ -48,7 +48,7 @@ static int word_st[VIZ_MAX_WORDS][4];
 
 static void free_all(void) {
     void *ps[] = {TR.resid, TR.mix_out, TR.mlp_out, TR.attn_p, TR.head_out, TR.v_out, TR.gdn_beta, TR.gdn_decay, TR.gdn_out,
-                  TR.gdn_state, TR.router_p, TR.pick, TR.pick_w, TR.shared_g, TR.mem, TR.final_norm, logits_raw,
+                  TR.gdn_state, TR.router_p, TR.pick, TR.pick_w, TR.shared_g, TR.exp_out, TR.exp_act, TR.mem, TR.final_norm, logits_raw,
                   logits_final, lens_out, wbuf, T.tok_bytes, T.tok_len, T.merges, img};
     for (size_t i = 0; i < sizeof ps / sizeof ps[0]; i++) free(ps[i]);
     memset(&TR, 0, sizeof TR);
@@ -92,6 +92,9 @@ int viz_load(const uint8_t *buf, int len) {
     TR.pick = calloc((size_t)L * (c->top_k ? c->top_k : 1), 4);
     TR.pick_w = calloc((size_t)L * (c->top_k ? c->top_k : 1), 4);
     TR.shared_g = calloc(L, 4);
+    int K1 = (c->top_k ? c->top_k : 1) + 1, IM = c->exp_inter > c->shared_inter ? c->exp_inter : c->shared_inter;
+    TR.exp_out = calloc((size_t)L * K1 * d, 4);
+    TR.exp_act = calloc((size_t)L * K1 * (IM ? IM : 1), 4);
     TR.mem = calloc(d, 4);
     TR.final_norm = calloc(d, 4);
     logits_raw = calloc(V, 4); logits_final = calloc(V, 4); lens_out = calloc(V, 4);
@@ -339,6 +342,8 @@ float *viz_tr_router_p(void) { return TR.router_p; }
 int *viz_tr_pick(void) { return TR.pick; }
 float *viz_tr_pick_w(void) { return TR.pick_w; }
 float *viz_tr_shared_g(void) { return TR.shared_g; }
+float *viz_tr_exp_out(void) { return TR.exp_out; }
+float *viz_tr_exp_act(void) { return TR.exp_act; }
 float *viz_tr_mem(void) { return TR.mem; }
 float *viz_tr_final_norm(void) { return TR.final_norm; }
 // the out projection of layer l in float, [d][in] (attention: in = H·hd; GDN: in = nv·dv), from the W8 rows

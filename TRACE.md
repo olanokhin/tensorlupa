@@ -78,12 +78,15 @@ U-MoLT decoder; d = 192, H = 4 heads, E = 24 experts, K = 2 per token, NV = 3 GD
   routerP:   Float32Array(L·E),       // router probabilities
   pick:      [L·K],                   // the experts picked, best first;  pickW: their weights (sum 1)
   sharedG:   Float32Array(L),         // the shared expert's gate
+  expOut:    Float32Array(L·(K+1)·d), // what each picked expert (best first), then the shared one, adds (weighted);
+                                      // the K+1 rows sum to mlpOut
+  expAct:    Float32Array(L·(K+1)·I), // their hidden activations silu(gate)·up, I = max(expert width, shared width)
   mem:       Float32Array(d),         // this token's loop memory: what the decoder layer of later tokens reads
   finalNorm: Float32Array(d),
 ```
 
 Checks: `engine/cli4 model.mq4w` (native; the trace adds up: lens(resid[L]) equals the logits exactly, the residual
-stream sums, attention, router and picked weights sum to 1) and `web/engine/test_replay4.mjs` (WebAssembly against the
+stream sums, attention, router and picked weights sum to 1, the expert rows sum to mlpOut) and `web/engine/test_replay4.mjs` (WebAssembly against the
 native build on the same text: logits to ~5·10⁻⁶ except one step at an int8 rounding edge, the leader the same at
 every step). `sh build.sh check` runs both when `web/model4-8bit.mq4w` exists (or `MODEL4=path`). Speed: ~850 steps
 per second with the full trace in Node and in the browser.
