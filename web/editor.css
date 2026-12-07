@@ -470,7 +470,7 @@ button.primary:hover { background: linear-gradient(180deg, rgba(255, 224, 160, 1
    кнопки в заголовках панелей не сжимаются; пояснение обрезается многоточием */
 .vp-title.vp-tabs { display: flex; align-items: center; flex-wrap: nowrap; white-space: nowrap; overflow: hidden; }
 .vp-title.vp-tabs > * { flex: none; }
-.vp-title.vp-tabs > #attn-sub, .vp-title.vp-tabs > #model-sub { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.vp-title.vp-tabs > #attn-sub, .vp-title.vp-tabs > #model-sub, .vp-title.vp-tabs > #experts-sub, .vp-title.vp-tabs > #memory-sub { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 @media (max-width: 1700px) {
   .explode { font-size: 0; gap: 0; }               /* «раздвинуть» — только ползунок, слово в подсказке */
   .explode input { font-size: 12px; }

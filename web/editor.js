@@ -13,6 +13,8 @@ import { loadEngine, Engine, Corpus } from './engine/engine.js';
 import { loadEngine4, FEATURE } from './engine/engine4.js';
 import { attnEngine, attnSteps } from './q4.js';
 import { Q4View } from './q4view.js';
+import { ExpertsView } from './q4experts.js';
+import { MemoryView } from './q4memory.js';
 import { LogitStrip, show } from './logits.js';
 import { AttentionView } from './attention.js';
 import { ModelView } from './modelview.js';
@@ -161,10 +163,19 @@ async function boot() {
   S.growth = new GrowthChart($('growth-canvas'), S.aeng.info);
   S.model = S.q4 ? new Q4View($('model-canvas'), S.engine) : new ModelView($('model-canvas'), S.engine);
   if (S.q4) {
-    S.model.onStep = (k) => { stop(); setCur(k); };            // щелчок по истории экспертов — на этот шаг
-    S.model.onAttn = (l) => {                                    // щелчок по слою с вниманием — он же во «Внимании»
-      const k = S.aeng.layers.indexOf(l); if (k < 0) return;
-      S.attn.sel = { layer: k, head: 0 }; S.attn.cardKey = ''; S.attn.draw(); tintStory(); renderInspector(S.run.steps[S.cur]);
+    // вкладки «Эксперты» и «Память»: щелчок по шагу в их истории — на этот шаг
+    S.experts = new ExpertsView($('experts-canvas'), S.engine);
+    S.memory = new MemoryView($('memory-canvas'), S.engine);
+    S.experts.onStep = S.memory.onStep = (k) => { stop(); setCur(k); };
+    // щелчок по строке схемы открывает подробности: эксперты, память или этот слой во «Внимании»
+    S.model.onOpen = (what, l) => {
+      if (what === 'experts') { S.split.show(3); S.experts.setLayer(l); }
+      else if (what === 'memory') { S.split.show(4); S.memory.setLayer(l ?? -1); }
+      else {
+        const k = S.aeng.layers.indexOf(l); if (k < 0) return;
+        S.split.show(1);
+        S.attn.sel = { layer: k, head: 0 }; S.attn.cardKey = ''; S.attn.draw(); tintStory(); renderInspector(S.run.steps[S.cur]);
+      }
     };
   }
   S.view = '3d';
@@ -381,7 +392,7 @@ function setCur(i) {
       : t('logits.sub.gen', { temp: S.run.settings.temperature, topk: S.run.settings.topK }));
   S.attn.set(S.q4 ? S.run.attnSteps : S.run.steps, S.cur, S.aeng.info);
   S.growth.set(step.pos);
-  if (S.q4) S.model.set(step, S.run.steps, S.cur); else if (S.view === 'schema') S.model.set(step); else S.model.step = step;
+  if (S.q4) { S.model.set(step, S.run.steps, S.cur); S.experts.set(step, S.run.steps, S.cur); S.memory.set(step, S.run.steps, S.cur); } else if (S.view === 'schema') S.model.set(step); else S.model.step = step;
   if (S.v3d && S.view === '3d') S.v3d.set(step, true, S.timer ? Math.min(600, 900 / P.speed) : 600, S.run.steps);
   tintStory();
   renderInspector(step);
@@ -563,12 +574,13 @@ function switchView(v) {
   if (S.run) { const st = S.run.steps[S.cur]; if (v === 'schema') S.model.set(st); else if (S.v3d) { S.v3d.resize(); S.v3d.set(st, false); } }
 }
 
-// окно «Модель» для micro-qwen4: свой плоский вид (q4view.js) — путь токена через пять её слоёв: память Gated DeltaNet,
-// выбор экспертов, вклад каждого блока в счёт выбранного токена, память петли и история выбора экспертов.
+// окно «Модель» для micro-qwen4: схема (q4view.js) — откуда взялся счёт токена: эмбеддинг и вклады смешивания и
+// экспертов каждого слоя. Подробности — во вкладках «Эксперты» (q4experts.js) и «Память» (q4memory.js).
 // 3D и схема micro-qwen3 нарисованы под её слои (головы и нейроны MLP в каждом слое), здесь они скрыты
 function q4ModelPane() {
   $('model-3d').hidden = true; $('model-canvas').hidden = false; $('view-pair').hidden = true;
   $('model-sub').innerHTML = t('model.q4.sub');
+  $('experts-sub').innerHTML = t('experts.sub'); $('memory-sub').innerHTML = t('memory.sub');
   S.view = 'q4';
 }
 
@@ -627,11 +639,14 @@ S.stage = new Stage($('stage'), {
   onLayout: () => glassRanges.forEach(placeKnob),
 });
 // граница между моделью и attention: тянуть — соотношение, до края — панели складываются во вкладки
+// у micro-qwen4 ещё «Эксперты» (рядом с моделью) и «Память» (рядом с attention), и раскладка запоминается отдельно
 S.split = new Split($('views'), [
-  { el: $('view-model'), label: t('model.title'), term: 'model' },
+  { el: $('view-model'), label: t('model.title'), term: S.q4 ? undefined : 'model' },   // подсказка «model» описывает micro-qwen3
   { el: $('view-attn'), label: t('attn.title'), term: 'attention' },
   { el: $('view-docs'), label: t('docs.tab'), closable: true },
-], { title: t('split.title'), closeLabel: t('docs.close'), onChange: () => glassRanges.forEach(placeKnob) });
+  ...(S.q4 ? [{ el: $('view-experts'), label: t('tab.experts'), term: 'moe' }, { el: $('view-memory'), label: t('tab.memory'), term: 'gdn' }] : []),
+], { title: t('split.title'), closeLabel: t('docs.close'), onChange: () => glassRanges.forEach(placeKnob),
+  ...(S.q4 ? { store: 'mq.split2.q4', groups: [[0, 3], [1, 4]] } : {}) });
 // Docs внутри студии: статьи берутся с тех же страниц, что на сайте; открытая вкладка восстанавливается после перезагрузки
 const DOCS_HOME = `/${lang === 'en' ? '' : lang + '/'}docs/`;
 S.docs = new DocPane($('view-docs'), { t, home: DOCS_HOME, onStudio: (href) => openStudioLink(href) });

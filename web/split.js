@@ -1,4 +1,5 @@
-// Центр студии — группы окон с вкладками, как группы редакторов в VS Code. Сейчас вкладок две: «Model» и «Attention».
+// Центр студии — группы окон с вкладками, как группы редакторов в VS Code. Вкладки: «Model», «Attention», Docs;
+// у micro-qwen4 ещё «Experts» и «Memory» (своя раскладка в браузере, store).
 // Группа — окно со своей полосой стеклянных язычков; активный язычок и окно под ним — одна стеклянная фигура
 // (clip-path + световая кромка в SVG), неактивные язычки — тонкое стекло, к основанию темнее.
 // Две группы рядом: тянуть границу — соотношение; дотянуть до края — группы сливаются в одну.
@@ -28,8 +29,9 @@ const RIM = (() => { const cs = getComputedStyle(document.documentElement), v = 
 
 export class Split {
   // panes: [{ el, label, closable }] — закрываемые вкладки (Docs) могут не входить ни в одну группу
-  constructor(box, panes, { title, closeLabel, onChange } = {}) {
-    this.box = box; this.panes = panes; this.onChange = onChange;
+  // store: key in localStorage (each set of panes keeps its own layout); groups: the layout before any is saved
+  constructor(box, panes, { title, closeLabel, onChange, store = STORE, groups = [[0], [1]] } = {}) {
+    this.box = box; this.panes = panes; this.onChange = onChange; this.store = store; this.defGroups = groups;
     this.load();
 
     this.gut = document.createElement('div');
@@ -74,17 +76,17 @@ export class Split {
   // ---------------------------------------------------------------- состояние
   load() {
     let st = {};
-    try { st = JSON.parse(localStorage.getItem(STORE) || '{}'); } catch { /* без памяти — по умолчанию */ }
+    try { st = JSON.parse(localStorage.getItem(this.store) || '{}'); } catch { /* без памяти — по умолчанию */ }
     const flat = Array.isArray(st.groups) ? st.groups.flat() : [], n = this.panes.length;
     const ok = Array.isArray(st.groups) && st.groups.length >= 1 && st.groups.length <= 2 && st.groups.every((g) => Array.isArray(g) && g.length) &&
       flat.every((k) => Number.isInteger(k) && k >= 0 && k < n) && new Set(flat).size === flat.length &&
       this.panes.every((p, k) => p.closable || flat.includes(k));   // незакрываемые вкладки есть всегда
-    this.groups = ok ? st.groups : [[0], [1]];
+    this.groups = ok ? st.groups : this.defGroups.map((g) => [...g]);
     this.active = ok && Array.isArray(st.active) && st.active.length === this.groups.length && st.active.every((a, g) => this.groups[g].includes(a))
       ? st.active : this.groups.map((g) => g[0]);
     this.r = typeof st.r === 'number' && st.r > 0.05 && st.r < 0.95 ? st.r : DEFAULT;
   }
-  save() { try { localStorage.setItem(STORE, JSON.stringify({ groups: this.groups, active: this.active, r: this.r })); } catch { /* только на эту загрузку */ } }
+  save() { try { localStorage.setItem(this.store, JSON.stringify({ groups: this.groups, active: this.active, r: this.r })); } catch { /* только на эту загрузку */ } }
   groupOf(i) { return this.groups.findIndex((g) => g.includes(i)); }
   roomForTwo() { return this.box.getBoundingClientRect().width >= 2 * MIN + GUT; }
 

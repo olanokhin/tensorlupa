@@ -42,6 +42,7 @@ UI text uses `--ui`. Tokens, numbers and the story text use `--mono`.
   - Inactive tabs lie under the window: the window and the active tab's flares cover their flares.
   - Inactive tabs tuck 6px under the window edge, so they are overlapped rather than cut off.
   - The label and the close button sit on the same line in both states. Tabbed windows have no backdrop blur: Chrome would paint the blur over the whole rectangle and ignore the tab shape.
+  - Each model has its own set of window tabs and remembers its own layout. micro-qwen3: Model, Attention, Docs. micro-qwen4 adds Experts (next to Model) and Memory (next to Attention). A view shows one idea; details of another idea go to their own tab, and a click in the overview opens that tab (`Split.show`).
 - `--pad` (12px) is the inner padding from the edge of any surface to its content. It applies to:
   - tab labels (a non-first tab adds its 10px concave flare);
   - window rows such as "3D / 2D";
