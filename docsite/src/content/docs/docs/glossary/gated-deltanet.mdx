@@ -1,0 +1,118 @@
+---
+title: Gated DeltaNet
+description: How a Gated DeltaNet layer keeps a memory of fixed size instead of a cache of all tokens, with real decay and β values from micro-qwen4 writing a story.
+---
+
+**In one sentence:** Gated DeltaNet is a layer with a memory of fixed size instead of a cache of all tokens: at
+every token part of the memory fades (decay) and the new token is written into it (β). Reading it costs the same at
+token 10 and at token 500.
+
+## How it works
+
+[Attention](../attention/) keeps the key and the value of every earlier token and compares the current token with
+all of them. The longer the text, the bigger this cache and the more work at every step.
+
+Gated DeltaNet keeps one small square table of numbers per head instead, the **memory**. It does not grow. At every
+token the head does four things:
+
+1. **Fade.** The whole table is multiplied by the **decay**, a number from 0 to 1. At 0.95 the head keeps almost
+   everything, at 0.2 it forgets most of what it had.
+2. **Look up.** The token makes a **key** and asks the table what it already stores under that key.
+3. **Correct.** The difference between the token's **value** and what the table returned is written back under the
+   key, with strength **β**, also from 0 to 1. This is the delta rule: the table learns only what it did not know.
+4. **Read.** The token makes a **query** and reads the table with it. The result, normalized and passed through a
+   gate, goes on to the [residual stream](../residual-stream/).
+
+Decay and β are not fixed: the layer computes them from the current token. So the model itself decides, token by
+token, when to keep and when to start over.
+
+## A real step
+
+The demo story so far: *"...a dragon. The dragon was big and scary. Tim was scared"*. The model writes "," with
+92%. These are the decay and β of the three heads of each Gated DeltaNet layer at this token:
+
+| Layer | β, heads 1, 2, 3 | Decay, heads 1, 2, 3 |
+| --- | --- | --- |
+| 1 | 0.25, 0.41, 0.40 | 0.17, 0.50, 0.94 |
+| 3 | 0.42, 0.41, 0.31 | 0.60, 0.95, 0.30 |
+| 4 | 0.32, 0.50, 0.56 | 0.92, 0.47, 0.78 |
+
+Heads differ a lot. Over the whole story, head 1 of layer 1 keeps on average 0.22 of its memory per token: it
+remembers only the last few words. Head 3 of the same layer keeps 0.86, and head 1 of layer 4 keeps 0.94, so they
+hold on to much more of the text. Of all Gated DeltaNet heads, head 3 of layer 4 adds the most to the ",": +1.32 to
+its score.
+
+## When the memory is cleared
+
+Head 3 of layer 1 keeps 0.86 on average, but not everywhere. Its decay falls at the borders of the text:
+
+| Token just read | Decay |
+| --- | --- |
+| ASSISTANT, the start of the story | 0.16 |
+| `."` and a new line | 0.20 |
+| `."` | 0.26 |
+| `.` and a new line | 0.29 |
+| `?"` | 0.46 |
+| `.` | 0.56 |
+
+Nobody told the model where a sentence ends. It learned that after a full stop the old contents matter less and
+cleared most of the table there. Its β is highest on words like WORDS, "big" and "scary": 0.54 to 0.56. Head 2 of
+layer 3 does the same at the same places.
+
+## Fixed size
+
+A head of micro-qwen4 keeps a table of 32 × 32 numbers. With three heads, a layer holds 3,072 numbers, at the first
+token and at the 512th.
+
+The attention layer of the same model keeps 128 numbers per token: a key and a value of 64 numbers each. At token
+61 that is already 7,808 numbers, and at 512 tokens 65,536. The cost of reading grows with it. In Gated DeltaNet
+both stay the same.
+
+The price: a table of fixed size cannot hold everything exactly. That is why the model keeps one ordinary
+attention layer among the Gated DeltaNet layers.
+
+## Where it is in the studio
+
+![The Memory tab: the 32 × 32 memory of every head of the Gated DeltaNet layers 1, 3 and 4, beta and decay over the story, and the loop memory below](../../../../assets/gated-deltanet-studio.webp)
+
+In the Lab, the **Memory** tab shows the Gated DeltaNet layers 1, 3 and 4: the 32 × 32 table of every head after
+the current token, and under it β (amber) and decay (grey) of every head over the whole story. Point at a column to
+see the token and both numbers. In the **Model** window, the heads plate of these layers shows the same decay and
+β, and how much each head added to the score of the written token.
+
+## Try it
+
+<a class="try-link" href="/studio?w=dragon,cookie,school&seed=278&s=60&m=q4&mode=lab" target="_blank" rel="noopener">Open this step in the studio</a>
+
+Open the **Memory** tab and find the grey line of head 3 in layer 1. Point at its dips and read which token was
+just read there.
+
+## In micro-qwen4
+
+- Layers 1, 3 and 4 of 5 are Gated DeltaNet; layer 2 is ordinary attention, layer 5 reads the
+  [loop memory](../loop-memory/).
+- Three value heads of 32 × 32 share one key head.
+- Before the memory, a short convolution mixes each token with the 3 before it.
+- Heads of 32 × 32 lose 1.7% quality compared with 64 × 64 (0.4716 against 0.4638 bits per byte), but the model
+  runs about 18% faster on an ESP32-S3 microcontroller. The author chose speed.
+
+## A bit of history
+
+In 2021 [Imanol Schlag, Kazuki Irie and Jürgen Schmidhuber](https://arxiv.org/abs/2102.11174) showed that linear
+attention is a table of "fast weights" that the model writes into, and proposed to write with the delta rule, only
+the correction. In 2024 [Songlin Yang, Jan Kautz and Ali Hatamizadeh](https://arxiv.org/abs/2412.06464) added the
+gate, the decay, and called the result Gated DeltaNet. Large models now mix such layers with attention:
+[Qwen3.8-Flash-Next](https://huggingface.co/Qwen/Qwen3.8-Flash-Next) has three Gated DeltaNet layers for every
+attention layer.
+
+## Related
+
+- [Attention](../attention/): the layer with a cache of all tokens.
+- [Mixture of experts](../mixture-of-experts/): the second half of every micro-qwen4 layer.
+- [Loop memory](../loop-memory/): another memory of micro-qwen4, read by layer 5.
+
+## References
+
+- Imanol Schlag, Kazuki Irie, Jürgen Schmidhuber (2021). [Linear Transformers Are Secretly Fast Weight Programmers](https://arxiv.org/abs/2102.11174). ICML 2021.
+- Songlin Yang, Jan Kautz, Ali Hatamizadeh (2024). [Gated Delta Networks: Improving Mamba2 with Delta Rule](https://arxiv.org/abs/2412.06464). ICLR 2025.
+- [Qwen3.8-Flash-Next](https://huggingface.co/Qwen/Qwen3.8-Flash-Next) on Hugging Face.

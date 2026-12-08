@@ -64,6 +64,14 @@ export default defineConfig({
           ],
         },
         {
+          label: 'Inside a micro-qwen4 layer', translations: { ru: 'Внутри слоя micro-qwen4' },
+          items: [
+            { slug: 'docs/glossary/gated-deltanet' },
+            { slug: 'docs/glossary/mixture-of-experts' },
+            { slug: 'docs/glossary/loop-memory' },
+          ],
+        },
+        {
           label: 'Going deeper', translations: { ru: 'Глубже' },
           items: [
             { slug: 'docs/glossary/attention-head' },

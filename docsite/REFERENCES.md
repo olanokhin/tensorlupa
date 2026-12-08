@@ -39,6 +39,13 @@ Pages cite ONLY from this list. Format in a page's "## References" section:
 | keskar2019 | Nitish Shirish Keskar et al. (2019). CTRL: A Conditional Transformer Language Model for Controllable Generation. | https://arxiv.org/abs/1909.05858 |
 | qwen3_instruct | Qwen3-0.6B (instruction-tuned) on Hugging Face. | https://huggingface.co/Qwen/Qwen3-0.6B |
 | holtzman2019 | Ari Holtzman et al. (2019). The Curious Case of Neural Text Degeneration. | https://arxiv.org/abs/1904.09751 |
+| schlag2021 | Imanol Schlag, Kazuki Irie, Jürgen Schmidhuber (2021). Linear Transformers Are Secretly Fast Weight Programmers. ICML 2021. Checked 2026-12-08. | https://arxiv.org/abs/2102.11174 |
+| yang2024gdn | Songlin Yang, Jan Kautz, Ali Hatamizadeh (2024). Gated Delta Networks: Improving Mamba2 with Delta Rule. ICLR 2025. Checked 2026-12-08. | https://arxiv.org/abs/2412.06464 |
+| shazeer2017 | Noam Shazeer, Azalia Mirhoseini, Krzysztof Maziarz, Andy Davis, Quoc Le, Geoffrey Hinton, Jeff Dean (2017). Outrageously Large Neural Networks: The Sparsely-Gated Mixture-of-Experts Layer. ICLR 2017. Checked 2026-12-08. | https://arxiv.org/abs/1701.06538 |
+| deepseekmoe2024 | Damai Dai et al. (2024). DeepSeekMoE: Towards Ultimate Expert Specialization in Mixture-of-Experts Language Models. Checked 2026-12-08. | https://arxiv.org/abs/2401.06066 |
+| molt2026 | Lianghui Zhu, Shijie Wang, Xinggang Wang, Jinze Bai, Bo Wang, Xiang Bai (2026). Mixture-of-Loops Transformer. Checked 2026-12-08. | https://arxiv.org/abs/2611.34923 |
+| molt_code | MoLT code, hustvl on GitHub. Checked 2026-12-08. | https://github.com/hustvl/MoLT |
+| qwen38_flash_next | Qwen3.8-Flash-Next on Hugging Face: a 3:1 hybrid of Gated DeltaNet and attention layers, with MoE. Checked 2026-12-08. | https://huggingface.co/Qwen/Qwen3.8-Flash-Next |
 
 A source not in this list must be checked (opened, title and authors confirmed) and added here first.
 

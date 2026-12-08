@@ -22,10 +22,10 @@ To add a language: add its code to `LANGS` in the source and fill `word` and `ti
 | token | calque |  | токен | токен | token |  |
 | prompt | calque |  | промпт | промпт | prompt |  |
 | special token | translate |  | служебный токен | служебный токен | special-tokens |  |
-| Gated DeltaNet | keep |  | Gated DeltaNet | Gated DeltaNet | undefined | Yang et al. 2024, Gated Delta Networks; Qwen3-Next |
-| mixture of experts (MoE) | translate |  | смесь экспертов | эксперты | undefined | Shazeer et al. 2017; Qwen3 MoE |
-| loop memory | translate |  | память петли | память петли | undefined | MoLT, U-MoLT (looped transformers) |
-| features | translate |  | особенности | особенности | undefined | TinyStoriesInstruct: "Features: Dialogue, BadEnding, MoralValue, Twist" |
+| Gated DeltaNet | keep |  | Gated DeltaNet | Gated DeltaNet | gated-deltanet | Yang et al. 2024, Gated Delta Networks; Qwen3-Next |
+| mixture of experts (MoE) | translate |  | смесь экспертов | эксперты | mixture-of-experts | Shazeer et al. 2017; Qwen3 MoE |
+| loop memory | translate |  | память петли | память петли | loop-memory | MoLT, U-MoLT (looped transformers) |
+| features | translate |  | особенности | особенности | instruct | TinyStoriesInstruct: "Features: Dialogue, BadEnding, MoralValue, Twist" |
 | Instruct | keep |  | по инструкции | Instruct | instruct | instruct models on Hugging Face |
 | Completion | keep |  | продолжение текста | Completion | completion | completions API, base models |
 | base model | translate |  | базовая модель | базовая модель | completion |  |

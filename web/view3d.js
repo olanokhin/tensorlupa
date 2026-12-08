@@ -340,9 +340,9 @@ export class View3D {
       rope: ['RoPE', 'rope'], attn: [tx('m.op.attn'), 'attention'], add: [tx('m.op.add'), 'residual-stream'], swiglu: ['SwiGLU', 'swiglu'], final: [tx('m.op.final'), 'logits'] };
     this.opSteps = { embed: ['embed'], heads: ['norm', 'gqa', 'qk', 'rope', 'attn', 'add'], mid: ['add'], mlp: ['norm', 'swiglu', 'add'], resid: ['add'], last: ['add', 'final'] };
     if (this.q4) {   // micro-qwen4: шаги Gated DeltaNet, декодера петли и MoE
-      Object.assign(this.ops, { gdn: ['Gated DeltaNet', 'gated-deltanet'], gate: [tx('m4.op.gate'), 'attention'], loop: [tx('m4.op.loop'), 'loops'],
+      Object.assign(this.ops, { gdn: ['Gated DeltaNet', 'gated-deltanet'], gate: [tx('m4.op.gate'), 'attention'], loop: [tx('m4.op.loop'), 'loop-memory'],
         router: [tx('m4.op.router'), 'mixture-of-experts'], experts: [tx('m4.op.experts'), 'mixture-of-experts'] });
-      Object.assign(this.opSteps, { 'heads.gdn': ['norm', 'gdn', 'add'], 'heads.attention': ['norm', 'gqa', 'qk', 'rope', 'attn', 'gate', 'add'],
+      Object.assign(this.opSteps, { 'heads.gdn': ['norm', 'gdn', 'add'], 'heads.attention': ['norm', 'gqa', 'qk', 'attn', 'gate', 'add'],
         'heads.decoder': ['norm', 'loop', 'gate', 'add'], exp: ['norm', 'router'], mlp: ['experts', 'swiglu', 'add'] });
     }
     this.formula = document.createElement('div'); this.formula.className = 'v3-formula'; this.caps.appendChild(this.formula);

@@ -102,4 +102,5 @@ export const DOC_SLUG = {
   sampling: 'sampling', sampleDraw: 'sampling', pOut: 'sampling', temperature: 'temperature', topK: 'top-k', minP: 'min-p', seed: 'seed',
   maxNew: 'max-new-tokens', loopPenalty: 'repetition-penalty', wbBase: 'logit-bias', wbTau: 'logit-bias',
   wbStart: 'logit-bias', logitBias: 'logit-bias', keywords: 'logit-bias', fsm: 'fsm', entropy: 'entropy',
+  gdn: 'gated-deltanet', moe: 'mixture-of-experts', loopMemory: 'loop-memory', orderFeatures: 'instruct',
 };

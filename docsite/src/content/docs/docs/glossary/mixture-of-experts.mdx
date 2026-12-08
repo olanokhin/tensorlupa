@@ -1,0 +1,100 @@
+---
+title: Mixture of experts
+description: How a layer of micro-qwen4 replaces one MLP with 24 small experts and a router that picks 2 of them for every token, with the real picks of a story.
+---
+
+**In one sentence:** instead of one [MLP](../mlp/) a layer has many smaller ones, the experts. A router scores them
+for every token and only the best few run; a shared expert runs always. micro-qwen4: 24 experts, 2 per token.
+
+## How it works
+
+1. The layer reads a normalized copy of the [residual stream](../residual-stream/): 192 numbers.
+2. The **router**, one small table of weights, gives every expert a score. The scores are turned into
+   probabilities that add up to 100%.
+3. The two experts with the highest probabilities are **picked**. Their two probabilities are rescaled to add up to
+   1 again: these are their **weights**.
+4. Each picked expert is a small MLP built as [SwiGLU](../swiglu/), with 192 neurons. Its output is multiplied by
+   its weight.
+5. The **shared expert**, the same kind of MLP, runs at every token. Its output is multiplied by a **gate** from 0
+   to 1, which the layer computes from the token.
+6. The three outputs are added up and added to the residual stream.
+
+The other 22 experts do no work at this token.
+
+## Why experts
+
+The experts hold most of the knowledge of the model: in micro-qwen4 about 13.8 million of its 15.2 million weights.
+A token uses 3 of the 25 MLPs of each layer, so it pays for a small part of these weights and gets a choice from
+all of them. A model with one MLP of the same cost per token usually knows less.
+
+## A real step
+
+The demo story so far: *"...a dragon. The dragon was big and scary. Tim was scared"*. The model writes "," with
+92%. In layer 4 the router gave expert 12 a probability of 0.37 and expert 10 of 0.06. After rescaling, their
+weights are 0.87 and 0.13. This is what each one added to the score of ",":
+
+| Expert | Weight or gate | Adds to the score of "," |
+| --- | --- | --- |
+| 12 | 0.87 | +5.23 |
+| 10 | 0.13 | +0.22 |
+| shared | gate 0.49 | +0.84 |
+
+Together that is 6.3 of the total score of 12.55: the experts of layer 4 are the biggest part of the decision.
+Read through the [logit lens](../logit-lens/), expert 12 pushes ",", "of", "." and "and". Over the whole story it is
+the best pick of layer 4 at 13 steps, and five times of these the model writes ".". It looks like a punctuation
+expert.
+
+Experts of the earlier layers are closer to the meaning. At the same token, expert 17 of layer 1 has 0.66 of the
+router and pushes "fear", "scare" and "scared"; expert 8 of layer 3 pushes "scared", "shiver" and "scare".
+
+## How evenly they work
+
+Over the story of 184 steps, every layer uses 23 or 24 of its experts. But the work is not split evenly: in
+every layer the three most picked experts get 26% to 34% of all picks, where an even split would give them 12.5%.
+In layer 1 expert 1 is picked at 41 steps, expert 8 at 31 and expert 3 at 28. Training adds a small penalty for
+uneven routing, and some unevenness stays anyway.
+
+The shared expert is not equally important everywhere either: its mean gate is 0.20 in layer 2 and 0.68 in layer 5.
+
+## Where it is in the studio
+
+![The Experts tab: the router of every layer with the two picked experts outlined, what each expert added to the score, and the picks over the story below](../../../../assets/mixture-of-experts-studio.webp)
+
+In the Lab, the **Experts** tab shows the router of every layer at the current token: one row per layer, the
+brightness of a cell is the router probability, the two picked experts are outlined with their weight inside. On
+the right, what each running expert added to the score of the written token. Below, the picks over the whole story,
+a column per step: click a column to go to that step. In the **Model** window the experts plate of every layer
+shows the same.
+
+## Try it
+
+<a class="try-link" href="/studio?w=dragon,cookie,school&seed=278&s=60&m=q4&mode=lab" target="_blank" rel="noopener">Open this step in the studio</a>
+
+Open the **Experts** tab and point at expert 12 in layer 4. Then find the steps where it is picked in the band of
+layer 4 below and see which tokens the model writes there.
+
+## In micro-qwen4
+
+- Every one of the 5 layers has 24 experts of 192 neurons, 2 picked per token, and a shared expert of 192 neurons.
+- In the author's experiments, compared with an ordinary MLP, the experts improved quality by 5.3% (0.4913 against 0.5188 bits
+  per byte) and cost 3% of the speed on an ESP32-S3 microcontroller: 36.0 against 37.7 tokens per second.
+
+## A bit of history
+
+The sparsely gated mixture of experts, with a router that picks a few experts per token, was introduced in 2017 by
+[Noam Shazeer and colleagues](https://arxiv.org/abs/1701.06538). In 2024
+[DeepSeekMoE](https://arxiv.org/abs/2401.06066) split experts into many small ones and added shared experts that
+always run, so that the common knowledge is not repeated in every expert. micro-qwen4 follows this design, as do
+large models like [Qwen3.8-Flash-Next](https://huggingface.co/Qwen/Qwen3.8-Flash-Next).
+
+## Related
+
+- [MLP and neurons](../mlp/): what one expert is.
+- [SwiGLU](../swiglu/): how each expert is built.
+- [Gated DeltaNet](../gated-deltanet/): the first half of the micro-qwen4 layers.
+
+## References
+
+- Noam Shazeer, Azalia Mirhoseini, Krzysztof Maziarz, Andy Davis, Quoc Le, Geoffrey Hinton, Jeff Dean (2017). [Outrageously Large Neural Networks: The Sparsely-Gated Mixture-of-Experts Layer](https://arxiv.org/abs/1701.06538). ICLR 2017.
+- Damai Dai et al. (2024). [DeepSeekMoE: Towards Ultimate Expert Specialization in Mixture-of-Experts Language Models](https://arxiv.org/abs/2401.06066). arXiv.
+- [Qwen3.8-Flash-Next](https://huggingface.co/Qwen/Qwen3.8-Flash-Next) on Hugging Face.

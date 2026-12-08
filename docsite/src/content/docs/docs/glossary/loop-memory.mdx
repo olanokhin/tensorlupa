@@ -1,0 +1,94 @@
+---
+title: Loop memory
+description: How micro-qwen4 gets the effect of running its layers twice in one pass, with a memory every token leaves after layer 3, and a real step where this memory writes the word.
+---
+
+**In one sentence:** micro-qwen4 loops in one pass: after the first three layers each token leaves a memory, and
+layer 5 of the later tokens reads these memories as if it ran the model a second time over the text.
+
+## How it works
+
+A looped model runs the same layers over the text twice: the second pass starts from what the first one
+understood. It helps quality, but every token costs twice as much work.
+
+micro-qwen4 gets a similar effect in one pass. Its 5 layers are split in two parts:
+
+1. The **encoder**, layers 1 to 3. After it, the [residual stream](../residual-stream/) of the token is
+   normalized and kept: 192 numbers, the token's **loop memory**. It is what the first three layers understood
+   about this token in its context.
+2. The **decoder**, layers 4 and 5. Layer 5 works like [attention](../attention/), with one difference: it does
+   not look at the ordinary keys and values of earlier tokens. It makes its keys and values from their loop
+   memories, of all tokens so far, the current one included.
+
+So when layer 5 of a token looks back, it reads not the raw words but what the encoder made of them. This is the
+second pass: the later layers read the earlier layers' understanding of the whole text, without running the text
+through the model again.
+
+## A real step
+
+The demo story so far: *"...eat it.↵At school, Tim saw a dragon. The"*. The model writes "dragon" with 100%. This
+is where the score of "dragon", 15.83 in total, came from (the parts are rounded):
+
+| Part | Adds to the score of "dragon" |
+| --- | --- |
+| embedding and layers 1 to 4 | +1.34 |
+| layer 5, reading the loop memory | +15.73 |
+| layer 5, experts | −1.26 |
+
+Almost the whole decision is the loop. All 4 heads of layer 5 read the memory of "dragon" from "saw a dragon", just
+before:
+
+| Head of layer 5 | Weight on "dragon" |
+| --- | --- |
+| 1 | 68% |
+| 2 | 80% |
+| 3 | 55% |
+| 4 | 57% |
+
+The ordinary attention of layer 2 also looks at "dragon", with 17% and 32% in two of its heads, but it adds only
+−0.11. The word itself is reached by both layers, but the score comes from the loop.
+
+The same happens later in the story: at three more steps the loop adds 14 to 15.7 to the score of the written
+token, and after "," it adds 12.82 to "Tim". Over the whole story of 184 steps, layer 5 adds 1.96 on average.
+
+## Where it is in the studio
+
+![The Memory tab at the step that writes "dragon": the loop memory of every token and, under it, layer 5 reading the memory of "dragon"](../../../../assets/loop-memory-studio.webp)
+
+In the Lab, the bottom of the **Memory** tab shows the loop memory: one column of 192 numbers for every token of the
+story, and under it how much layer 5 of the current token reads each one. Point at a column to see the token. Tokens
+after the current one are dimmed: layer 5 reads only the past. The **Attention** tab shows the heads of layer 5 like
+any other heads, and in the **Model** window the score line shows what the loop added.
+
+## Try it
+
+<a class="try-link" href="/studio?w=dragon,cookie,school&seed=278&s=51&m=q4&mode=lab" target="_blank" rel="noopener">Open this step in the studio</a>
+
+Open the **Memory** tab and find the column layer 5 reads most. Then step back and forth and watch where its reading
+moves.
+
+## In micro-qwen4
+
+- Encoder of 3 layers and decoder of 2, so the loop memory is taken after layer 3. This split is called U-MoLT
+  3+2.
+- The loop memory of a token is 192 numbers; layer 5 reads it with 4 heads.
+- On the full training text the loop improved quality by 1.5% (0.4201 against 0.4264 bits per byte). The price:
+  5.8% of the speed on an ESP32-S3 microcontroller (35.7 against 37.9 tokens per second), and training that is 1.9
+  times slower.
+
+## A bit of history
+
+Running the same layers several times is an old idea of looped models. In 2026
+[Lianghui Zhu and colleagues](https://arxiv.org/abs/2611.34923) proposed the Mixture-of-Loops Transformer and
+compared several ways to loop. U-MoLT, the variant used here, was the best of the ones that need a single pass.
+Their code is on [GitHub](https://github.com/hustvl/MoLT).
+
+## Related
+
+- [Attention](../attention/): how layer 5 reads the memories.
+- [Gated DeltaNet](../gated-deltanet/): the other memory of micro-qwen4, of fixed size.
+- [Residual stream](../residual-stream/): what the loop memory is taken from.
+
+## References
+
+- Lianghui Zhu, Shijie Wang, Xinggang Wang, Jinze Bai, Bo Wang, Xiang Bai (2026). [Mixture-of-Loops Transformer](https://arxiv.org/abs/2611.34923). arXiv. Code: [hustvl/MoLT](https://github.com/hustvl/MoLT).

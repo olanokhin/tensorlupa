@@ -8,8 +8,9 @@ async (page) => {
   const LANG = '__LANG__', ONLY = '__ONLY__';          // подставляет run.sh; ONLY — имена через запятую или пусто (все)
   const D = 'w=dragon,cookie,school&seed=1111';
   // [имя файла, запрос, режим, выбор, что обвести]
-  // выбор: ['plate', группа пластин, слой с нуля, плитка] или ['head', слой с нуля, голова с нуля]
-  // обвести: model, attn, logits, story, player, field (режим и поле слов), dice, card:sampling, card:order, card:lead, card:sel
+  // выбор: ['plate', группа пластин, слой с нуля, плитка], ['head', слой с нуля, голова с нуля] или ['tab', номер окна в S.split]
+  // (у micro-qwen4: 3 — «Эксперты», 4 — «Память»). Запрос с m=q4 открывает micro-qwen4 (без q=8)
+  // обвести: model, attn, experts, memory, logits, story, player, field (режим и поле слов), dice, card:sampling, card:order, card:lead, card:sel
   const SHOTS = [
     ['language-model', `${D}&s=70`, 'lab', null, ['model', 'story', 'player']],
     ['token', `${D}&s=62`, 'lab', null, ['story']],
@@ -34,6 +35,9 @@ async (page) => {
     ['fsm', 'w=play,luxury,shiny&seed=2&s=49', 'lab', null, ['model', 'logits']],
     ['min-p', 'w=shoot,zigzag,mighty&seed=7001&s=81', 'lab', null, ['card:sampling', 'logits']],
     ['repetition-penalty', 'w=tall,tree,climb&seed=264&s=63', 'guide', null, ['card:sampling', 'card:lead']],
+    ['gated-deltanet', 'w=dragon,cookie,school&seed=278&s=60&m=q4', 'lab', ['tab', 4], ['memory']],
+    ['mixture-of-experts', 'w=dragon,cookie,school&seed=278&s=60&m=q4', 'lab', ['tab', 3], ['experts']],
+    ['loop-memory', 'w=dragon,cookie,school&seed=278&s=51&m=q4', 'lab', ['tab', 4], ['memory']],
   ];
   const only = ONLY && !ONLY.startsWith('__') ? ONLY.split(',') : null, base = `http://127.0.0.1:8765/${LANG === 'en' ? '' : LANG + '/'}studio`;
   const ctx = await page.context().browser().newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 });
@@ -41,15 +45,16 @@ async (page) => {
   await p.goto('http://127.0.0.1:8765/'); await p.evaluate(() => { localStorage.clear(); localStorage.setItem('mq.tour.seen', '1'); localStorage.setItem('mq.hint.seen', '1'); });
   for (const [name, q, mode, sel, frames] of SHOTS) {
     if (only && !only.includes(name)) continue;
-    await p.goto(`${base}?${q}&q=8&mode=${mode}`); await p.waitForTimeout(4500);
+    await p.goto(`${base}?${q}${/(^|&)m=q4/.test(q) ? '' : '&q=8'}&mode=${mode}`); await p.waitForTimeout(4500);
     const info = await p.evaluate(async ([sel, frames]) => {
       const S = window.__viz, wait = (ms) => new Promise((r) => setTimeout(r, ms));
       if (sel && sel[0] === 'plate') { S.v3d.select(S.v3d[sel[1]][sel[2]], sel[3]); await wait(1600); }
+      if (sel && sel[0] === 'tab') { S.split.open(sel[1]); await wait(800); }
       if (sel && sel[0] === 'head') { S.attn.sel = { layer: sel[1], head: sel[2] }; S.attn.draw(); S.attn.onSelect(S.attn.sel); await wait(400); }
       const card = (k) => { const cs = S.deck.cards.filter((c) => c.el.offsetHeight > 0);
         const c = k === 'lead' ? cs[0] : k === 'sel' ? cs.find((x) => x.key.includes('#d')) : cs.find((x) => x.key === k); if (c) c.el.scrollIntoView({ block: 'nearest' }); return c && c.el; };
       const el = (f) => f.startsWith('card:') ? card(f.slice(5)) : f === 'field' ? document.querySelector('.order .field') : f === 'dice' ? document.getElementById('reroll')
-        : document.getElementById({ model: 'view-model', attn: 'view-attn', logits: 'logits', story: 'story', player: 'player' }[f]);
+        : document.getElementById({ model: 'view-model', attn: 'view-attn', experts: 'view-experts', memory: 'view-memory', logits: 'logits', story: 'story', player: 'player' }[f]);
       const els = frames.map(el); await wait(200);
       const boxes = els.map((e, i) => { if (!e) return null; const r = e.getBoundingClientRect(), pad = frames[i] === 'dice' || frames[i] === 'field' ? 5 : 0;
         return { x: r.left - pad, y: r.top - pad, w: r.width + 2 * pad, h: Math.min(r.height, innerHeight - r.top - 2) + 2 * pad }; });
