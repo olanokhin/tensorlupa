@@ -25,6 +25,9 @@ export function t(key, v = {}) {
 }
 
 // адрес страницы в другом языке: /studio ↔ /ru/studio, / ↔ /ru/ (английский — без префикса)
+// есть ли ключ в словаре (свой язык или английский): виды берут свои варианты текста, если они есть
+export function has(key) { return D[key] !== undefined || en[key] !== undefined; }
+
 export function langUrl(code) {
   const path = location.pathname.replace(/^\/ru(?=\/|$)/, '') || '/';
   return (code === 'en' ? path : '/' + code + path) + location.search + location.hash;

@@ -6,10 +6,13 @@
 //   attention: голова h пишет в измерение i вклад (W_o · выход головы)_i;
 //   MLP: нейрон j пишет в измерение i вклад W_down[i, j] · активация_j.
 // При смене токена импульс бежит слева направо.
+// micro-qwen4 (engine.info.experts): в слое пять пластин: головы смешивания (Gated DeltaNet, attention или декодер
+// петли) → поток → 24 эксперта и общий (яркость: доля роутера, выбранные обведены) → нейроны трёх работавших экспертов
+// (лучший, второй, общий: по полосе на каждого) → поток. Линии от эксперта к потоку — его настоящий вклад (exp_out).
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { setBackdrop } from './backdrop.js';
-import { t as tx } from './i18n.js';
+import { t as tx, has } from './i18n.js';
 import { partLogit, headPart } from './contrib.js';
 
 // палитра из двух комплементарных цветов: жёлтый (плюс, путь к выбранному токену) — сиреневый (минус, attention)
@@ -19,7 +22,9 @@ const S = 0.24;                                    // шаг сетки точе
 const LAYER_DX = 5.2, X_HEADS = 1.25, X_MID = 2.4, X_MLP = 3.8;
 const N_HIGHWAY = 8, N_NEURONS = 10, PER_NEURON = 2, PER_HEAD = 2;   // линий немного: только сильнейшие пути
 const GLASS = 0x9fb3d6, RIM = 0x6f7b8c, GLASS_T = 0.07, GLASS_PAD = 0.12;   // стекло пластин
-const SEL_GAP = 2.4;                 // у выбранной пластины соседи не ближе — место для столбиков рельефа
+const SEL_GAP = 2.4;
+// micro-qwen4: в слое на пластину больше (эксперты перед нейронами), слой шире
+const Q4 = { LAYER_DX: 6.2, X_HEADS: 1.2, X_MID: 2.4, X_EXP: 3.6, X_MLP: 4.9, BAND_GAP: 0.7 };                 // у выбранной пластины соседи не ближе — место для столбиков рельефа
 
 let glowTex = null;
 function glow() {                                  // круглая мягкая точка
@@ -90,8 +95,10 @@ function tileMaterial() {
 }
 
 class Plate {
-  constructor(n, cols, x, tile = 1) {
-    this.n = n; this.cols = cols; this.rows = Math.ceil(n / cols); this.x = x;
+  // band: строк в полосе; между полосами промежуток (нейроны разных экспертов micro-qwen4)
+  constructor(n, cols, x, tile = 1, band = 0) {
+    this.n = n; this.cols = cols; this.rows = Math.ceil(n / cols); this.x = x; this.band = band;
+    this.vrows = this.rows + (band ? (Math.ceil(this.rows / band) - 1) * Q4.BAND_GAP : 0);   // высота в строках с промежутками
     const side = S * 0.84 * tile;
     const geo = new THREE.PlaneGeometry(side, side); geo.rotateY(Math.PI / 2);   // плитка в плоскости YZ
     this.alpha = new Float32Array(n);
@@ -103,7 +110,7 @@ class Plate {
     this.points = this.mesh;                       // совместимость: сцена добавляет p.points
     this.cur = new Float32Array(n); this.from = new Float32Array(n); this.to = new Float32Array(n);
     this.c = new THREE.Color();
-    const h = this.rows * S * (tile > 1 ? tile : 1), w = this.cols * S * (tile > 1 ? tile : 1);
+    const h = this.vrows * S * (tile > 1 ? tile : 1), w = this.cols * S * (tile > 1 ? tile : 1);
     // стеклянная пластина под плитками (как карточки attention): тонкий полупрозрачный слой с толщиной,
     // светлая кромка по рёбрам; у выбранной кромка янтарная
     const slab = new THREE.BoxGeometry(GLASS_T, h + GLASS_PAD * 2, w + GLASS_PAD * 2);
@@ -123,8 +130,8 @@ class Plate {
     this.frame.position.x = x; this.glass.position.x = x;
   }
   local(i) {
-    const st = S * (this.tile > 1 ? this.tile : 1);
-    return [(this.rows - 1) / 2 * st - Math.floor(i / this.cols) * st, ((i % this.cols) - (this.cols - 1) / 2) * st];
+    const st = S * (this.tile > 1 ? this.tile : 1), r = Math.floor(i / this.cols), vr = r + (this.band ? Math.floor(r / this.band) * Q4.BAND_GAP : 0);
+    return [(this.vrows - 1) / 2 * st - vr * st, ((i % this.cols) - (this.cols - 1) / 2) * st];
   }
   at(i) { const [y, z] = this.local(i); return new THREE.Vector3(this.x, y, z); }
   target(v) {
@@ -188,6 +195,8 @@ export class View3D {
   constructor(container, engine) {
     this.box = container; this.e = engine;
     const { layers: L, dim: d, inter: I, heads: H } = engine.info;
+    this.q4 = !!engine.info.experts;
+    const DX = this.q4 ? Q4.LAYER_DX : LAYER_DX;
     this.renderer = new THREE.WebGLRenderer({ antialias: true });
     this.renderer.setPixelRatio(window.devicePixelRatio || 1);
     this.renderer.setClearColor(0x111317);
@@ -200,19 +209,33 @@ export class View3D {
     this.controls.addEventListener('start', () => { this.userMoved = true; });
 
     this.res = [new Plate(d, 8, 0)];              // эмбеддинг = поток перед слоем 1
-    this.heads = []; this.mid = []; this.mlp = [];
+    this.heads = []; this.mid = []; this.mlp = []; this.exp = [];
+    const i4 = engine.info, K1 = (i4.topK || 0) + 1, IM = Math.max(I, i4.sharedInter || 0);
     for (let l = 0; l < L; l++) {
+      if (this.q4) {
+        const x0 = l * DX, kind = i4.layerKinds[l];
+        this.heads.push(new Plate(kind === 'gdn' ? i4.gdnHeads : H, 1, x0 + Q4.X_HEADS, 2.2));
+        this.mid.push(new Plate(d, 8, x0 + Q4.X_MID));
+        this.exp.push(new Plate(i4.experts + 1, 5, x0 + Q4.X_EXP, 1.6));   // последняя плитка — общий эксперт
+        this.mlp.push(new Plate(K1 * IM, 24, x0 + Q4.X_MLP, 1, IM / 24));   // по полосе на работавшего эксперта
+        this.res.push(new Plate(d, 8, x0 + DX));
+        continue;
+      }
       const x0 = l * LAYER_DX;
       this.heads.push(new Plate(H, 1, x0 + X_HEADS, 2.2));
       this.mid.push(new Plate(d, 8, x0 + X_MID));
       this.mlp.push(new Plate(I, 16, x0 + X_MLP, 1));
       this.res.push(new Plate(d, 8, x0 + LAYER_DX));
     }
+    const mk = (l) => (this.q4 ? i4.layerKinds[l] : 'attention');   // что смешивает слой: gdn | attention | decoder
     this.res.forEach((p, l) => Object.assign(p, { tag: 'res' + l, kind: 'resid', layer: l, name: l === 0 ? tx('m.embedding') : tx('m.resAfter', { n: l }) }));
-    this.mid.forEach((p, l) => Object.assign(p, { tag: 'mid' + l, kind: 'mid', layer: l, name: tx('m.midAfter', { n: l + 1 }) }));
-    this.heads.forEach((p, l) => Object.assign(p, { tag: 'heads' + l, kind: 'heads', layer: l, name: tx('m.headsOf', { n: l + 1 }) }));
-    this.mlp.forEach((p, l) => Object.assign(p, { tag: 'mlp' + l, kind: 'mlp', layer: l, name: tx('m.mlpOf', { n: l + 1 }) }));
-    this.plates = [...this.res, ...this.heads, ...this.mid, ...this.mlp];
+    this.mid.forEach((p, l) => Object.assign(p, { tag: 'mid' + l, kind: 'mid', layer: l, mix: mk(l), name: tx(this.key('midAfter', mk(l)), { n: l + 1 }) }));
+    this.heads.forEach((p, l) => Object.assign(p, { tag: 'heads' + l, kind: 'heads', layer: l, mix: mk(l), name: tx(this.key('headsOf', mk(l)), { n: l + 1 }) }));
+    this.mlp.forEach((p, l) => Object.assign(p, { tag: 'mlp' + l, kind: 'mlp', layer: l, name: tx(this.key('mlpOf'), { n: l + 1 }) }));
+    this.exp.forEach((p, l) => Object.assign(p, { tag: 'exp' + l, kind: 'exp', layer: l, name: tx('m4.expOf', { n: l + 1 }) }));
+    this.plates = [...this.res, ...this.heads, ...this.mid, ...this.exp, ...this.mlp];
+    // обводки выбранных экспертов (micro-qwen4): пересобираются на каждом шаге
+    this.marks = new THREE.Group(); this.scene.add(this.marks);
     for (const p of this.plates) { this.scene.add(p.points); this.scene.add(p.glass, p.frame); }
     // Подписи — слой HTML поверх сцены, а не спрайты в ней: размер на экране постоянный при любом ракурсе, подписи
     // пластин стоят в общей полосе под моделью, расходятся по строкам, если им тесно, и ведут выноской к своей пластине
@@ -261,7 +284,7 @@ export class View3D {
     el.addEventListener('pointerleave', () => { this.cursor.visible = false; this.tip.visible = false; this.hov = null; this.hovPlate = null; this.hovKey = ''; if (this.onHover) this.onHover(null, -1); });
     el.addEventListener('pointerdown', (e) => { down = [e.clientX, e.clientY]; });
     el.addEventListener('pointerup', (e) => { if (down && Math.hypot(e.clientX - down[0], e.clientY - down[1]) < 4) this.pick(e, true); });
-    this.baseOutX = L * LAYER_DX + 1.8; this.outX = this.baseOutX;
+    this.baseOutX = L * DX + 1.8; this.outX = this.baseOutX;
     this.out = new THREE.Group(); this.scene.add(this.out);
     this.inLabel = null;
     this.pulse = 1; this.dur = 600;
@@ -313,9 +336,15 @@ export class View3D {
   // и то же; (2) формулу всей модели, где горят шаги пластины в контексте — большая формула путала, что считается здесь.
   buildFormula() {
     // id → [подпись, статья Docs]
-    this.ops = { embed: [tx('m.op.embed'), 'residual-stream'], norm: ['RMSNorm', 'rmsnorm'], gqa: ['Q, K, V · GQA', 'grouped-query-attention'], qk: ['QK-norm', 'qk-norm'],
+    this.ops = { embed: [tx(this.key('op.embed')), 'residual-stream'], norm: ['RMSNorm', 'rmsnorm'], gqa: ['Q, K, V · GQA', 'grouped-query-attention'], qk: ['QK-norm', 'qk-norm'],
       rope: ['RoPE', 'rope'], attn: [tx('m.op.attn'), 'attention'], add: [tx('m.op.add'), 'residual-stream'], swiglu: ['SwiGLU', 'swiglu'], final: [tx('m.op.final'), 'logits'] };
     this.opSteps = { embed: ['embed'], heads: ['norm', 'gqa', 'qk', 'rope', 'attn', 'add'], mid: ['add'], mlp: ['norm', 'swiglu', 'add'], resid: ['add'], last: ['add', 'final'] };
+    if (this.q4) {   // micro-qwen4: шаги Gated DeltaNet, декодера петли и MoE
+      Object.assign(this.ops, { gdn: ['Gated DeltaNet', 'gated-deltanet'], gate: [tx('m4.op.gate'), 'attention'], loop: [tx('m4.op.loop'), 'loops'],
+        router: [tx('m4.op.router'), 'mixture-of-experts'], experts: [tx('m4.op.experts'), 'mixture-of-experts'] });
+      Object.assign(this.opSteps, { 'heads.gdn': ['norm', 'gdn', 'add'], 'heads.attention': ['norm', 'gqa', 'qk', 'rope', 'attn', 'gate', 'add'],
+        'heads.decoder': ['norm', 'loop', 'gate', 'add'], exp: ['norm', 'router'], mlp: ['experts', 'swiglu', 'add'] });
+    }
     this.formula = document.createElement('div'); this.formula.className = 'v3-formula'; this.caps.appendChild(this.formula);
     this.opHov = null; this.opSel = null; this.opKey = null; this.fPlate = null;
     this.formula.addEventListener('pointerover', (e) => { const a = e.target.closest('a[data-op]'); this.opHov = a ? a.dataset.op : null; });
@@ -336,7 +365,7 @@ export class View3D {
     const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;'), L = this.e.info.layers;
     if (!pl) this.formula.innerHTML = `<small>${esc(tx('m.op.idle'))}</small>`;
     else {
-      const kind = pl.kind === 'resid' ? (pl.layer === 0 ? 'embed' : pl.layer === L ? 'last' : 'resid') : pl.kind;
+      const kind = pl.kind === 'resid' ? (pl.layer === 0 ? 'embed' : pl.layer === L ? 'last' : 'resid') : pl.kind === 'heads' && this.q4 ? 'heads.' + pl.mix : pl.kind;
       this.formula.innerHTML = `<small>${esc(tx('m.op.inside', { name: pl.name }))}</small> ` +
         this.opSteps[kind].map((id) => `<a data-op="${id}" class="${id === opId ? 'on' : ''}">${esc(this.ops[id][0])}</a>`).join(' <i>→</i> ');
     }
@@ -366,15 +395,15 @@ export class View3D {
       let el2 = null; if (text2 != null) { el2 = document.createElement('span'); el2.className = 'v3-cap v3-score v3-alt ' + cls2; el2.textContent = text2; this.caps.appendChild(el2); }
       this.score.push({ el, el2, line, plate, nameEl, layer: name ? plate.layer : -1 }); };
     const vec = new Float32Array(d), sign = (x) => (x >= 0 ? '+' : '−') + Math.abs(x).toFixed(1);   // один знак: цепочка должна помещаться над моделью
-    const total = (l, mid, t) => { for (let i = 0; i < d; i++) vec[i] = st.resid[l * d + i] + (mid ? st.attnOut[l * d + i] : 0); return this.partLogit(vec, t); };
+    const mo = this.mixOut(st), total = (l, mid, t) => { for (let i = 0; i < d; i++) vec[i] = st.resid[l * d + i] + (mid ? mo[l * d + i] : 0); return this.partLogit(vec, t); };
     const run = (plate, l, mid) => add(plate, fmt(total(l, mid, tok)), 'v3-run', null, alt == null ? null : fmt(total(l, mid, alt)), 'v3-run');
     const delta = (plate, arr, l, name) => { const part = Float32Array.from(arr.subarray(l * d, (l + 1) * d)), a = this.partLogit(part, tok), b = alt == null ? 0 : this.partLogit(part, alt);
       add(plate, sign(a), a >= 0 ? 'v3-pos' : 'v3-neg', name, alt == null ? null : sign(b), b >= 0 ? 'v3-pos' : 'v3-neg'); };
     run(this.res[0], 0, false);
     for (let l = 0; l < L; l++) {
-      delta(this.heads[l], st.attnOut, l, tx('m.score.attn'));
+      delta(this.heads[l], mo, l, this.q4 ? tx('m4.score.' + this.heads[l].mix) : tx('m.score.attn'));
       run(this.mid[l], l, true);
-      delta(this.mlp[l], st.mlpOut, l, 'MLP');
+      delta(this.q4 ? this.exp[l] : this.mlp[l], st.mlpOut, l, this.q4 ? tx('m4.score.moe') : 'MLP');   // у micro-qwen4 вклад MoE — над экспертами
       run(this.res[l + 1], l + 1, false);
     }
     let k = 0; for (const o of this.labels) if (o.kind === 'title') { o.el.textContent = tx('m.layer', { n: k + 1 }); o.w = 0; o.layerIdx = k; k++; }
@@ -477,7 +506,7 @@ export class View3D {
     const from = { plates: this.plates.map((p) => p.x), sprites: this.xl.map(({ o }) => o.position.x), out: this.outX };
     if (!animate) { this.lay = null; this.placeAt(from, to, 1); this.layoutDone(); return; }
     this.lay = { from, to, t0: performance.now() };
-    this.wires.obj.visible = false; this.peaks.visible = false; this.out.visible = false;   // вернутся после сдвига
+    this.wires.obj.visible = false; this.peaks.visible = false; this.out.visible = false; this.marks.visible = false;   // вернутся после сдвига
   }
   placeAt(from, to, e) {
     const L = (a, b) => a + (b - a) * e;
@@ -486,13 +515,14 @@ export class View3D {
     this.outX = L(from.out, to.out);
   }
   layoutDone() {
-    this.wires.obj.visible = this.wiresOn !== false; this.peaks.visible = true;
+    this.wires.obj.visible = this.wiresOn !== false; this.peaks.visible = true; this.marks.visible = true;
     if (this.step) this.set(this.step, false, this.dur); else this.buildPeaks();
   }
   showWires(on) { this.wiresOn = on; this.wires.obj.visible = on && !this.lay; }
 
   // короткая подпись у плитки под курсором
   setTip(plate, i) {
+    if (this.q4 && (plate.kind === 'exp' || plate.kind === 'mlp' || plate.kind === 'heads')) { this.setTip4(plate, i); return; }
     const v = this.value(plate, i), name = `${tx(plate.kind === 'mlp' ? 'm.neuron' : plate.kind === 'heads' ? 'm.head' : 'm.number')} ${plate.kind === 'heads' ? i + 1 : i}`;
     let t = `${name}: ${v >= 0 ? '+' : ''}${v.toFixed(2)}`;
     if (plate.kind === 'mlp') { const c = this.neuronParts(plate.layer)[i];
@@ -504,12 +534,101 @@ export class View3D {
     this.tip.el.textContent = t; this.tip.pos.copy(plate.at(i)); this.tip.visible = true;
   }
 
+  // подсказка у плитки micro-qwen4: голова смешивания, эксперт или нейрон эксперта
+  setTip4(plate, i) {
+    const l = plate.layer, tok = show(this.e.tokenText[this.tok]), sg = (c) => (Math.abs(c) < 0.005 ? '≈0' : (c >= 0 ? '+' : '−') + Math.abs(c).toFixed(2));
+    let t;
+    if (plate.kind === 'heads') t = tx('m4.tip.head', { h: i + 1, tok, v: sg(this.partLogit(this.headVec(l, i), this.tok)) });
+    else if (plate.kind === 'exp') {
+      const w = this.working(l).find((x) => x.e === i), r = this.router(l)[i];
+      t = i >= this.e.info.experts ? tx('m4.tip.shared', { g: r.toFixed(2), tok, v: sg(this.partLogit(this.expVec(l, w.j), this.tok)) })
+        : w ? tx('m4.tip.picked', { e: i + 1, p: (100 * r).toFixed(0), w: (100 * w.w).toFixed(0), tok, v: sg(this.partLogit(this.expVec(l, w.j), this.tok)) })
+        : tx('m4.tip.expert', { e: i + 1, p: (100 * r).toFixed(1) });
+    } else {
+      const IM = plate.n / (this.e.info.topK + 1), w = this.working(l)[Math.floor(i / IM)], a = this.acts(l)[i];
+      t = tx('m4.tip.neuron', { n: i % IM, e: this.expLabel(w.e), a: (a >= 0 ? '+' : '') + a.toFixed(2) });
+    }
+    this.tip.el.textContent = t; this.tip.pos.copy(plate.at(i)); this.tip.visible = true;
+  }
+
   value(plate, i) {
-    const { dim: d, inter: I, heads: H, headDim: hd } = this.e.info, st = this.step, l = plate.layer;
+    const d = this.e.info.dim, st = this.step, l = plate.layer;
     if (plate.kind === 'resid') return st.resid[l * d + i];
-    if (plate.kind === 'mid') return st.resid[l * d + i] + st.attnOut[l * d + i];
-    if (plate.kind === 'mlp') return st.mlpAct[l * I + i];
-    let s = 0; for (let j = 0; j < hd; j++) { const x = st.headOut[(l * H + i) * hd + j]; s += x * x; } return Math.sqrt(s);
+    if (plate.kind === 'mid') return st.resid[l * d + i] + this.mixOut(st)[l * d + i];
+    if (plate.kind === 'mlp') return this.acts(l)[i];
+    if (plate.kind === 'exp') return this.router(l)[i];
+    return this.headNorm(l, i);
+  }
+
+  // ---- общее для двух моделей: у micro-qwen4 смешивание вместо attention и эксперты вместо MLP
+  // ключ текста: свой вариант micro-qwen4 (m4.<name>.<mix>, затем m4.<name>), если он есть, иначе общий m.<name>
+  key(name, mix) {
+    if (this.q4) { if (mix && has(`m4.${name}.${mix}`)) return `m4.${name}.${mix}`; if (has('m4.' + name)) return 'm4.' + name; }
+    return 'm.' + name;
+  }
+  mixOut(st) { return st.mixOut || st.attnOut; }    // что смешивание (attention) слоя прибавило к потоку
+  // голова h смешивания слоя l: её выход (у Gated DeltaNet — головы значений) и размер
+  headRaw(l, h) {
+    const i = this.e.info, st = this.step, gdn = this.q4 && i.layerKinds[l] === 'gdn';
+    const nh = gdn ? i.gdnHeads : i.heads, hd = gdn ? i.gdnValueDim : i.headDim, out = gdn ? st.gdnOut : st.headOut;
+    return { nh, hd, v: out.subarray((l * nh + h) * hd, (l * nh + h + 1) * hd) };
+  }
+  headNorm(l, h) { let s = 0; for (const x of this.headRaw(l, h).v) s += x * x; return Math.sqrt(s); }
+  // что голова записала в поток: W_o · её выход (головы слоя в сумме дают выход смешивания)
+  headVec(l, h) {
+    const { nh, hd, v: o } = this.headRaw(l, h), d = this.e.info.dim, Wo = this.e.weights(l, 'o'), v = new Float32Array(d), cols = nh * hd;
+    for (let r = 0; r < d; r++) { let y = 0; const row = r * cols + h * hd; for (let j = 0; j < hd; j++) y += Wo[row + j] * o[j]; v[r] = y; }
+    return v;
+  }
+  // активации нейронов слоя l: MLP у micro-qwen3; у micro-qwen4 — полосы работавших экспертов (лучший, второй, общий)
+  acts(l) {
+    const st = this.step, i = this.e.info;
+    if (!this.q4) return st.mlpAct.subarray(l * i.inter, (l + 1) * i.inter);
+    const n = this.mlp[l].n; return st.expAct.subarray(l * n, (l + 1) * n);
+  }
+  // micro-qwen4: доля роутера у каждого из 24 экспертов и ворота общего (последняя плитка)
+  router(l) {
+    const st = this.step, E = this.e.info.experts, r = new Float32Array(E + 1);
+    r.set(st.routerP.subarray(l * E, (l + 1) * E)); r[E] = st.sharedG[l]; return r;
+  }
+  // работавшие эксперты слоя l по порядку полос: { e: плитка, j: полоса, w: вес, picked }
+  working(l) {
+    const st = this.step, { topK: K, experts: E } = this.e.info, out = [];
+    for (let k = 0; k < K; k++) out.push({ e: st.pick[l * K + k], j: k, w: st.pickW[l * K + k] });
+    out.push({ e: E, j: K, w: st.sharedG[l] });
+    return out;
+  }
+  expName(e) { return e >= this.e.info.experts ? tx('q4e.sharedShort') : '#' + (e + 1); }
+  expLabel(e) { return e >= this.e.info.experts ? tx('m4.sharedExpert') : tx('m4.expert', { e: e + 1 }); }   // «эксперт 12», «общий эксперт»
+  expWeight(w) { return w.e >= this.e.info.experts ? tx('m4.w.gate', { g: w.w.toFixed(2) }) : tx('m4.w.weight', { w: (100 * w.w).toFixed(0) }); }
+  // что работавший эксперт (полоса j) добавил к потоку, уже с весом: строки суммируются в выход MoE
+  expVec(l, j) { const d = this.e.info.dim, K1 = this.e.info.topK + 1; return this.step.expOut.subarray((l * K1 + j) * d, (l * K1 + j + 1) * d); }
+  // линии MoE слоя l: поток → выбранный эксперт → его самые активные нейроны → поток (сильнейшие числа его вклада)
+  moeWires(l, dims, W) {
+    const ep = this.exp[l], np = this.mlp[l], IM = np.n / (this.e.info.topK + 1), white = new THREE.Color(0xdfe6f0);
+    const who = this.working(l), outs = who.map((w) => this.expVec(l, w.j));
+    let omax = 1e-9; for (const o of outs) for (const x of o) omax = Math.max(omax, Math.abs(x));
+    who.forEach((w, k) => {
+      const tp = ep.at(w.e), a = np.to.subarray(w.j * IM, (w.j + 1) * IM);
+      W.seg(this.mid[l].at(dims[k % 4]), tp, white, 0.1 + 0.3 * Math.min(1, w.w), 5, [this.mid[l].tag, ep.tag]);
+      const top = Array.from(a.keys()).sort((x, y) => Math.abs(a[y]) - Math.abs(a[x])).slice(0, 4);
+      for (const n of top) W.seg(tp, np.at(w.j * IM + n), white, 0.08 + 0.3 * Math.abs(a[n]), 4, [ep.tag, np.tag]);
+      const o = outs[k], from = np.at(w.j * IM + top[0]);
+      const strong = Array.from(o.keys()).sort((x, y) => Math.abs(o[y]) - Math.abs(o[x])).slice(0, 3);
+      for (const i of strong) W.seg(from, this.res[l + 1].at(i), o[i] >= 0 ? POS : NEG, 0.12 + 0.55 * Math.abs(o[i]) / omax, 5, [np.tag, this.res[l + 1].tag]);
+    });
+  }
+  // обводки работавших экспертов на пластинах экспертов (micro-qwen4)
+  buildMarks() {
+    for (const o of this.marks.children) o.geometry.dispose();
+    this.marks.clear();
+    if (!this.q4 || !this.step) return;
+    const side = S * 1.6 * 0.98, ring = new THREE.EdgesGeometry(new THREE.PlaneGeometry(side, side).rotateY(Math.PI / 2));
+    for (let l = 0; l < this.exp.length; l++) for (const w of this.working(l)) {
+      const m = new THREE.LineSegments(ring.clone(), new THREE.LineBasicMaterial({ color: w.e >= this.e.info.experts ? 0xb9c2cf : 0xffe08a, transparent: true, opacity: 0.9 }));
+      m.position.copy(this.exp[l].at(w.e)); m.position.x -= 0.02; this.marks.add(m);
+    }
+    ring.dispose();
   }
 
   // слова, которые вектор «толкает» вверх (logit lens): топ-k
@@ -547,16 +666,36 @@ export class View3D {
   // описание выбранного для инспектора (HTML)
   describe() {
     if (!this.sel || !this.step) return '';
-    const { plate, idx } = this.sel, { dim: d, inter: I, heads: H, headDim: hd } = this.e.info, st = this.step, l = plate.layer;
+    const { plate, idx } = this.sel, { dim: d, inter: I, heads: H } = this.e.info, st = this.step, l = plate.layer;
     const pill = (w) => `<span class="tokpill">${w}</span>`, pct = (p) => (100 * p).toFixed(0) + '%';
     // название пластины с подсказкой глоссария: эмбеддинг, остаточный поток, MLP, головы внимания
-    const term = plate.kind === 'mlp' ? 'mlp' : plate.kind === 'heads' ? 'head' : l === 0 && plate.kind === 'resid' ? 'embedding' : 'residualStream';
+    const term = plate.kind === 'exp' || (this.q4 && plate.kind === 'mlp') ? 'moe' : plate.kind === 'mlp' ? 'mlp' : plate.kind === 'heads' ? (plate.mix === 'gdn' ? 'gdn' : 'head') : l === 0 && plate.kind === 'resid' ? 'embedding' : 'residualStream';
     let h = `<h4>${tx('m.selected', { name: `<span data-term="${term}">${plate.name}</span>` })}</h4>`;
     if (plate.kind === 'resid' || plate.kind === 'mid') {
       const v = new Float32Array(d);
-      for (let i = 0; i < d; i++) v[i] = plate.kind === 'resid' ? st.resid[l * d + i] : st.resid[l * d + i] + st.attnOut[l * d + i];
+      const mo = this.mixOut(st);
+      for (let i = 0; i < d; i++) v[i] = plate.kind === 'resid' ? st.resid[l * d + i] : st.resid[l * d + i] + mo[l * d + i];
       h += `<div class="note"><span data-term="logitLens">${tx('m.lens')}</span></div><div class="note">${this.lensTop(v, 5).map((x) => pill(x.w) + ' ' + pct(x.p)).join(' ')}</div>`;
       h += `<div class="note">${tx('m.value', { i: idx, v: v[idx].toFixed(3) })}</div>`;
+    } else if (plate.kind === 'exp') {             // micro-qwen4: работавшие эксперты, их вес, вклад и слова
+      for (const w of this.working(l)) {
+        const v = this.expVec(l, w.j), c = this.partLogit(v, this.tok);
+        h += `<div class="note">${tx('m4.expLine', { mark: w.e === idx ? '▸ ' : '', e: this.expLabel(w.e), w: this.expWeight(w),
+          v: (c >= 0 ? '+' : '−') + Math.abs(c).toFixed(2), list: this.lensTop(v, 3).map((x) => pill(x.w)).join(' ') })}</div>`;
+      }
+    } else if (plate.kind === 'mlp' && this.q4) {  // micro-qwen4: нейроны каждого работавшего эксперта
+      const IM = plate.n / (this.e.info.topK + 1), a = this.acts(l);
+      for (const w of this.working(l)) {
+        const band = a.subarray(w.j * IM, (w.j + 1) * IM), order = Array.from(band.keys()).sort((x, y) => Math.abs(band[y]) - Math.abs(band[x]));
+        const active = band.filter((x) => Math.abs(x) > 0.1 * Math.abs(band[order[0]])).length;
+        h += `<div class="note">${tx('m4.neuronsLine', { mark: Math.floor(idx / IM) === w.j ? '▸ ' : '', e: this.expLabel(w.e), active, total: IM,
+          list: order.slice(0, 3).map((j) => `${j} (${(band[j] >= 0 ? '+' : '') + band[j].toFixed(2)})`).join(', ') })}</div>`;
+      }
+    } else if (plate.kind === 'heads' && plate.mix === 'gdn') {   // Gated DeltaNet: β, decay и что каждая голова пишет
+      for (let hh = 0; hh < plate.n; hh++) {
+        h += `<div class="note">${tx('m4.gdnLine', { mark: hh === idx ? '▸ ' : '', h: hh + 1, b: st.gdnBeta[l * plate.n + hh].toFixed(2), d: st.gdnDecay[l * plate.n + hh].toFixed(2),
+          list: this.lensTop(this.headVec(l, hh), 3).map((x) => pill(x.w)).join(' ') })}</div>`;
+      }
     } else if (plate.kind === 'mlp') {
       const a = st.mlpAct.subarray(l * I, (l + 1) * I), order = Array.from(a.keys()).sort((x, y) => Math.abs(a[y]) - Math.abs(a[x]));
       const active = a.filter((x) => Math.abs(x) > 0.1 * Math.abs(a[order[0]])).length;
@@ -565,12 +704,11 @@ export class View3D {
         h += `<div class="note">${tx('m.neuronLine', { mark: j === idx ? '▸ ' : '', j, a: (a[j] >= 0 ? '+' : '') + a[j].toFixed(2), list: this.push(l, j, 3).map((x) => pill(x.w)).join(' ') })}</div>`;
       }
     } else {
-      const Wo = this.e.weights(l, 'o'), n = st.pos + 1;
+      const n = st.pos + 1;
       for (let hh = 0; hh < H; hh++) {
         const w = st.attnP.subarray((l * H + hh) * n, (l * H + hh + 1) * n);
         const look = Array.from(w.keys()).sort((a, b) => w[b] - w[a]).slice(0, 3);
-        const c = new Float32Array(d);
-        for (let i = 0; i < d; i++) { let s = 0; for (let j = 0; j < hd; j++) s += Wo[i * H * hd + hh * hd + j] * st.headOut[(l * H + hh) * hd + j]; c[i] = s; }
+        const c = this.headVec(l, hh);
         h += `<div class="note">${tx('m.headLine', { mark: hh === idx ? '▸ ' : '', h: hh + 1, look: look.map((t) => pill(show(this.e.tokenText[this.steps[t].input])) + ' ' + pct(w[t])).join(' '), list: this.lensTop(c, 3).map((x) => pill(x.w)).join(' ') })}</div>`;
       }
     }
@@ -615,21 +753,22 @@ export class View3D {
     if (!this.step || this.step.pos !== step.pos || this.step.output !== step.output) this.track = null;   // новый шаг — снова написанный токен
     this.step = step; if (steps) this.steps = steps;
     this.dur = dur;
-    const { layers: L, dim: d, inter: I, heads: H, headDim: hd } = this.e.info;
+    const { layers: L, dim: d, inter: I } = this.e.info, mixOut = this.mixOut(step);
     for (let l = 0; l <= L; l++) this.res[l].target(step.resid.subarray(l * d, (l + 1) * d));
     // головы: яркость — норма выхода головы (общая нормировка по всем слоям)
-    const hn = new Float32Array(L * H);
-    for (let l = 0; l < L; l++) for (let h = 0; h < H; h++) {
-      let s = 0; for (let j = 0; j < hd; j++) { const x = step.headOut[(l * H + h) * hd + j]; s += x * x; }
-      hn[l * H + h] = Math.sqrt(s);
-    }
-    const hmax = Math.max(...hn, 1e-9);
+    const hn = this.heads.map((p, l) => Array.from({ length: p.n }, (_, h) => this.headNorm(l, h)));
+    const hmax = Math.max(...hn.flat(), 1e-9);
     for (let l = 0; l < L; l++) {
       const v = new Float32Array(d);
-      for (let i = 0; i < d; i++) v[i] = step.resid[l * d + i] + step.attnOut[l * d + i];
+      for (let i = 0; i < d; i++) v[i] = step.resid[l * d + i] + mixOut[l * d + i];
       this.mid[l].target(v);
-      this.mlp[l].target(step.mlpAct.subarray(l * I, (l + 1) * I));
-      const hv = Array.from(hn.subarray(l * H, (l + 1) * H), (x) => x / hmax);
+      this.mlp[l].target(this.acts(l));
+      if (this.q4) {                                 // эксперты — по сильнейшему из 24, общий — его ворота (от 0 до 1)
+        const r = this.router(l), E = r.length - 1, p = this.exp[l]; let mx = 1e-9;
+        for (let e = 0; e < E; e++) mx = Math.max(mx, r[e]);
+        p.from.set(p.cur); for (let e = 0; e < E; e++) p.to[e] = r[e] / mx; p.to[E] = r[E];
+      }
+      const hv = hn[l].map((x) => x / hmax);
       this.heads[l].target(hv); this.heads[l].to.set(hv);
     }
 
@@ -648,23 +787,16 @@ export class View3D {
     }
     for (let l = 0; l < L; l++) {
       // attention: поток -> головы (слабые), головы -> поток после attention (сильнейшие вклады W_o · выход головы)
-      const Wo = this.e.weights(l, 'o'), contrib = [];
+      const NH = this.heads[l].n, contrib = [];
       let cmax = 1e-9;
-      for (let h = 0; h < H; h++) {
-        const c = new Float32Array(d);
-        for (let i = 0; i < d; i++) {
-          let s = 0; const row = i * H * hd + h * hd;
-          for (let j = 0; j < hd; j++) s += Wo[row + j] * step.headOut[(l * H + h) * hd + j];
-          c[i] = s; cmax = Math.max(cmax, Math.abs(s));
-        }
-        contrib.push(c);
-      }
-      for (let h = 0; h < H; h++) {
+      for (let h = 0; h < NH; h++) { const c = this.headVec(l, h); for (const x of c) cmax = Math.max(cmax, Math.abs(x)); contrib.push(c); }
+      for (let h = 0; h < NH; h++) {
         const hp = this.heads[l].at(h);
         for (const i of dims.slice(0, 4)) W.seg(this.res[l].at(i), hp, violet, 0.12, 4, [this.res[l].tag, this.heads[l].tag]);
         const top = Array.from(contrib[h].keys()).sort((a, b) => Math.abs(contrib[h][b]) - Math.abs(contrib[h][a])).slice(0, PER_HEAD);
         for (const i of top) W.seg(hp, this.mid[l].at(i), violet, 0.12 + 0.55 * Math.abs(contrib[h][i]) / cmax, 5, [this.heads[l].tag, this.mid[l].tag]);
       }
+      if (this.q4) { this.moeWires(l, dims, W); continue; }
       // MLP: поток после attention -> сильнейшие нейроны (слабые), нейроны -> поток после слоя (W_down · активация)
       const Wd = this.e.weights(l, 'down'), act = step.mlpAct.subarray(l * I, (l + 1) * I);
       const strength = new Float32Array(I);
@@ -700,6 +832,7 @@ export class View3D {
       if (chosen) for (const k of dims.slice(0, 6)) W.seg(this.res[L].at(k), new THREE.Vector3(this.outX, y, 0), gold, 0.3, 4, [this.res[L].tag]);
     });
     W.commit();
+    this.buildMarks();
     this.pulse = animate ? 0 : 1; this.t0 = performance.now();
     this.buildPeaks();
     this.buildScore();
@@ -742,7 +875,8 @@ export class View3D {
     if (opId) {                                      // операция из формулы слоя: что это и зачем, со ссылкой на статью
       const op = { slug: this.ops[opId][1], text: opId }, lang = document.documentElement.lang || 'en', I = this.e.info;
       const link = this.docs.has(op.slug) ? `<a class="gloss-more v3-info-doc" target="_blank" rel="noopener" href="/${lang === 'en' ? '' : lang + '/'}docs/glossary/${op.slug}/">${esc(tx('gl.more'))}</a>` : '';
-      this.info.innerHTML = `<b>${esc(tx('m.op.' + op.text + '.h'))}</b><p>${esc(tx('m.op.' + op.text + '.t', { d: I.dim, n: I.inter, h: I.heads, kv: I.kvHeads, v: I.vocab }))}</p>` +
+      const opv = { d: I.dim, n: I.inter, h: I.heads, kv: I.kvHeads, v: I.vocab, e: I.experts, k: I.topK, gh: I.gdnHeads, dk: I.gdnKeyDim, dv: I.gdnValueDim };
+      this.info.innerHTML = `<b>${esc(tx(this.key('op.' + op.text + '.h')))}</b><p>${esc(tx(this.key('op.' + op.text + '.t'), opv))}</p>` +
         (this.opSel === opId ? link : `<p class="v3-info-hint">${esc(tx('m.op.pin'))}</p>`);
       return;
     }
@@ -761,23 +895,32 @@ export class View3D {
     let extra = '';
     if (this.step && (pl.kind === 'resid' || pl.kind === 'mid')) {   // поток: что модель сказала бы, остановись она здесь
       const d = this.e.info.dim, st = this.step, l = pl.layer, vec = new Float32Array(d);
-      for (let i = 0; i < d; i++) vec[i] = pl.kind === 'resid' ? st.resid[l * d + i] : st.resid[l * d + i] + st.attnOut[l * d + i];
+      const mo = this.mixOut(st);
+      for (let i = 0; i < d; i++) vec[i] = pl.kind === 'resid' ? st.resid[l * d + i] : st.resid[l * d + i] + mo[l * d + i];
       extra = `<p class="v3-info-lens">${esc(tx('m.info.lens'))}<span>${this.lensTop(vec, 4).map((x) => `<i>${esc(x.w)}</i> ${(100 * x.p).toFixed(0)}%`).join(' · ')}</span></p>`;
     }
     let selText = '';
-    if (this.step && (pl.kind === 'mlp' || pl.kind === 'heads')) {   // слой целиком: сколько очков блок добавил написанному токену
-      const d = this.e.info.dim, st = this.step, l = pl.layer, src = pl.kind === 'mlp' ? st.mlpOut : st.attnOut;
+    if (this.step && (pl.kind === 'mlp' || pl.kind === 'heads' || pl.kind === 'exp')) {   // слой целиком: сколько очков блок добавил написанному токену
+      const d = this.e.info.dim, st = this.step, l = pl.layer, src = pl.kind === 'heads' ? this.mixOut(st) : st.mlpOut;
       const tot = this.partLogit(Float32Array.from(src.subarray(l * d, (l + 1) * d)), this.tok), tokS = `«${esc(show(this.e.tokenText[this.tok]))}»`;
-      if (!this.sel) extra = `<p class="v3-info-lens">${esc(tx(pl.kind === 'mlp' ? 'm.info.sum.mlp' : 'm.info.sum.attn'))} <i>${tokS} ${tot >= 0 ? '+' : '−'}${Math.abs(tot).toFixed(2)}</i></p>`;
-      if (pl.kind === 'heads') {                      // куда смотрит каждая голова сильнее всего
+      if (!this.sel) extra = `<p class="v3-info-lens">${esc(tx(pl.kind === 'heads' ? this.key('info.sum.attn', pl.mix) : this.key('info.sum.mlp')))} <i>${tokS} ${tot >= 0 ? '+' : '−'}${Math.abs(tot).toFixed(2)}</i></p>`;
+      if (pl.kind === 'heads' && pl.mix === 'gdn') {  // Gated DeltaNet: сила записи и доля сохранённого у каждой головы
+        const NV = pl.n; let rows = '';
+        for (let hh = 0; hh < NV; hh++) rows += `<span>${hh + 1}: β <i>${st.gdnBeta[l * NV + hh].toFixed(2)}</i> · decay <i>${st.gdnDecay[l * NV + hh].toFixed(2)}</i></span>`;
+        extra += `<p class="v3-info-lens v3-info-heads">${esc(tx('m4.info.gates'))}${rows}</p>`;
+      } else if (pl.kind === 'exp') {                 // кто работал и с каким весом
+        let rows = '';
+        for (const w of this.working(l)) rows += `<span>${esc(this.expName(w.e))} <i>${w.e >= this.e.info.experts ? w.w.toFixed(2) : (100 * w.w).toFixed(0) + '%'}</i></span>`;
+        extra += `<p class="v3-info-lens v3-info-heads">${esc(tx('m4.info.who'))}${rows}</p>`;
+      } else if (pl.kind === 'heads') {               // куда смотрит каждая голова сильнее всего
         const H = this.e.info.heads, n = st.pos + 1; let rows = '';
         for (let hh = 0; hh < H; hh++) { const wts = st.attnP.subarray((l * H + hh) * n, (l * H + hh + 1) * n); let best = 0; for (let t = 1; t < n; t++) if (wts[t] > wts[best]) best = t;
           rows += `<span>${hh + 1} → <i>${esc(show(this.e.tokenText[this.steps[best].input]))}</i> ${(100 * wts[best]).toFixed(0)}%</span>`; }
         extra += `<p class="v3-info-lens v3-info-heads">${esc(tx('m.info.looks'))}${rows}</p>`;
       }
     }
-    const selKey = pl.kind === 'mlp' ? 'm.info.sel' : pl.kind === 'heads' ? 'm.info.sel.heads' : 'm.info.sel.stream';
-    this.info.innerHTML = `<b>${esc(pl.name)}</b><span class="v3-info-n">${esc(tx('m.info.count', { n: pl.n }))}</span><p>${esc(tx('m.info.' + kind, { n, count: pl.n }))}</p>` + extra +
+    const selKey = pl.kind === 'mlp' ? this.key('info.sel') : pl.kind === 'heads' ? this.key('info.sel.heads') : pl.kind === 'exp' ? 'm4.info.sel.exp' : 'm.info.sel.stream';
+    this.info.innerHTML = `<b>${esc(pl.name)}</b><span class="v3-info-n">${esc(tx('m.info.count', { n: pl.n }))}</span><p>${esc(tx(this.key('info.' + kind, pl.mix), { n, count: pl.n }))}</p>` + extra +
       (this.sel ? `<p class="v3-info-sel">${esc(selText || tx(selKey))}</p>` : `<p class="v3-info-hint">${esc(tx('m.info.click'))}</p>`);
   }
 

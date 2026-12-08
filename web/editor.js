@@ -155,8 +155,8 @@ async function boot() {
   // 3D нужен WebGL. На некоторых машинах его нет (Linux с отключённым драйвером, школьные компьютеры, старые
   // видеокарты): тогда обе панели сразу в 2D, переключатели 3D скрыты, Гайд не возвращает 3D (no3d).
   let View3D = null;
-  if (S.q4) q4ModelPane();         // вид модели для micro-qwen4 — следующий этап; пока карточка-заглушка
-  else if (webglOK()) {
+  if (S.q4) q4ModelPane();         // подзаголовки вкладок micro-qwen4
+  if (webglOK()) {
     try { ({ View3D } = await import('./view3d.js')); }   // 3D только у «Модели»; «Внимание» плоское
     catch (e) { console.error(e); }
   }
@@ -180,9 +180,10 @@ async function boot() {
   }
   S.view = '3d';
   if (View3D) try { S.v3d = new View3D($('model-3d'), S.engine); S.v3d.onSelect = () => { linkModelToAttn(); renderInspector(S.run.steps[S.cur]); };
-    S.v3d.onHover = (pl, idx) => { S.attn.link = pl && pl.kind === 'heads' ? { layer: pl.layer, head: idx >= 0 && idx < S.engine.info.heads ? idx : -1 } : null; S.attn.cardKey = ''; S.attn.draw(); }; }
+    S.v3d.onHover = (pl, idx) => { const k = pl && pl.kind === 'heads' ? attnLayerOf(pl.layer) : -1;
+      S.attn.link = k >= 0 ? { layer: k, head: idx >= 0 && idx < S.engine.info.heads ? idx : -1 } : null; S.attn.cardKey = ''; S.attn.draw(); }; }
   catch (e) { S.v3d = null; console.error(e); }
-  if (!S.v3d && !S.q4) no3d();     // 3D теперь только у «Модели»; «Внимание» плоское и от WebGL не зависит
+  if (!S.v3d) no3d();     // 3D теперь только у «Модели»; «Внимание» плоское и от WebGL не зависит
   // драйвер может потерять WebGL и позже: тогда тоже переходим на 2D, а не оставляем чёрный прямоугольник
   for (const v of [S.v3d]) v?.renderer?.domElement.addEventListener('webglcontextlost', (e) => { e.preventDefault(); no3d(); });
   // управление 3D-видами: выпадающая стеклянная панель в углу (камера, раздвинуть, линии, сброс)
@@ -392,7 +393,8 @@ function setCur(i) {
       : t('logits.sub.gen', { temp: S.run.settings.temperature, topk: S.run.settings.topK }));
   S.attn.set(S.q4 ? S.run.attnSteps : S.run.steps, S.cur, S.aeng.info);
   S.growth.set(step.pos);
-  if (S.q4) { S.model.set(step, S.run.steps, S.cur); S.experts.set(step, S.run.steps, S.cur); S.memory.set(step, S.run.steps, S.cur); } else if (S.view === 'schema') S.model.set(step); else S.model.step = step;
+  if (S.q4) { S.experts.set(step, S.run.steps, S.cur); S.memory.set(step, S.run.steps, S.cur); }
+  if (S.view === 'schema') S.model.set(step, S.run.steps, S.cur); else S.model.step = step;
   if (S.v3d && S.view === '3d') S.v3d.set(step, true, S.timer ? Math.min(600, 900 / P.speed) : 600, S.run.steps);
   tintStory();
   renderInspector(step);
@@ -552,36 +554,35 @@ function no3d() {
 }
 // «Модель» → «Внимание»: щелчок по плитке головы на пластине голов выбирает эту голову и там
 function linkModelToAttn() {
-  const sel = S.v3d && S.v3d.sel;
-  if (!sel || sel.plate.kind !== 'heads' || sel.idx < 0 || sel.idx >= S.engine.info.heads) return;
-  S.attn.sel = { layer: sel.plate.layer, head: sel.idx }; S.attn.cardKey = ''; S.attn.draw(); tintStory(); linkAttnToModel();
+  const sel = S.v3d && S.v3d.sel, k = sel && sel.plate.kind === 'heads' ? attnLayerOf(sel.plate.layer) : -1;
+  if (k < 0 || sel.idx < 0 || sel.idx >= S.engine.info.heads) return;
+  S.attn.sel = { layer: k, head: sel.idx }; S.attn.cardKey = ''; S.attn.draw(); tintStory(); linkAttnToModel();
 }
 // «Внимание» → «Модель»: пластина голов слоя, где голова под курсором (или выбранная)
 function linkAttnToModel() {
   if (!S.v3d) return;
   const c = S.attn.hoverCell && !S.attn.hoverCell.shelf ? S.attn.hoverCell : S.attn.sel.layer >= 0 ? S.attn.sel : null;
-  S.v3d.linkPlate = c ? S.v3d.heads[c.layer] : null;
+  S.v3d.linkPlate = c ? S.v3d.heads[S.q4 ? S.aeng.layers[c.layer] : c.layer] : null;
 }
+// слой модели → его номер во «Внимании»: у micro-qwen4 там только слои attention (-1: у слоя нет attention, Gated DeltaNet)
+function attnLayerOf(l) { return S.q4 ? S.aeng.layers.indexOf(l) : l; }
 
 function switchView(v) {
-  if (S.q4) { S.view = 'q4'; return; }   // у micro-qwen4 в окне модели пока карточка (q4ModelPane)
   if (v === '3d' && !S.v3d) v = 'schema';
   S.view = v;
   setPair('view-pair', v);
   $('model-3d').hidden = v !== '3d'; $('model-canvas').hidden = v !== 'schema';
   $('model-sub').hidden = false;   // подзаголовок и в 3D: как у панели внимания
-  $('model-sub').textContent = t(v === '3d' ? 'model.sub.3d' : 'model.sub.schema');
-  if (S.run) { const st = S.run.steps[S.cur]; if (v === 'schema') S.model.set(st); else if (S.v3d) { S.v3d.resize(); S.v3d.set(st, false); } }
+  if (S.q4 && v === 'schema') $('model-sub').innerHTML = t('model.q4.sub');   // схема micro-qwen4: откуда счёт токена
+  else $('model-sub').textContent = t(v === '3d' ? 'model.sub.3d' : 'model.sub.schema');
+  if (S.run) { const st = S.run.steps[S.cur]; if (v === 'schema') S.model.set(st, S.run.steps, S.cur); else if (S.v3d) { S.v3d.resize(); S.v3d.set(st, false, 600, S.run.steps); } }
 }
 
-// окно «Модель» для micro-qwen4: схема (q4view.js) — откуда взялся счёт токена: эмбеддинг и вклады смешивания и
-// экспертов каждого слоя. Подробности — во вкладках «Эксперты» (q4experts.js) и «Память» (q4memory.js).
-// 3D и схема micro-qwen3 нарисованы под её слои (головы и нейроны MLP в каждом слое), здесь они скрыты
+// окно «Модель» у micro-qwen4: 3D, как у micro-qwen3 (view3d.js знает её слои: смешивание, эксперты, нейроны
+// работавших экспертов), и схема (q4view.js): откуда взялся счёт токена. Подробности — во вкладках «Эксперты»
+// (q4experts.js) и «Память» (q4memory.js).
 function q4ModelPane() {
-  $('model-3d').hidden = true; $('model-canvas').hidden = false; $('view-pair').hidden = true;
-  $('model-sub').innerHTML = t('model.q4.sub');
   $('experts-sub').innerHTML = t('experts.sub'); $('memory-sub').innerHTML = t('memory.sub');
-  S.view = 'q4';
 }
 
 // заливка пройденной части у ползунков (CSS-переменная --p)
