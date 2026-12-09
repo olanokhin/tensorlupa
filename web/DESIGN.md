@@ -100,6 +100,20 @@ Dropdown menus are separate glass tiles on the top level of the page. The entran
 never on their container: while a container is translucent or scaled, the tiles inside cannot blur the page behind
 them, and the blur would pop in at the end.
 
+## Flat model views
+
+The micro-qwen4 tabs Experts, Memory and Loop are canvases on one base (`q4canvas.js`). They share one grammar:
+
+- Amber is plus, lilac is minus, the chosen token is `--chosen`. Brightness is size, never a third colour.
+- A dim title line above each block says what it shows and what a click does.
+- The run history is a strip at the bottom: a column per step, the cursor under the current step, a click goes to
+  that step. Its tooltip names the step and the token.
+- Points to the score are mono numbers on the right edge, signed (`+15.3`, `−0.1`).
+- A choice inside a view (the heads in Loop) is a row of small square chips at the right of its block: the active
+  chip has the amber rim and a faint amber fill. One chip, "all", is always first.
+- Text drawn in a view (Loop's text so far) is mono, every token tinted by its value; service tokens are dim with a
+  thin rim, the current token has a `--chosen` frame and its output follows it after an arrow.
+
 ## Terms
 
 Every term has one source: `web/i18n/glossary.js`. Read it before writing any label, tooltip or article.

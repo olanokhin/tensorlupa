@@ -1,4 +1,4 @@
-// Copy of esp/mq4.c from micro-qwen4 (commit 3cf3f30), the same C engine as the ESP32-S3 firmware.
+// Copy of esp/mq4.c from micro-qwen4 (commit 9d17366), the same C engine as the ESP32-S3 firmware.
 // Update with scripts/sync-engine4.sh; do not edit here.
 // micro-qwen4 decode engine (see mq4.h). The int8 and W4R PIE kernels and the int8 KV attention come from
 // micro-qwen3 (esp/microqwen.c); the Gated DeltaNet step, the conv, the gates and partial RoPE are new.
@@ -642,6 +642,10 @@ static void attn_step(MQ4Model *m, MQ4Layer *L, int pos, uint64_t *t, const floa
                   m->wq, m->scores, pos, hd, G * hd, G, c->max_pos, scale,
                   m->depth + g * hd, m->depth + GD + g * hd, nd, 2 * GD);
         for (int i = 0; i < hd; i++) o[i] *= sigm(gate[i]);
+#ifdef MQ_TRACE
+        if (mq4_trace && mq4_trace->attn_gate)
+            for (int i = 0; i < hd; i++) mq4_trace->attn_gate[((size_t)g_tl * H + hh) * hd + i] = sigm(gate[i]);
+#endif
     }
 #ifdef MQ_TRACE
     g_tr_p = NULL;

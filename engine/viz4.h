@@ -48,6 +48,7 @@ float *viz_tr_mix_out(void);         // [L][d]: GDN or attention contribution
 float *viz_tr_mlp_out(void);         // [L][d]: MoE contribution
 float *viz_tr_attn_p(void);          // [L][H][max_pos]: attention layers only (GDN rows stay zero)
 float *viz_tr_head_out(void);        // [L][H*hd]
+float *viz_tr_attn_gate(void);      // [L][H*hd]: sigmoid of each head's output gate (attention layers)
 float *viz_tr_v_out(void);           // [L][kvh*hd]: the value this token puts into the cache (attention layers)
 float *viz_tr_gdn_beta(void);        // [L][nv]
 float *viz_tr_gdn_decay(void);       // [L][nv]
@@ -61,6 +62,7 @@ float *viz_tr_exp_out(void);         // [L][K+1][d]: each picked expert's weight
 float *viz_tr_exp_act(void);         // [L][K+1][I]: their hidden activations (I = max(expert width, shared width))
 float *viz_tr_mem(void);             // [d]: this token's loop memory
 float *viz_tr_final_norm(void);      // [d]
+float *viz_score_dir(int tok);       // [d]: tok's row of the output layer times the final norm weights
 
 // the out projection of layer l in float, which 0: [dim][in] (attention: in = H·hd); the buffer lives until the next call
 float *viz_weights(int layer, int which);

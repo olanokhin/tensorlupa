@@ -1513,6 +1513,7 @@ body[data-mode="lab"] #top .tour-btn { display: inline-flex !important; }
 .v3-cap.v3-tip { color: #ffe08a; z-index: 3; }
 .v3-cap.v3-pos { color: #f2b33d; }
 .v3-cap.v3-neg { color: #c9b8ff; }
+.v3-cap.v3-shelf { color: var(--ink-3); font-family: var(--ui); }   /* micro-qwen4: название полки памятей петли над слоями 4 и 5 */
 /* карточка-пояснение в углу 3D-модели */
 /* правый нижний угол: самое свободное место сцены (модель уходит вправо вверх, подписи пластин — слева и по центру) */
 .v3-info { position: absolute; right: 10px; bottom: 10px; width: min(196px, 40%); padding: 8px 10px; border-radius: var(--r-control); font: var(--fs-1)/1.4 var(--ui); color: var(--ink-2);

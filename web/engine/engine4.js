@@ -27,9 +27,10 @@ export class Engine4 extends Engine {
       orderTok: c('viz_order_tok', 'number', ['number']),
     });
     for (const n of ['tr_mix_out', 'tr_gdn_beta', 'tr_gdn_decay', 'tr_gdn_out', 'tr_gdn_state', 'tr_router_p',
-      'tr_pick', 'tr_pick_w', 'tr_shared_g', 'tr_exp_out', 'tr_exp_act', 'tr_mem']) {
+      'tr_pick', 'tr_pick_w', 'tr_shared_g', 'tr_exp_out', 'tr_exp_act', 'tr_mem', 'tr_attn_gate']) {
       this.f[n] = c('viz_' + n, 'number', []);
     }
+    this.f.scoreDir = c('viz_score_dir', 'number', ['number']);
   }
 
   load(bytes) {
@@ -110,6 +111,7 @@ export class Engine4 extends Engine {
       resid: this.f32(this.f.tr_resid, (L + 1) * d),
       mixOut: this.f32(this.f.tr_mix_out, L * d), mlpOut: this.f32(this.f.tr_mlp_out, L * d), attnP,
       headOut: this.f32(this.f.tr_head_out, L * H * this.info.headDim),
+      attnGate: this.f32(this.f.tr_attn_gate, L * H * this.info.headDim),
       vOut: this.f32(this.f.tr_v_out, L * this.info.kvHeads * this.info.headDim),
       gdnBeta: this.f32(this.f.tr_gdn_beta, L * NV), gdnDecay: this.f32(this.f.tr_gdn_decay, L * NV),
       gdnOut: this.f32(this.f.tr_gdn_out, L * NV * DV), gdnState: this.f32(this.f.tr_gdn_state, L * NV * DK * DV),
@@ -140,6 +142,10 @@ export class Engine4 extends Engine {
     for (let r; (r = this.step());) { steps.push(r); if (r.kind === 'gen' && r.output > 0) this.gen.push(r.output); if (onStep) onStep(r); }
     return { prompt, words, nPrompt, settings: { ...this.cfg }, steps };
   }
+
+  // The direction of token tok's score in the residual stream (its output-layer row times the final norm weights):
+  // the score a part v of the stream adds is dot(dir, v) / rms(the stream after the last layer), as contrib.js
+  scoreDir(tok) { const p = this.f.scoreDir(tok); return p ? this.M.HEAPF32.slice(p >> 2, (p >> 2) + this.info.dim) : null; }
 
   // The out projection of layer l in float ('o': [dim × heads·headDim] for attention layers), as Engine.weights.
   weights(layer, which) {

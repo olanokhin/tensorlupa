@@ -21,7 +21,7 @@ static MQModel T;              // the tokenizer side of a qwen3 model: what micr
 static int loaded;
 static void *img;
 static MQ4Trace TR;
-static float *logits_raw, *logits_final, *lens_out, *wbuf;
+static float *logits_raw, *logits_final, *lens_out, *wbuf, *dirbuf;
 
 static struct {
     float temperature; int top_k; uint32_t seed; float wb_base, wb_tau, wb_start;
@@ -47,9 +47,9 @@ static int topk_tok[64]; static float topk_p[64];
 static int word_st[VIZ_MAX_WORDS][4];
 
 static void free_all(void) {
-    void *ps[] = {TR.resid, TR.mix_out, TR.mlp_out, TR.attn_p, TR.head_out, TR.v_out, TR.gdn_beta, TR.gdn_decay, TR.gdn_out,
+    void *ps[] = {TR.resid, TR.mix_out, TR.mlp_out, TR.attn_p, TR.head_out, TR.attn_gate, TR.v_out, TR.gdn_beta, TR.gdn_decay, TR.gdn_out,
                   TR.gdn_state, TR.router_p, TR.pick, TR.pick_w, TR.shared_g, TR.exp_out, TR.exp_act, TR.mem, TR.final_norm, logits_raw,
-                  logits_final, lens_out, wbuf, T.tok_bytes, T.tok_len, T.merges, img};
+                  logits_final, lens_out, wbuf, dirbuf, T.tok_bytes, T.tok_len, T.merges, img};
     for (size_t i = 0; i < sizeof ps / sizeof ps[0]; i++) free(ps[i]);
     memset(&TR, 0, sizeof TR);
     // the engine's work buffers and states are not freed (mq4.c has no mq4_free); a reload leaks them, rare in the studio
@@ -82,6 +82,7 @@ int viz_load(const uint8_t *buf, int len) {
     TR.mlp_out = calloc((size_t)L * d, 4);
     TR.attn_p = calloc((size_t)L * c->heads * c->max_pos, 4);
     TR.head_out = calloc((size_t)L * c->heads * c->hd, 4);
+    TR.attn_gate = calloc((size_t)L * c->heads * c->hd, 4);
     TR.v_out = calloc((size_t)L * c->kv_heads * c->hd, 4);
     wbuf = calloc((size_t)d * (c->heads * c->hd > vd ? c->heads * c->hd : vd), 4);
     TR.gdn_beta = calloc((size_t)L * c->nv, 4);
@@ -97,6 +98,7 @@ int viz_load(const uint8_t *buf, int len) {
     TR.exp_act = calloc((size_t)L * K1 * (IM ? IM : 1), 4);
     TR.mem = calloc(d, 4);
     TR.final_norm = calloc(d, 4);
+    dirbuf = calloc(d, 4);
     logits_raw = calloc(V, 4); logits_final = calloc(V, 4); lens_out = calloc(V, 4);
     mq4_trace = &TR;
     loaded = 1;
@@ -333,6 +335,7 @@ float *viz_tr_mix_out(void) { return TR.mix_out; }
 float *viz_tr_mlp_out(void) { return TR.mlp_out; }
 float *viz_tr_attn_p(void) { return TR.attn_p; }
 float *viz_tr_head_out(void) { return TR.head_out; }
+float *viz_tr_attn_gate(void) { return TR.attn_gate; }
 float *viz_tr_v_out(void) { return TR.v_out; }
 float *viz_tr_gdn_beta(void) { return TR.gdn_beta; }
 float *viz_tr_gdn_decay(void) { return TR.gdn_decay; }
@@ -354,6 +357,17 @@ float *viz_weights(int layer, int which) {
         for (int i = 0; i < W->in; i++)
             wbuf[(size_t)o * W->in + i] = W->bits == 8 ? W->q8[(size_t)o * W->in + i] * W->s[o] : W->bits == 32 ? W->f[(size_t)o * W->in + i] : 0;
     return wbuf;
+}
+// the direction of token tok's score in the residual stream: its row of the (tied) output layer times the final norm
+// weights. The score a part v of the stream adds is dot(dir, v) / rms(stream after the last layer), as contrib.js
+float *viz_score_dir(int tok) {
+    if (!loaded || tok < 0 || tok >= M.c.vocab) return NULL;
+    const MQ4Mat *E = &M.emb; int d = M.c.dim;
+    for (int i = 0; i < d; i++) {
+        float w = E->bits == 8 ? E->q8[(size_t)tok * d + i] * E->s[tok] : E->bits == 32 ? E->f[(size_t)tok * d + i] : 0;
+        dirbuf[i] = w * M.final_norm[i];
+    }
+    return dirbuf;
 }
 float *viz_logits_raw(void) { return logits_raw; }
 float *viz_logits_final(void) { return logits_final; }

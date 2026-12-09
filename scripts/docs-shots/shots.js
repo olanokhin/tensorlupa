@@ -9,8 +9,8 @@ async (page) => {
   const D = 'w=dragon,cookie,school&seed=1111';
   // [имя файла, запрос, режим, выбор, что обвести]
   // выбор: ['plate', группа пластин, слой с нуля, плитка], ['head', слой с нуля, голова с нуля] или ['tab', номер окна в S.split]
-  // (у micro-qwen4: 3 — «Эксперты», 4 — «Память»). Запрос с m=q4 открывает micro-qwen4 (без q=8)
-  // обвести: model, attn, experts, memory, logits, story, player, field (режим и поле слов), dice, card:sampling, card:order, card:lead, card:sel
+  // (у micro-qwen4: 3 — «Эксперты», 4 — «Память», 5 — «Петля»). Запрос с m=q4 открывает micro-qwen4 (без q=8)
+  // обвести: model, attn, experts, memory, loop, logits, story, player, field (режим и поле слов), dice, card:sampling, card:order, card:lead, card:sel
   const SHOTS = [
     ['language-model', `${D}&s=70`, 'lab', null, ['model', 'story', 'player']],
     ['token', `${D}&s=62`, 'lab', null, ['story']],
@@ -37,7 +37,7 @@ async (page) => {
     ['repetition-penalty', 'w=tall,tree,climb&seed=264&s=63', 'guide', null, ['card:sampling', 'card:lead']],
     ['gated-deltanet', 'w=dragon,cookie,school&seed=278&s=60&m=q4', 'lab', ['tab', 4], ['memory']],
     ['mixture-of-experts', 'w=dragon,cookie,school&seed=278&s=60&m=q4', 'lab', ['tab', 3], ['experts']],
-    ['loop-memory', 'w=dragon,cookie,school&seed=278&s=51&m=q4', 'lab', ['tab', 4], ['memory']],
+    ['loop-memory', 'w=dragon,cookie,school&seed=278&s=51&m=q4', 'lab', ['tab', 5], ['loop']],
   ];
   const only = ONLY && !ONLY.startsWith('__') ? ONLY.split(',') : null, base = `http://127.0.0.1:8765/${LANG === 'en' ? '' : LANG + '/'}studio`;
   const ctx = await page.context().browser().newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 });
@@ -54,7 +54,7 @@ async (page) => {
       const card = (k) => { const cs = S.deck.cards.filter((c) => c.el.offsetHeight > 0);
         const c = k === 'lead' ? cs[0] : k === 'sel' ? cs.find((x) => x.key.includes('#d')) : cs.find((x) => x.key === k); if (c) c.el.scrollIntoView({ block: 'nearest' }); return c && c.el; };
       const el = (f) => f.startsWith('card:') ? card(f.slice(5)) : f === 'field' ? document.querySelector('.order .field') : f === 'dice' ? document.getElementById('reroll')
-        : document.getElementById({ model: 'view-model', attn: 'view-attn', experts: 'view-experts', memory: 'view-memory', logits: 'logits', story: 'story', player: 'player' }[f]);
+        : document.getElementById({ model: 'view-model', attn: 'view-attn', experts: 'view-experts', memory: 'view-memory', loop: 'view-loop', logits: 'logits', story: 'story', player: 'player' }[f]);
       const els = frames.map(el); await wait(200);
       const boxes = els.map((e, i) => { if (!e) return null; const r = e.getBoundingClientRect(), pad = frames[i] === 'dice' || frames[i] === 'field' ? 5 : 0;
         return { x: r.left - pad, y: r.top - pad, w: r.width + 2 * pad, h: Math.min(r.height, innerHeight - r.top - 2) + 2 * pad }; });

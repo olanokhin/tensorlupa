@@ -2,7 +2,7 @@
 // The schema of micro-qwen4 in the Model tab: where the score of the chosen token comes from. The embedding, then in
 // every layer the mixer (Gated DeltaNet, attention or the loop decoder) and the experts each add a part; the parts
 // add up to the score (contrib.js partLogit, the same lens as the micro-qwen3 views). A waterfall: every bar starts
-// where the previous one ended. A click on a row opens its details: Memory (Gated DeltaNet), Attention, Experts.
+// where the previous one ended. A click on a row opens its details: Memory (Gated DeltaNet), Loop, Attention, Experts.
 // The numbers are the engine's own trace (TRACE.md, "micro-qwen4").
 import { Q4Canvas, AMB, LIL, show, sgn, tx } from './q4canvas.js';
 import { partLogit } from './contrib.js';
@@ -47,8 +47,8 @@ export class Q4View extends Q4Canvas {
       else if (r.kind === 'moe') { label = tx('q4s.moe'); tip = tx('q4v.tip.scoreMoe', { v: sgn(r.v), tok }) + '\n' + tx('q4s.tip.open.experts'); open = 'experts'; }
       else {
         label = tx('q4v.layer', { n: r.l + 1 }); sub = tx('q4v.kind.' + r.kind);
-        tip = tx(r.kind === 'gdn' ? 'q4v.tip.scoreGdn' : 'q4v.tip.scoreAttn', { v: sgn(r.v), tok }) + '\n' + tx(r.kind === 'gdn' ? 'q4s.tip.open.memory' : 'q4s.tip.open.attention');
-        open = r.kind === 'gdn' ? 'memory' : 'attention';
+        open = r.kind === 'gdn' ? 'memory' : r.kind === 'decoder' ? 'loop' : 'attention';
+        tip = tx(r.kind === 'gdn' ? 'q4v.tip.scoreGdn' : r.kind === 'decoder' ? 'q4v.tip.scoreLoop' : 'q4v.tip.scoreAttn', { v: sgn(r.v), tok }) + '\n' + tx('q4s.tip.open.' + open);
       }
       if (isMix || r.kind === 'emb') {
         g.font = '600 11.5px ' + f.sans; g.fillStyle = f.text; g.fillText(label, 14, cy);
@@ -77,7 +77,7 @@ export class Q4View extends Q4Canvas {
     g.beginPath(); g.moveTo(9, yb0); g.lineTo(6, yb0); g.lineTo(6, yb1); g.lineTo(9, yb1); g.stroke();
     g.beginPath(); g.moveTo(9, yb1 + 6); g.lineTo(6, yb1 + 6); g.lineTo(6, yb2); g.lineTo(9, yb2); g.stroke();
     this.hits.push({ x: 0, y: yb0, w: 9, h: yb1 - yb0, tip: tx('q4v.tip.encoder') }, { x: 0, y: yb1 + 6, w: 9, h: yb2 - yb1 - 6, tip: tx('q4v.tip.decoder') });
-    this.hits.push({ x: 6, y: yb1 - 1, w: W - 12, h: 8, tip: tx('q4s.tip.memHere'), open: 'memory', go: true });
+    this.hits.push({ x: 6, y: yb1 - 1, w: W - 12, h: 8, tip: tx('q4s.tip.memHere'), open: 'loop', go: true });
   }
 
   click(h) { if (h.open && this.onOpen) this.onOpen(h.open, h.l); }

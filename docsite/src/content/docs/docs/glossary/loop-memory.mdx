@@ -45,6 +45,9 @@ before:
 | 3 | 55% |
 | 4 | 57% |
 
+That one memory gives +15.29; the other 51 memories together give +0.42. Their sum, 15.71, differs from the loop's
+15.73 by one rounding step inside the engine.
+
 The ordinary attention of layer 2 also looks at "dragon", with 17% and 32% in two of its heads, but it adds only
 −0.11. The word itself is reached by both layers, but the score comes from the loop.
 
@@ -53,19 +56,21 @@ token, and after "," it adds 12.82 to "Tim". Over the whole story of 184 steps, 
 
 ## Where it is in the studio
 
-![The Memory tab at the step that writes "dragon": the loop memory of every token and, under it, layer 5 reading the memory of "dragon"](../../../../assets/loop-memory-studio.webp)
+![The Loop tab at the step that writes "dragon": the text so far with the memory of "dragon" lit up, the memories read most with their points, and the loop's part of the score at every step](../../../../assets/loop-memory-studio.webp)
 
-In the Lab, the bottom of the **Memory** tab shows the loop memory: one column of 192 numbers for every token of the
-story, and under it how much layer 5 of the current token reads each one. Point at a column to see the token. Tokens
-after the current one are dimmed: layer 5 reads only the past. The **Attention** tab shows the heads of layer 5 like
-any other heads, and in the **Model** window the score line shows what the loop added.
+In the Lab, the **Loop** tab shows what layer 5 reads. At the top is the text so far: the brighter a token, the more
+layer 5 of the current token reads its memory. Beside it are the memories read most, with the points each one gave
+the chosen word; together they make the loop's part of the score. The head buttons show one head of layer 5 or all
+four. At the bottom is what the loop added at every step of the story: the tall bars are the steps where the loop
+chose the word. A click on a token or a bar goes to that step. In the **Model** window, the 3D view shows the loop
+memory as a strip under layers 4 and 5, and the score line shows what the loop added.
 
 ## Try it
 
 <a class="try-link" href="/studio?w=dragon,cookie,school&seed=278&s=51&m=q4&mode=lab" target="_blank" rel="noopener">Open this step in the studio</a>
 
-Open the **Memory** tab and find the column layer 5 reads most. Then step back and forth and watch where its reading
-moves.
+Open the **Loop** tab and find the memory layer 5 reads most. Then click the tallest bars at the bottom: at which
+words does the loop decide?
 
 ## In micro-qwen4
 

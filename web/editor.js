@@ -15,6 +15,7 @@ import { attnEngine, attnSteps } from './q4.js';
 import { Q4View } from './q4view.js';
 import { ExpertsView } from './q4experts.js';
 import { MemoryView } from './q4memory.js';
+import { LoopView } from './q4loop.js';
 import { LogitStrip, show } from './logits.js';
 import { AttentionView } from './attention.js';
 import { ModelView } from './modelview.js';
@@ -163,14 +164,16 @@ async function boot() {
   S.growth = new GrowthChart($('growth-canvas'), S.aeng.info);
   S.model = S.q4 ? new Q4View($('model-canvas'), S.engine) : new ModelView($('model-canvas'), S.engine);
   if (S.q4) {
-    // вкладки «Эксперты» и «Память»: щелчок по шагу в их истории — на этот шаг
+    // вкладки «Эксперты», «Память» и «Петля»: щелчок по шагу в их истории — на этот шаг
     S.experts = new ExpertsView($('experts-canvas'), S.engine);
     S.memory = new MemoryView($('memory-canvas'), S.engine);
-    S.experts.onStep = S.memory.onStep = (k) => { stop(); setCur(k); };
-    // щелчок по строке схемы открывает подробности: эксперты, память или этот слой во «Внимании»
+    S.loop = new LoopView($('loop-canvas'), S.engine);
+    S.experts.onStep = S.memory.onStep = S.loop.onStep = (k) => { stop(); setCur(k); };
+    // щелчок по строке схемы открывает подробности: эксперты, память, петлю или этот слой во «Внимании»
     S.model.onOpen = (what, l) => {
       if (what === 'experts') { S.split.show(3); S.experts.setLayer(l); }
       else if (what === 'memory') { S.split.show(4); S.memory.setLayer(l ?? -1); }
+      else if (what === 'loop') S.split.show(5);
       else {
         const k = S.aeng.layers.indexOf(l); if (k < 0) return;
         S.split.show(1);
@@ -393,7 +396,7 @@ function setCur(i) {
       : t('logits.sub.gen', { temp: S.run.settings.temperature, topk: S.run.settings.topK }));
   S.attn.set(S.q4 ? S.run.attnSteps : S.run.steps, S.cur, S.aeng.info);
   S.growth.set(step.pos);
-  if (S.q4) { S.experts.set(step, S.run.steps, S.cur); S.memory.set(step, S.run.steps, S.cur); }
+  if (S.q4) { S.experts.set(step, S.run.steps, S.cur); S.memory.set(step, S.run.steps, S.cur); S.loop.set(step, S.run.steps, S.cur); }
   if (S.view === 'schema') S.model.set(step, S.run.steps, S.cur); else S.model.step = step;
   if (S.v3d && S.view === '3d') S.v3d.set(step, true, S.timer ? Math.min(600, 900 / P.speed) : 600, S.run.steps);
   tintStory();
@@ -580,9 +583,9 @@ function switchView(v) {
 
 // окно «Модель» у micro-qwen4: 3D, как у micro-qwen3 (view3d.js знает её слои: смешивание, эксперты, нейроны
 // работавших экспертов), и схема (q4view.js): откуда взялся счёт токена. Подробности — во вкладках «Эксперты»
-// (q4experts.js) и «Память» (q4memory.js).
+// (q4experts.js), «Память» (q4memory.js) и «Петля» (q4loop.js).
 function q4ModelPane() {
-  $('experts-sub').innerHTML = t('experts.sub'); $('memory-sub').innerHTML = t('memory.sub');
+  $('experts-sub').innerHTML = t('experts.sub'); $('memory-sub').innerHTML = t('memory.sub'); $('loop-sub').innerHTML = t('loop.sub');
 }
 
 // заливка пройденной части у ползунков (CSS-переменная --p)
@@ -640,14 +643,15 @@ S.stage = new Stage($('stage'), {
   onLayout: () => glassRanges.forEach(placeKnob),
 });
 // граница между моделью и attention: тянуть — соотношение, до края — панели складываются во вкладки
-// у micro-qwen4 ещё «Эксперты» (рядом с моделью) и «Память» (рядом с attention), и раскладка запоминается отдельно
+// у micro-qwen4 ещё «Эксперты» (рядом с моделью), «Петля» и «Память» (рядом с attention), и раскладка запоминается отдельно
 S.split = new Split($('views'), [
   { el: $('view-model'), label: t('model.title'), term: S.q4 ? undefined : 'model' },   // подсказка «model» описывает micro-qwen3
   { el: $('view-attn'), label: t('attn.title'), term: 'attention' },
   { el: $('view-docs'), label: t('docs.tab'), closable: true },
-  ...(S.q4 ? [{ el: $('view-experts'), label: t('tab.experts'), term: 'moe' }, { el: $('view-memory'), label: t('tab.memory'), term: 'gdn' }] : []),
+  ...(S.q4 ? [{ el: $('view-experts'), label: t('tab.experts'), term: 'moe' }, { el: $('view-memory'), label: t('tab.memory'), term: 'gdn' },
+    { el: $('view-loop'), label: t('tab.loop'), term: 'loopMemory' }] : []),
 ], { title: t('split.title'), closeLabel: t('docs.close'), onChange: () => glassRanges.forEach(placeKnob),
-  ...(S.q4 ? { store: 'mq.split2.q4', groups: [[0, 3], [1, 4]] } : {}) });
+  ...(S.q4 ? { store: 'mq.split2.q4', groups: [[0, 3], [1, 5, 4]] } : {}) });
 // Docs внутри студии: статьи берутся с тех же страниц, что на сайте; открытая вкладка восстанавливается после перезагрузки
 const DOCS_HOME = `/${lang === 'en' ? '' : lang + '/'}docs/`;
 S.docs = new DocPane($('view-docs'), { t, home: DOCS_HOME, onStudio: (href) => openStudioLink(href) });
