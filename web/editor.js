@@ -654,7 +654,7 @@ S.split = new Split($('views'), [
   ...(S.q4 ? { store: 'mq.split2.q4', groups: [[0, 3], [1, 5, 4]] } : {}) });
 // Docs внутри студии: статьи берутся с тех же страниц, что на сайте; открытая вкладка восстанавливается после перезагрузки
 const DOCS_HOME = `/${lang === 'en' ? '' : lang + '/'}docs/`;
-S.docs = new DocPane($('view-docs'), { t, home: DOCS_HOME, onStudio: (href) => openStudioLink(href) });
+S.docs = new DocPane($('view-docs'), { t, lang, home: DOCS_HOME, onStudio: (href) => openStudioLink(href) });
 if (S.split.isOpen(2)) S.docs.load(S.docs.last() || DOCS_HOME, { push: false });
 function openDoc(href) { S.split.open(2); S.docs.load(href); }
 // ссылки на статьи из 3D-вида (карточка шага) открываются так же: во вкладке Docs рядом, а не в новой вкладке браузера

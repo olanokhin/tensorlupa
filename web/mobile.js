@@ -451,7 +451,7 @@ function bind() {
 
 async function boot() {
   build(); buildSheet(); bind();
-  S.docs = new DocPane(document.querySelector('[data-pane=docs]'), { t, home: DOCS_HOME, onStudio: (href) => openStudioLink(href) });
+  S.docs = new DocPane(document.querySelector('[data-pane=docs]'), { t, lang, home: DOCS_HOME, onStudio: (href) => openStudioLink(href) });
   setTab(S.tab);
   try {
     const file = (MODELS3.find((x) => x.bits === S.bits) || MODELS3[0]).file;

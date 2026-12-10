@@ -12,8 +12,8 @@ const DOC_PATH = /^\/(?:[a-z]{2}\/)?docs(?:\/|$)/;
 
 export class DocPane {
   // el — section.viewport с .doc-back, .doc-h, .doc-site и .doc-scroll > article.doc внутри
-  constructor(el, { t, home, onStudio }) {
-    this.el = el; this.t = t; this.home = home; this.onStudio = onStudio;
+  constructor(el, { t, lang = 'en', home, onStudio }) {
+    this.el = el; this.t = t; this.lang = lang; this.home = home; this.onStudio = onStudio;
     this.scroll = el.querySelector('.doc-scroll'); this.art = el.querySelector('.doc');
     this.crumbs = el.querySelector('.doc-crumbs'); this.toc = null; this.menu = null; this.site = el.querySelector('.doc-site'); this.backBtn = el.querySelector('.doc-back');
     this.stack = []; this.url = null; this.seq = 0;
@@ -28,9 +28,16 @@ export class DocPane {
   // последняя открытая статья (для восстановления после перезагрузки)
   last() { try { return localStorage.getItem(STORE); } catch { return null; } }
 
+  // путь статьи на языке студии: /ru/docs/x ↔ /docs/x. Вкладка всегда показывает Docs на языке интерфейса:
+  // после смены языка в студии сохранённая статья (last) открывается уже на новом языке
+  localize(path) {
+    const bare = path.replace(/^\/[a-z]{2}(?=\/docs(?:\/|$))/, '');
+    return this.lang === 'en' ? bare : '/' + this.lang + bare;
+  }
+
   async load(href, { push = true } = {}) {
     const u = new URL(href || this.home, location.href);
-    const path = u.pathname.endsWith('/') ? u.pathname : u.pathname + '/';
+    const path = this.localize(u.pathname.endsWith('/') ? u.pathname : u.pathname + '/');
     const key = path + u.hash;
     if (this.url && path === new URL(this.url, location.href).pathname) { this.jump(u.hash); this.url = key; return; }
     const my = ++this.seq;
