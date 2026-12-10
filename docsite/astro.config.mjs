@@ -64,7 +64,7 @@ export default defineConfig({
           ],
         },
         {
-          label: 'Inside a micro-qwen4 layer', translations: { ru: 'Внутри слоя micro-qwen4' },
+          label: 'Inside a micro-qwen4-UMoLT layer', translations: { ru: 'Внутри слоя micro-qwen4-UMoLT' },
           items: [
             { slug: 'docs/glossary/gated-deltanet' },
             { slug: 'docs/glossary/mixture-of-experts' },

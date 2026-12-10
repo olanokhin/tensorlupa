@@ -1,9 +1,9 @@
 ---
 title: Loop memory
-description: How micro-qwen4 gets the effect of running its layers twice in one pass, with a memory every token leaves after layer 3, and a real step where this memory writes the word.
+description: How micro-qwen4-UMoLT gets the effect of running its layers twice in one pass, with a memory every token leaves after layer 3, and a real step where this memory writes the word.
 ---
 
-**In one sentence:** micro-qwen4 loops in one pass: after the first three layers each token leaves a memory, and
+**In one sentence:** micro-qwen4-UMoLT loops in one pass: after the first three layers each token leaves a memory, and
 layer 5 of the later tokens reads these memories as if it ran the model a second time over the text.
 
 ## How it works
@@ -11,7 +11,7 @@ layer 5 of the later tokens reads these memories as if it ran the model a second
 A looped model runs the same layers over the text twice: the second pass starts from what the first one
 understood. It helps quality, but every token costs twice as much work.
 
-micro-qwen4 gets a similar effect in one pass. Its 5 layers are split in two parts:
+micro-qwen4-UMoLT gets a similar effect in one pass. Its 5 layers are split in two parts:
 
 1. The **encoder**, layers 1 to 3. After it, the [residual stream](../residual-stream/) of the token is
    normalized and kept: 192 numbers, the token's **loop memory**. It is what the first three layers understood
@@ -72,8 +72,10 @@ memory as a strip under layers 4 and 5, and the score line shows what the loop a
 Open the **Loop** tab and find the memory layer 5 reads most. Then click the tallest bars at the bottom: at which
 words does the loop decide?
 
-## In micro-qwen4
+## In micro-qwen4-UMoLT
 
+- The loops are not part of Qwen: the rest of the model follows Qwen's hybrid design, and the author added U-MoLT on
+  top of it. Hence the -UMoLT in the model's name.
 - Encoder of 3 layers and decoder of 2, so the loop memory is taken after layer 3. This split is called U-MoLT
   3+2.
 - The loop memory of a token is 192 numbers; layer 5 reads it with 4 heads.
@@ -91,7 +93,7 @@ Their code is on [GitHub](https://github.com/hustvl/MoLT).
 ## Related
 
 - [Attention](../attention/): how layer 5 reads the memories.
-- [Gated DeltaNet](../gated-deltanet/): the other memory of micro-qwen4, of fixed size.
+- [Gated DeltaNet](../gated-deltanet/): the other memory of micro-qwen4-UMoLT, of fixed size.
 - [Residual stream](../residual-stream/): what the loop memory is taken from.
 
 ## References

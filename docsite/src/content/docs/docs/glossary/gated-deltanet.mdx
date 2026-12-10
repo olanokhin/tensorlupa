@@ -1,6 +1,6 @@
 ---
 title: Gated DeltaNet
-description: How a Gated DeltaNet layer keeps a memory of fixed size instead of a cache of all tokens, with real decay and β values from micro-qwen4 writing a story.
+description: How a Gated DeltaNet layer keeps a memory of fixed size instead of a cache of all tokens, with real decay and β values from micro-qwen4-UMoLT writing a story.
 ---
 
 **In one sentence:** Gated DeltaNet is a layer with a memory of fixed size instead of a cache of all tokens: at
@@ -61,7 +61,7 @@ layer 3 does the same at the same places.
 
 ## Fixed size
 
-A head of micro-qwen4 keeps a table of 32 × 32 numbers. With three heads, a layer holds 3,072 numbers, at the first
+A head of micro-qwen4-UMoLT keeps a table of 32 × 32 numbers. With three heads, a layer holds 3,072 numbers, at the first
 token and at the 512th.
 
 The attention layer of the same model keeps 128 numbers per token: a key and a value of 64 numbers each. At token
@@ -87,7 +87,7 @@ see the token and both numbers. In the **Model** window, the heads plate of thes
 Open the **Memory** tab and find the grey line of head 3 in layer 1. Point at its dips and read which token was
 just read there.
 
-## In micro-qwen4
+## In micro-qwen4-UMoLT
 
 - Layers 1, 3 and 4 of 5 are Gated DeltaNet; layer 2 is ordinary attention, layer 5 reads the
   [loop memory](../loop-memory/).
@@ -108,8 +108,8 @@ attention layer.
 ## Related
 
 - [Attention](../attention/): the layer with a cache of all tokens.
-- [Mixture of experts](../mixture-of-experts/): the second half of every micro-qwen4 layer.
-- [Loop memory](../loop-memory/): another memory of micro-qwen4, read by layer 5.
+- [Mixture of experts](../mixture-of-experts/): the second half of every micro-qwen4-UMoLT layer.
+- [Loop memory](../loop-memory/): another memory of micro-qwen4-UMoLT, read by layer 5.
 
 ## References
 

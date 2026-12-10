@@ -81,8 +81,8 @@ To add a language: add its code to `LANGS` in the source and fill `word` and `ti
 
 **special token**
 
-- en: A special token is a reserved marker, not text. In micro-qwen3, &lt;|im_start|> and &lt;|im_end|> open and close a turn of the chat; in micro-qwen4, USER, WORDS, FEATURES, SENTENCE and ASSISTANT mark the parts of an order. &lt;|endoftext|> ends a text. The model ends a story itself, by writing such a marker.
-- ru: Special token · служебный токен. Зарезервированная метка, а не текст. У micro-qwen3 метки &lt;|im_start|> и &lt;|im_end|> открывают и закрывают реплику в чате, у micro-qwen4 метки USER, WORDS, FEATURES, SENTENCE и ASSISTANT размечают части заказа. &lt;|endoftext|> завершает текст. Историю модель заканчивает сама, когда пишет такую метку.
+- en: A special token is a reserved marker, not text. In micro-qwen3, &lt;|im_start|> and &lt;|im_end|> open and close a turn of the chat; in micro-qwen4-UMoLT, USER, WORDS, FEATURES, SENTENCE and ASSISTANT mark the parts of an order. &lt;|endoftext|> ends a text. The model ends a story itself, by writing such a marker.
+- ru: Special token · служебный токен. Зарезервированная метка, а не текст. У micro-qwen3 метки &lt;|im_start|> и &lt;|im_end|> открывают и закрывают реплику в чате, у micro-qwen4-UMoLT метки USER, WORDS, FEATURES, SENTENCE и ASSISTANT размечают части заказа. &lt;|endoftext|> завершает текст. Историю модель заканчивает сама, когда пишет такую метку.
 
 **Gated DeltaNet**
 
@@ -91,18 +91,18 @@ To add a language: add its code to `LANGS` in the source and fill `word` and `ti
 
 **mixture of experts (MoE)**
 
-- en: Instead of one MLP a layer has many smaller ones, the experts. A router scores them for every token and only the best few run; a shared expert runs always. micro-qwen4: 24 experts, 2 per token.
-- ru: Mixture of experts (MoE) · смесь экспертов. Вместо одного MLP в слое много маленьких, эксперты. Роутер оценивает их для каждого токена, и работают только лучшие; общий эксперт работает всегда. У micro-qwen4 24 эксперта, по 2 на токен.
+- en: Instead of one MLP a layer has many smaller ones, the experts. A router scores them for every token and only the best few run; a shared expert runs always. micro-qwen4-UMoLT: 24 experts, 2 per token.
+- ru: Mixture of experts (MoE) · смесь экспертов. Вместо одного MLP в слое много маленьких, эксперты. Роутер оценивает их для каждого токена, и работают только лучшие; общий эксперт работает всегда. У micro-qwen4-UMoLT 24 эксперта, по 2 на токен.
 
 **loop memory**
 
-- en: micro-qwen4 loops in one pass: after the first three layers each token leaves a memory, and layer 5 of the later tokens reads these memories as if it ran the model a second time over the text.
-- ru: Loop memory · память петли. micro-qwen4 делает петлю за один проход: после первых трёх слоёв каждый токен оставляет память, а слой 5 следующих токенов читает эти памяти, как будто модель прошла по тексту второй раз.
+- en: micro-qwen4-UMoLT loops in one pass: after the first three layers each token leaves a memory, and layer 5 of the later tokens reads these memories as if it ran the model a second time over the text.
+- ru: Loop memory · память петли. micro-qwen4-UMoLT делает петлю за один проход: после первых трёх слоёв каждый токен оставляет память, а слой 5 следующих токенов читает эти памяти, как будто модель прошла по тексту второй раз.
 
 **features**
 
-- en: Features are extra wishes of an order in micro-qwen4, as in its training data: a dialogue, a bad ending, a moral, a twist. Each one becomes a special token of the order.
-- ru: Features · особенности. Дополнительные пожелания к заказу у micro-qwen4, как в её обучающих данных: диалог, плохой конец, мораль, поворот. Каждая становится служебным токеном заказа.
+- en: Features are extra wishes of an order in micro-qwen4-UMoLT, as in its training data: a dialogue, a bad ending, a moral, a twist. Each one becomes a special token of the order.
+- ru: Features · особенности. Дополнительные пожелания к заказу у micro-qwen4-UMoLT, как в её обучающих данных: диалог, плохой конец, мораль, поворот. Каждая становится служебным токеном заказа.
 
 **Instruct**
 

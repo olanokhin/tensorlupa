@@ -1,10 +1,10 @@
 ---
 title: Mixture of experts
-description: How a layer of micro-qwen4 replaces one MLP with 24 small experts and a router that picks 2 of them for every token, with the real picks of a story.
+description: How a layer of micro-qwen4-UMoLT replaces one MLP with 24 small experts and a router that picks 2 of them for every token, with the real picks of a story.
 ---
 
 **In one sentence:** instead of one [MLP](../mlp/) a layer has many smaller ones, the experts. A router scores them
-for every token and only the best few run; a shared expert runs always. micro-qwen4: 24 experts, 2 per token.
+for every token and only the best few run; a shared expert runs always. micro-qwen4-UMoLT: 24 experts, 2 per token.
 
 ## How it works
 
@@ -23,7 +23,7 @@ The other 22 experts do no work at this token.
 
 ## Why experts
 
-The experts hold most of the knowledge of the model: in micro-qwen4 about 13.8 million of its 15.2 million weights.
+The experts hold most of the knowledge of the model: in micro-qwen4-UMoLT about 13.8 million of its 15.2 million weights.
 A token uses 3 of the 25 MLPs of each layer, so it pays for a small part of these weights and gets a choice from
 all of them. A model with one MLP of the same cost per token usually knows less.
 
@@ -73,7 +73,7 @@ shows the same.
 Open the **Experts** tab and point at expert 12 in layer 4. Then find the steps where it is picked in the band of
 layer 4 below and see which tokens the model writes there.
 
-## In micro-qwen4
+## In micro-qwen4-UMoLT
 
 - Every one of the 5 layers has 24 experts of 192 neurons, 2 picked per token, and a shared expert of 192 neurons.
 - In the author's experiments, compared with an ordinary MLP, the experts improved quality by 5.3% (0.4913 against 0.5188 bits
@@ -84,14 +84,14 @@ layer 4 below and see which tokens the model writes there.
 The sparsely gated mixture of experts, with a router that picks a few experts per token, was introduced in 2017 by
 [Noam Shazeer and colleagues](https://arxiv.org/abs/1701.06538). In 2024
 [DeepSeekMoE](https://arxiv.org/abs/2401.06066) split experts into many small ones and added shared experts that
-always run, so that the common knowledge is not repeated in every expert. micro-qwen4 follows this design, as do
+always run, so that the common knowledge is not repeated in every expert. micro-qwen4-UMoLT follows this design, as do
 large models like [Qwen3.8-Flash-Next](https://huggingface.co/Qwen/Qwen3.8-Flash-Next).
 
 ## Related
 
 - [MLP and neurons](../mlp/): what one expert is.
 - [SwiGLU](../swiglu/): how each expert is built.
-- [Gated DeltaNet](../gated-deltanet/): the first half of the micro-qwen4 layers.
+- [Gated DeltaNet](../gated-deltanet/): the first half of the micro-qwen4-UMoLT layers.
 
 ## References
 

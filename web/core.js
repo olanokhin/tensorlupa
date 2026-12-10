@@ -21,12 +21,13 @@ export const COMPLETION_SEED = { 8: 1246, 4: 633 };
 // одна модель, две версии весов: 8 бит — по умолчанию, качество как у полных весов; 4 бит (W4R) — сжатая, как на плате
 // ESP32. Выбор версии хранится в браузере и попадает в ссылку на эксперимент (q=8 / q=4): получатель увидит ту же
 // историю. Старые ссылки без q сделаны на 4-битной версии — она для них и остаётся
-// micro-qwen4 (arch 'qwen4'): the second model, a Qwen4-style hybrid (Gated DeltaNet + attention, MoE, loops), 8-bit;
+// micro-qwen4 (arch 'qwen4'; shown as micro-qwen4-UMoLT): the second model, a Qwen4-style hybrid (Gated DeltaNet +
+// attention, MoE) with U-MoLT loops, which Qwen4 itself does not have; 8-bit;
 // chosen with m=q4 in the link and 'mq.model' = 'q4' in the browser; the qwen3 versions keep q=8 / q=4
 export const MODELS = [
   { id: 'micro-qwen3', arch: 'qwen3', bits: 8, file: 'model-8bit.bin', params: 1056656 },
   { id: 'micro-qwen3', arch: 'qwen3', bits: 4, file: 'model.bin', params: 1056656 },
-  { id: 'micro-qwen4', arch: 'qwen4', bits: 8, file: 'model4-8bit.mq4w', params: 15220082 },
+  { id: 'micro-qwen4-UMoLT', arch: 'qwen4', bits: 8, file: 'model4-8bit.mq4w', params: 15220082 },
 ];
 export const MODELS3 = MODELS.filter((m) => m.arch === 'qwen3');
 // micro-qwen4: its own defaults. The corpus penalty is off (its table is in micro-qwen3 token ids), answers are longer
