@@ -113,6 +113,15 @@ The micro-qwen4 tabs Experts, Memory and Loop are canvases on one base (`q4canva
   chip has the amber rim and a faint amber fill. One chip, "all", is always first.
 - Text drawn in a view (Loop's text so far) is mono, every token tinted by its value; service tokens are dim with a
   thin rim, the current token has a `--chosen` frame and its output follows it after an arrow.
+- A player inside a view (Loop's passes) is one row: a dim label, a square ▶ button (❚❚ while playing), then the
+  stages as chips joined by dim arrows, the active one amber. ▶ starts from the first stage and stops on the last;
+  a click on a chip stops it there. Below it, candidates are mono pills tinted by probability; the token the story
+  has next gets a `--chosen` rim. A token that differs from the final stage is lilac (the arrow after the text,
+  the note on the right). When the pane is narrow the label goes first, then the stage names shorten to numbers.
+- A dot above a history column marks a step with a special event (Loop: the loop changed the first place); the
+  title line says what the dot means.
+- Data that takes a moment to compute (Loop's passes) is computed after the first paint, once per run, with a dim
+  "running…" line in its place.
 
 ## Terms
 

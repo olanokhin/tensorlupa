@@ -1,10 +1,10 @@
 ---
 title: Loop memory
-description: How micro-qwen4-UMoLT gets the effect of running its layers twice in one pass, with a memory every token leaves after layer 3, and a real step where this memory writes the word.
+description: How micro-qwen4-UMoLT gets the effect of running its layers again in one pass, with a memory every token leaves after layer 3 that layers 2 and 5 read, the passes of training step by step, and a real step where this memory writes the word.
 ---
 
 **In one sentence:** micro-qwen4-UMoLT loops in one pass: after the first three layers each token leaves a memory, and
-layer 5 of the later tokens reads these memories as if it ran the model a second time over the text.
+layers 2 and 5 of the later tokens read these memories as if the model ran over the text a second time.
 
 ## How it works
 
@@ -20,9 +20,38 @@ micro-qwen4-UMoLT gets a similar effect in one pass. Its 5 layers are split in t
    not look at the ordinary keys and values of earlier tokens. It makes its keys and values from their loop
    memories, of all tokens so far, the current one included.
 
-So when layer 5 of a token looks back, it reads not the raw words but what the encoder made of them. This is the
-second pass: the later layers read the earlier layers' understanding of the whole text, without running the text
+Two layers read the memory:
+
+- **Layer 2**, the attention inside the encoder. For the earlier tokens it takes keys and values made from their loop
+  memory, and for the current token its own. This is the loop itself: what the encoder understood about the earlier
+  tokens comes back into the encoder.
+- **Layer 5**, the decoder. It reads only memories, so it sees not the raw words but what the encoder made of them.
+
+This is the second pass: the layers read the encoder's understanding of the whole text, without running the text
 through the model again.
+
+## Passes: in training and in generation
+
+In training the model really runs every text twice. In **pass 1** layer 2 has no memory yet and reads the tokens
+themselves, as plain attention. In **pass 2** it reads the memory the tokens left in pass 1, and layer 5 reads the
+memory of pass 2.
+
+In generation there is one pass per token. By the time a token comes, every earlier token has already left its
+memory, and that memory was made while reading the memory of the tokens before it. So the memory has gone through
+the loop many times, and one pass gives about the same as many passes. We checked it with the training code on 40
+held-out stories, 8,149 tokens: how often the model puts the same token first as after 8 passes.
+
+| Passes | The same first token as after 8 passes |
+| --- | --- |
+| 1 | 92.9% |
+| 2 | 97.6% |
+| 3 | 99.3% |
+
+So the second pass changes the first place at about one token in 15, and from the third pass on almost nothing
+changes. A step of the demo story: after *"Do you want"* pass 1 puts "a" first with 58% ("to" 28%), and after
+pass 2 it is "to" with 48% ("a" 38%). In the story as generated the model wrote "to".
+
+![The Loop tab in pass 1 at the step after "want": the pass player with the candidates of pass 1, "a" before "to", what layers 2 and 5 read in this pass, and dots above the steps where the loop changed the first place](../../../../assets/loop-passes-studio.webp)
 
 ## A real step
 
@@ -48,8 +77,8 @@ before:
 That one memory gives +15.29; the other 51 memories together give +0.42. Their sum, 15.71, differs from the loop's
 15.73 by one rounding step inside the engine.
 
-The ordinary attention of layer 2 also looks at "dragon", with 17% and 32% in two of its heads, but it adds only
-−0.11. The word itself is reached by both layers, but the score comes from the loop.
+Layer 2 also reads the memory of "dragon", with 17% and 32% in two of its heads, but it adds only −0.11. Both
+layers reach the word, but the score comes from layer 5.
 
 The same happens later in the story: at three more steps the loop adds 14 to 15.7 to the score of the written
 token, and after "," it adds 12.82 to "Tim". Over the whole story of 184 steps, layer 5 adds 1.96 on average.
@@ -61,16 +90,23 @@ token, and after "," it adds 12.82 to "Tim". Over the whole story of 184 steps, 
 In the Lab, the **Loop** tab shows what layer 5 reads. At the top is the text so far: the brighter a token, the more
 layer 5 of the current token reads its memory. Beside it are the memories read most, with the points each one gave
 the chosen word; together they make the loop's part of the score. The head buttons show one head of layer 5 or all
-four. At the bottom is what the loop added at every step of the story: the tall bars are the steps where the loop
-chose the word. A click on a token or a bar goes to that step. In the **Model** window, the 3D view shows the loop
-memory as a strip under layers 4 and 5, and the score line shows what the loop added.
+four.
+
+Below is the pass player. It runs the story again as in training and shows the current token at each stage: pass
+1, pass 2, pass 3 and as generated. For every stage it shows the model's own candidates and what layers 2 and 5
+read; the layer buttons choose which of them lights up the text. ▶ plays the stages in turn.
+
+At the bottom is what the loop added at every step of the story: the tall bars are the steps where the loop chose
+the word, and a dot above a bar marks a step where after pass 1 another token would come first. A click on a token
+or a bar goes to that step.
 
 ## Try it
 
 <a class="try-link" href="/studio?w=dragon,cookie,school&seed=278&s=51&m=q4&mode=lab" target="_blank" rel="noopener">Open this step in the studio</a>
 
 Open the **Loop** tab and find the memory layer 5 reads most. Then click the tallest bars at the bottom: at which
-words does the loop decide?
+words does the loop decide? Then go to a step with a dot and press ▶: what does pass 1 put first, and when does it
+change?
 
 ## In micro-qwen4-UMoLT
 
@@ -78,7 +114,8 @@ words does the loop decide?
   top of it. Hence the -UMoLT in the model's name.
 - Encoder of 3 layers and decoder of 2, so the loop memory is taken after layer 3. This split is called U-MoLT
   3+2.
-- The loop memory of a token is 192 numbers; layer 5 reads it with 4 heads.
+- The loop memory of a token is 192 numbers; layers 2 and 5 read it, each with 4 heads.
+- In training every text goes through the loop twice; in generation one pass per token is enough.
 - On the full training text the loop improved quality by 1.5% (0.4201 against 0.4264 bits per byte). The price:
   5.8% of the speed on an ESP32-S3 microcontroller (35.7 against 37.9 tokens per second), and training that is 1.9
   times slower.
@@ -92,7 +129,7 @@ Their code is on [GitHub](https://github.com/hustvl/MoLT).
 
 ## Related
 
-- [Attention](../attention/): how layer 5 reads the memories.
+- [Attention](../attention/): how layers 2 and 5 read the memories.
 - [Gated DeltaNet](../gated-deltanet/): the other memory of micro-qwen4-UMoLT, of fixed size.
 - [Residual stream](../residual-stream/): what the loop memory is taken from.
 - [micro-qwen4-UMoLT](../../model/micro-qwen4-umolt/): the whole architecture, and the other loop variants we trained.

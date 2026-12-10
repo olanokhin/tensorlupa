@@ -8,7 +8,7 @@ async (page) => {
   const LANG = '__LANG__', ONLY = '__ONLY__';          // подставляет run.sh; ONLY — имена через запятую или пусто (все)
   const D = 'w=dragon,cookie,school&seed=1111';
   // [имя файла, запрос, режим, выбор, что обвести]
-  // выбор: ['plate', группа пластин, слой с нуля, плитка], ['head', слой с нуля, голова с нуля] или ['tab', номер окна в S.split]
+  // выбор: ['plate', группа пластин, слой с нуля, плитка], ['head', слой с нуля, голова с нуля] или ['tab', номер окна в S.split, проход плеера «Петли»]
   // (у micro-qwen4: 3 — «Эксперты», 4 — «Память», 5 — «Петля»). Запрос с m=q4 открывает micro-qwen4 (без q=8)
   // обвести: model, attn, experts, memory, loop, logits, story, player, field (режим и поле слов), dice, card:sampling, card:order, card:lead, card:sel
   const SHOTS = [
@@ -38,6 +38,7 @@ async (page) => {
     ['gated-deltanet', 'w=dragon,cookie,school&seed=278&s=60&m=q4', 'lab', ['tab', 4], ['memory']],
     ['mixture-of-experts', 'w=dragon,cookie,school&seed=278&s=60&m=q4', 'lab', ['tab', 3], ['experts']],
     ['loop-memory', 'w=dragon,cookie,school&seed=278&s=51&m=q4', 'lab', ['tab', 5], ['loop']],
+    ['loop-passes', 'w=dragon,cookie,school&seed=278&s=83&m=q4', 'lab', ['tab', 5, 0], ['loop']],
   ];
   const only = ONLY && !ONLY.startsWith('__') ? ONLY.split(',') : null, base = `http://127.0.0.1:8765/${LANG === 'en' ? '' : LANG + '/'}studio`;
   const ctx = await page.context().browser().newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 });
@@ -50,6 +51,10 @@ async (page) => {
       const S = window.__viz, wait = (ms) => new Promise((r) => setTimeout(r, ms));
       if (sel && sel[0] === 'plate') { S.v3d.select(S.v3d[sel[1]][sel[2]], sel[3]); await wait(1600); }
       if (sel && sel[0] === 'tab') { S.split.open(sel[1]); await wait(800); }
+      if (sel && sel[0] === 'tab' && sel[2] !== undefined) {   // «Петля»: проход в плеере (0 — проход 1)
+        for (let k = 0; k < 50 && !S.loop.lp; k++) await wait(200);
+        S.loop.stage = sel[2]; S.loop.draw(); await wait(200);
+      }
       if (sel && sel[0] === 'head') { S.attn.sel = { layer: sel[1], head: sel[2] }; S.attn.draw(); S.attn.onSelect(S.attn.sel); await wait(400); }
       const card = (k) => { const cs = S.deck.cards.filter((c) => c.el.offsetHeight > 0);
         const c = k === 'lead' ? cs[0] : k === 'sel' ? cs.find((x) => x.key.includes('#d')) : cs.find((x) => x.key === k); if (c) c.el.scrollIntoView({ block: 'nearest' }); return c && c.el; };

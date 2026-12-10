@@ -268,7 +268,6 @@ export class View3D {
     // пластины, стоящие ближе к камере
     this.tip = { el: this.floatCap('v3-tip'), pos: new THREE.Vector3(), visible: false };
     this.peakCaps = [];
-    this.shelfCaps = [];   // micro-qwen4: подписи памятей петли, которые слой 5 читает больше всего
     this.inCap = document.createElement('div'); this.inCap.className = 'v3-io v3-in'; this.caps.appendChild(this.inCap);
     this.outCap = document.createElement('div'); this.outCap.className = 'v3-io v3-out'; this.caps.appendChild(this.outCap);
     this.outCap.addEventListener('click', (e) => { const a = e.target.closest('a[data-tok]'); if (a && this.step) { e.stopPropagation(); this.trackTok(Number(a.dataset.tok)); } });
@@ -632,65 +631,6 @@ export class View3D {
     ring.dispose();
   }
 
-  // micro-qwen4, петля: под слоями 4 и 5 «полка» — память петли каждого токена до этого места, столбик на токен
-  // (яркость: сколько слой 5 текущего токена читает эту память, среднее по головам). Линии: из потока после слоя 3
-  // на полку (здесь текущий токен оставляет свою память) и с самых читаемых памятей в головы слоя 5. Подписи — у трёх
-  // самых читаемых. Подробно — во вкладке «Петля» (q4loop.js).
-  shelfGeom() {
-    const i = this.e.info, enc = i.layerKinds.indexOf('decoder') - 2, dec = enc + 2, st = this.step;
-    const np = st.pos + 1, H = i.heads, ap = st.attnP;
-    const w = new Float32Array(np);
-    for (let h = 0; h < H; h++) for (let p = 0; p < np; p++) w[p] += ap[(dec * H + h) * np + p] / H;
-    const top = -Math.max(...this.plates.map((q) => q.height)) / 2 - 0.95;   // под пластинами: сверху стоит линия счёта
-    const x0 = this.res[enc + 1].x + 0.3, x1 = this.heads[dec].x + 0.3, bw = (x1 - x0) / np;
-    return { enc, dec, np, H, w, top, x0, x1, bw, at: (p) => new THREE.Vector3(x0 + (p + 0.5) * bw, top, 0) };
-  }
-  shelfWires(W, dims) {
-    if (!this.step) return;
-    const g = this.shelfGeom(), lil = new THREE.Color(0xa98cf0), ap = this.step.attnP;
-    // запись: поток после слоя 3 -> память текущего токена (последний столбик)
-    for (const i of dims.slice(0, 4)) W.seg(this.res[g.enc + 1].at(i), g.at(g.np - 1), lil, 0.22, 8, [this.res[g.enc + 1].tag]);
-    // чтение: четыре самые читаемые памяти -> головы слоя 5, яркость — вес головы
-    const order = Array.from(g.w.keys()).sort((a, b) => g.w[b] - g.w[a]).slice(0, 4);
-    for (const p of order) for (let h = 0; h < g.H; h++) {
-      const a = ap[(g.dec * g.H + h) * g.np + p];
-      if (a > 0.05) W.seg(g.at(p), this.heads[g.dec].at(h), POS, 0.1 + 0.6 * a, 8, [this.heads[g.dec].tag]);
-    }
-  }
-  buildShelf() {
-    for (const c of this.shelfCaps) c.el.remove(); this.shelfCaps = [];
-    if (!this.q4 || !this.step || !this.steps || this.e.info.layerKinds.indexOf('decoder') < 2) return;
-    const g = this.shelfGeom(), hgt = 0.8;
-    let wm = 1e-9; for (const x of g.w) wm = Math.max(wm, x);
-    const geo = new THREE.PlaneGeometry(Math.max(0.006, g.bw * 0.82), hgt);
-    const bars = new THREE.InstancedMesh(geo, new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.95, side: THREE.DoubleSide, depthWrite: false }), g.np);
-    const m = new THREE.Matrix4(), c = new THREE.Color();
-    for (let p = 0; p < g.np; p++) {
-      const a = (g.w[p] / wm) ** 0.6, v = g.at(p);
-      m.makeTranslation(v.x, v.y, v.z); bars.setMatrixAt(p, m);
-      bars.setColorAt(p, c.lerpColors(new THREE.Color(0x454a53), POS, a));
-    }
-    this.marks.add(bars);
-    // рамка полки и отметка текущего токена
-    const fr = new THREE.EdgesGeometry(new THREE.PlaneGeometry(g.x1 - g.x0 + 0.12, hgt + 0.12));
-    const frame = new THREE.LineSegments(fr, new THREE.LineBasicMaterial({ color: RIM, transparent: true, opacity: 0.6 }));
-    frame.position.set((g.x0 + g.x1) / 2, g.top, 0); this.marks.add(frame);
-    const glass = new THREE.Mesh(new THREE.PlaneGeometry(g.x1 - g.x0 + 0.12, hgt + 0.12), new THREE.MeshBasicMaterial({ color: GLASS, transparent: true, opacity: 0.075, depthWrite: false, side: THREE.DoubleSide }));
-    glass.position.copy(frame.position); glass.position.z -= 0.01; glass.renderOrder = -1; this.marks.add(glass);
-    const cur = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.PlaneGeometry(Math.max(0.03, g.bw), hgt + 0.06)),
-      new THREE.LineBasicMaterial({ color: 0xffe08a }));
-    cur.position.copy(g.at(g.np - 1)); this.marks.add(cur);
-    // подписи: название полки и три самые читаемые памяти
-    const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;');
-    const title = this.floatCap('v3-shelf'); title.textContent = tx('m4.shelf');
-    this.shelfCaps.push({ el: title, pos: new THREE.Vector3(g.x0, g.top - hgt / 2 - 0.05, 0), left: true });
-    Array.from(g.w.keys()).sort((a, b) => g.w[b] - g.w[a]).slice(0, 3).forEach((p) => {
-      const el = this.floatCap('v3-pos');
-      el.innerHTML = `«${esc(show(this.e.tokenText[this.steps[p].input]))}» ${(100 * g.w[p]).toFixed(0)}%`;
-      this.shelfCaps.push({ el, pos: g.at(p).add(new THREE.Vector3(0, hgt / 2 + 0.05, 0)) });
-    });
-  }
-
   // слова, которые вектор «толкает» вверх (logit lens): топ-k
   // Токен, чей путь показывает сцена: по умолчанию тот, что модель написала; щелчок по кандидату в блоке выхода
   // переключает на него — видно, почему проигравший проиграл (а не только как победил победитель).
@@ -856,7 +796,7 @@ export class View3D {
         const top = Array.from(contrib[h].keys()).sort((a, b) => Math.abs(contrib[h][b]) - Math.abs(contrib[h][a])).slice(0, PER_HEAD);
         for (const i of top) W.seg(hp, this.mid[l].at(i), violet, 0.12 + 0.55 * Math.abs(contrib[h][i]) / cmax, 5, [this.heads[l].tag, this.mid[l].tag]);
       }
-      if (this.q4) { this.moeWires(l, dims, W); if (l === this.e.info.layerKinds.indexOf('decoder')) this.shelfWires(W, dims); continue; }
+      if (this.q4) { this.moeWires(l, dims, W); continue; }   // петля показана во вкладке «Петля» (q4loop.js)
       // MLP: поток после attention -> сильнейшие нейроны (слабые), нейроны -> поток после слоя (W_down · активация)
       const Wd = this.e.weights(l, 'down'), act = step.mlpAct.subarray(l * I, (l + 1) * I);
       const strength = new Float32Array(I);
@@ -893,7 +833,6 @@ export class View3D {
     });
     W.commit();
     this.buildMarks();
-    this.buildShelf();
     this.pulse = animate ? 0 : 1; this.t0 = performance.now();
     this.buildPeaks();
     this.buildScore();
@@ -1044,12 +983,6 @@ export class View3D {
     // подписи столбиков — столбиком: каждая следующая не ближе 20px к предыдущей (якоря в сцене стоят теснее)
     let top = Infinity;
     for (let k = this.peakCaps.length - 1; k >= 0; k--) { const c = this.peakCaps[k]; top = float(c.el, c.pos, this.peaks.visible, 0, -18, true, top - 20); }
-    // подписи полки петли: каждая следующая выше предыдущей, если им тесно
-    let sTop = Infinity;
-    for (const c of this.shelfCaps) {
-      if (c.left) { float(c.el, c.pos, this.marks.visible, 0, 4, false); continue; }
-      sTop = Math.min(sTop, float(c.el, c.pos, this.marks.visible, 0, -20, true, sTop - 18));
-    }
     // слой, чьи подписи показать: выбранная пластина важнее наведённой; поток после слоя l относится к слою l
     const lay = (pl) => (pl ? (pl.kind === 'resid' ? Math.max(0, pl.layer - 1) : pl.layer) : -1);
     const capL = this.sel ? lay(this.sel.plate) : lay(this.hovPlate);

@@ -96,8 +96,8 @@ To add a language: add its code to `LANGS` in the source and fill `word` and `ti
 
 **loop memory**
 
-- en: micro-qwen4-UMoLT loops in one pass: after the first three layers each token leaves a memory, and layer 5 of the later tokens reads these memories as if it ran the model a second time over the text.
-- ru: Loop memory · память петли. micro-qwen4-UMoLT делает петлю за один проход: после первых трёх слоёв каждый токен оставляет память, а слой 5 следующих токенов читает эти памяти, как будто модель прошла по тексту второй раз.
+- en: micro-qwen4-UMoLT loops in one pass: after the first three layers each token leaves a memory, and layers 2 and 5 of the later tokens read these memories as if the model ran over the text a second time.
+- ru: Loop memory · память петли. micro-qwen4-UMoLT делает петлю за один проход: после первых трёх слоёв каждый токен оставляет память, а слои 2 и 5 следующих токенов читают эти памяти, как будто модель прошла по тексту второй раз.
 
 **features**
 

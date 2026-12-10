@@ -42,6 +42,12 @@ const uint8_t *viz_token_bytes(int id, int *len);
 int viz_token_len(int id);
 const uint8_t *viz_token_ptr(int id);
 
+// loop passes: the story again, loop 1..passes then generation (see viz4.c); N steps or < 0
+int viz_loop_replay(int passes, int la, int lb, int n_steps);
+int *viz_lp_top_id(void);
+float *viz_lp_top_p(void);
+float *viz_lp_pout(void);
+float *viz_lp_read(void);
 // the step's trace (pointers live until the next viz_load); L layers, d dim, H heads, E experts, K per token
 float *viz_tr_resid(void);           // [L+1][d]
 float *viz_tr_mix_out(void);         // [L][d]: GDN or attention contribution

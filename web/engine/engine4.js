@@ -31,6 +31,8 @@ export class Engine4 extends Engine {
       this.f[n] = c('viz_' + n, 'number', []);
     }
     this.f.scoreDir = c('viz_score_dir', 'number', ['number']);
+    this.f.loopReplay = c('viz_loop_replay', 'number', ['number', 'number', 'number', 'number']);
+    for (const n of ['lp_top_id', 'lp_top_p', 'lp_pout', 'lp_read']) this.f[n] = c('viz_' + n, 'number', []);
   }
 
   load(bytes) {
@@ -145,6 +147,24 @@ export class Engine4 extends Engine {
 
   // The direction of token tok's score in the residual stream (its output-layer row times the final norm weights):
   // the score a part v of the stream adds is dot(dir, v) / rms(the stream after the last layer), as contrib.js
+  // Loop passes of the story generated so far (viz4.c viz_loop_replay): passes loops as in training, then the
+  // generation pass. Per pass q (0..passes-1: loop q+1; passes: generation) and step p: the model's own top
+  // candidates (tok, p) at temperature 1, the probability of the token the story has next, and what layers la and lb
+  // read (mean weight over heads, per earlier position). Rebuilds nothing else: the engine ends as the story left it.
+  loopPasses(passes, la, lb, nSteps) {
+    const N = this.f.loopReplay(passes, la, lb, nSteps);
+    if (N <= 0) return null;
+    const Q = passes + 1, K = 6;
+    const ids = this.i32(this.f.lp_top_id, Q * N * K), ps = this.f32(this.f.lp_top_p, Q * N * K);
+    const pout = this.f32(this.f.lp_pout, Q * N), read = this.f32(this.f.lp_read, Q * 2 * N * N);
+    const at = (q, p) => {
+      const o = (q * N + p) * K, top = [];
+      for (let k = 0; k < K; k++) if (ids[o + k] >= 0) top.push({ tok: ids[o + k], p: ps[o + k] });
+      return { top, pOut: pout[q * N + p], read: [0, 1].map((w) => read.subarray(((q * 2 + w) * N + p) * N, ((q * 2 + w) * N + p) * N + p + 1)) };
+    };
+    return { passes, n: N, at };
+  }
+
   scoreDir(tok) { const p = this.f.scoreDir(tok); return p ? this.M.HEAPF32.slice(p >> 2, (p >> 2) + this.info.dim) : null; }
 
   // The out projection of layer l in float ('o': [dim × heads·headDim] for attention layers), as Engine.weights.

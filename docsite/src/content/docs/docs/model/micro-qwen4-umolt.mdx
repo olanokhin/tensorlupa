@@ -35,12 +35,14 @@ the name the model could pass for a small copy of Qwen, and it is not one.
 2. **The encoder, layers 1 to 3.** Each layer has a mixer and a [mixture of experts](../../glossary/mixture-of-experts/):
    - layers 1 and 3 mix with [Gated DeltaNet](../../glossary/gated-deltanet/), a memory of fixed size that is
      updated at every token;
-   - layer 2 mixes with [attention](../../glossary/attention/) over all earlier tokens.
+   - layer 2 mixes with [attention](../../glossary/attention/) over all earlier tokens; for them it reads keys and
+     values made from their loop memory (step 3), for the current token its own.
 3. **The loop memory.** After layer 3 the stream is normalized and stored: this is the token's
    [loop memory](../../glossary/loop-memory/).
 4. **The decoder, layers 4 and 5.** Layer 4 is one more Gated DeltaNet layer. Layer 5 does not look at the stream
-   of the earlier tokens: its attention reads their loop memories. That is the second pass of the loop, done in
-   the same pass.
+   of the earlier tokens: its attention reads their loop memories. Together with layer 2 this is the second pass
+   of the loop, done in the same pass. In training the model runs each text through the loop twice; how the
+   passes differ is shown in [loop memory](../../glossary/loop-memory/).
 5. A last [RMSNorm](../../glossary/rmsnorm/), then the output layer, the embedding table read the other way, gives
    a [logit](../../glossary/logits/) to every token.
 

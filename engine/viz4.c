@@ -369,6 +369,73 @@ float *viz_score_dir(int tok) {
     }
     return dirbuf;
 }
+// Loop passes (the studio's Loop tab). The model was trained with 2 loops: in loop 1 the reader layer (attention in the
+// encoder) sees no memory, in loop 2 it reads the memory the earlier tokens left in loop 1. Generation runs one pass
+// per token, and the memory of the earlier tokens already went through the loop: the same as many loops. The replay
+// runs the story again, loop by loop (mq4.h loop_pass), and keeps for every pass and step the model's own
+// probabilities (temperature 1, no bias; answer steps without the service tokens, as in generation) and how much the
+// layers la and lb read every earlier position (mean over heads). Pass index q: 0..passes-1 are loops 1..passes,
+// q = passes is generation. The generation pass runs last, so the engine ends in the state the story left it in.
+#define LP_K 6
+static float *lp_mem[2], *lp_top_p, *lp_pout, *lp_rd; static int *lp_top_id, lp_n, lp_q;
+int viz_loop_replay(int passes, int la, int lb, int n_steps) {
+    MQ4Config *c = &M.c;
+    if (!loaded || c->loops < 2 || c->loop_mode != 0 || passes < 1 || passes > 8) return -1;
+    // n_steps: the steps of the run; the last one may stand at pos itself (it wrote <|endoftext|>, pos stayed)
+    int N = n_steps < pos + 1 ? n_steps : pos + 1, V = c->vocab, d = c->dim, H = c->heads, Q = passes + 1;
+    if (N < 1) return 0;
+    free(lp_mem[0]); free(lp_mem[1]); free(lp_top_p); free(lp_pout); free(lp_rd); free(lp_top_id);
+    lp_mem[0] = malloc((size_t)N * d * 4); lp_mem[1] = malloc((size_t)N * d * 4);
+    lp_top_p = malloc((size_t)Q * N * LP_K * 4); lp_top_id = malloc((size_t)Q * N * LP_K * 4);
+    lp_pout = malloc((size_t)Q * N * 4); lp_rd = calloc((size_t)Q * 2 * N * N, 4);
+    if (!lp_mem[0] || !lp_mem[1] || !lp_top_p || !lp_top_id || !lp_pout || !lp_rd) return -2;
+    lp_n = N; lp_q = Q;
+    for (int q = 0; q < Q; q++) {
+        int loop = q < passes ? q + 1 : 0;
+        mq4_reset(&M);
+        M.loop_pass = loop; M.loop_prev = loop >= 2 ? lp_mem[(q & 1) ^ 1] : NULL;
+        float *cur = lp_mem[q & 1];
+        for (int p = 0; p < N; p++) {
+            int in = p < n_prompt ? ids[p] : gen[p - n_prompt];
+            int out = p + 1 < n_prompt ? ids[p + 1] : p + 1 - n_prompt < ng ? gen[p + 1 - n_prompt] : p == pos ? 0 : -1;
+            float *lg = mq4_step(&M, in, p);
+            memcpy(cur + (size_t)p * d, M.zmem, d * 4);
+            float mx = -1e30f;
+            for (int t = 0; t < V; t++) {
+                if (p >= n_prompt - 1 && t && !T.tok_len[t]) lg[t] = -1e30f;
+                if (lg[t] > mx) mx = lg[t];
+            }
+            double z = 0; for (int t = 0; t < V; t++) z += exp(lg[t] - mx);
+            size_t o = (size_t)q * N + p;
+            lp_pout[o] = out >= 0 ? (float)(exp(lg[out] - mx) / z) : 0;
+            int *ti = lp_top_id + o * LP_K; float *tp = lp_top_p + o * LP_K;
+            for (int k = 0; k < LP_K; k++) { ti[k] = -1; tp[k] = 0; }
+            for (int t = 0; t < V; t++) {
+                float v = lg[t]; if (v <= -1e29f) continue;
+                int k = LP_K;
+                while (k > 0 && (ti[k - 1] < 0 || v > lg[ti[k - 1]])) k--;
+                if (k >= LP_K) continue;
+                for (int j = LP_K - 1; j > k; j--) ti[j] = ti[j - 1];
+                ti[k] = t;
+            }
+            for (int k = 0; k < LP_K; k++) if (ti[k] >= 0) tp[k] = (float)(exp(lg[ti[k]] - mx) / z);
+            for (int w = 0; w < 2; w++) {
+                int l = w ? lb : la; if (l < 0 || l >= c->layers || !c->full[l]) continue;
+                float *rd = lp_rd + ((size_t)(q * 2 + w) * N + p) * N;
+                for (int h = 0; h < H; h++) {
+                    const float *ap = TR.attn_p + ((size_t)l * H + h) * c->max_pos;
+                    for (int j = 0; j <= p; j++) rd[j] += ap[j] / H;
+                }
+            }
+        }
+    }
+    M.loop_pass = 0; M.loop_prev = NULL;
+    return N;
+}
+int *viz_lp_top_id(void) { return lp_top_id; }      // [Q][N][6]
+float *viz_lp_top_p(void) { return lp_top_p; }      // [Q][N][6]
+float *viz_lp_pout(void) { return lp_pout; }        // [Q][N]: the probability of the token the story has next
+float *viz_lp_read(void) { return lp_rd; }          // [Q][2][N][N]: layers la, lb, mean read weight of position j
 float *viz_logits_raw(void) { return logits_raw; }
 float *viz_logits_final(void) { return logits_final; }
 float *viz_lens_out(void) { return lens_out; }

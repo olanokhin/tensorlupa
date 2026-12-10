@@ -1,4 +1,4 @@
-// Copy of esp/mq4.h from micro-qwen4 (commit 9d17366), the same C engine as the ESP32-S3 firmware.
+// Copy of esp/mq4.h from micro-qwen4 (commit 60d08ff), the same C engine as the ESP32-S3 firmware.
 // Update with scripts/sync-engine4.sh; do not edit here.
 // micro-qwen4: one-token decode of the Qwen4-style hybrid (Gated DeltaNet + gated full attention) in plain C,
 // for the Mac (checks against MLX) and the ESP32-S3 (speed and memory on the board).
@@ -87,6 +87,11 @@ typedef struct {
     // loops: memory norm (loop_exit), memory source buffer [dim]; residual loops: layers of passes 1.. (weights
     // shared with L, own state), [(loops-1)·layers]
     const float *mem_norm; float *zmem; MQ4Layer *loopL;
+    // loop passes, MoLT-KV (the studio replays a story pass by pass, as in training, micro_qwen4/model.py
+    // forward_loops): loop_pass 0, generation: the memory of a token comes from its own pass; 1, the first loop: no
+    // memory, the readers keep the token's own key/value; 2 and on: the memory of token pos comes from loop_prev
+    // [pos][dim], the memory sources of the previous loop. Decoder layers read the source of this pass in every case.
+    int loop_pass; const float *loop_prev;
     float *depth, *xkv; int n_depth;     // MoDA: k and v of every writer at this token [writers][2·kvh·hd]; scratch
     // work buffers
     float *x, *xn, *y, *hb, *qkv, *att, *logits, *scores, *gdn_out, *kv, *delta, *ey;

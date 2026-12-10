@@ -1,4 +1,4 @@
-// Copy of esp/mq4.c from micro-qwen4 (commit 9d17366), the same C engine as the ESP32-S3 firmware.
+// Copy of esp/mq4.c from micro-qwen4 (commit 60d08ff), the same C engine as the ESP32-S3 firmware.
 // Update with scripts/sync-engine4.sh; do not edit here.
 // micro-qwen4 decode engine (see mq4.h). The int8 and W4R PIE kernels and the int8 KV attention come from
 // micro-qwen3 (esp/microqwen.c); the Gated DeltaNet step, the conv, the gates and partial RoPE are new.
@@ -887,9 +887,10 @@ float *mq4_step(MQ4Model *m, int token, int pos) {
         if (m->zmem) memcpy(mq4_trace->mem, c->loop_exit >= 0 ? m->zmem : m->xn, d * 4);
     }
 #endif
-    if (c->loops > 1 && c->loop_mode == 0) {           // this token's memory for the tokens after it
+    if (c->loops > 1 && c->loop_mode == 0 && m->loop_pass != 1) {   // this token's memory for the tokens after it
         for (int l = 0; l < c->layers; l++) {
-            const float *src = c->loop_exit >= 0 ? m->zmem : m->xn;
+            const float *src = m->loop_pass >= 2 && m->loop_prev ? m->loop_prev + (size_t)pos * d
+                             : c->loop_exit >= 0 ? m->zmem : m->xn;
             if (c->reader[l] && c->full[l]) mem_append(m, &m->L[l], pos, src, cs, sn);
             else if (c->reader[l]) gdn_mem_append(m, &m->L[l], src);
         }
