@@ -1,0 +1,113 @@
+---
+title: N-gram layer
+description: A layer that looks up the last two or three tokens in a big table, the way a Markov chain does, and adds what it finds to the model. Qwen3.8-Flash-Next has one; micro-qwen4-UMoLT tested it and left it out.
+---
+
+**In one sentence:** an n-gram layer takes the last two or three tokens, finds the row of a big table that belongs to
+exactly that sequence and adds it to the [residual stream](../residual-stream/), so the model gets ready knowledge
+about short phrases without computing it.
+
+micro-qwen4-UMoLT does not have this layer. Its original, Qwen3.8-Flash-Next, does. We built it, measured it and
+took it out; this page explains what it is and why.
+
+## How it works
+
+1. Take the current token and the one or two before it: a 2-gram or a 3-gram.
+2. Turn the sequence into a row number with a **hash**: the token ids are multiplied by fixed odd numbers, combined
+   and divided by the table size; the remainder is the row. There are far more possible sequences than rows, so
+   two sequences can land on the same row. Several hash functions, each with its own table, make it unlikely that
+   two sequences collide in all of them.
+3. Read those rows. A row is a short vector, learned in training like any weight.
+4. Project the rows to the width of the stream, let a gate decide how much of them the token needs, and add the
+   result to the stream before the layer.
+
+Reading a row costs almost nothing: there is no multiplication by a big matrix, only a lookup. The price is memory:
+the tables are by far the biggest part of the model.
+
+## The Markov chain inside
+
+In 1913 Andrey Markov counted, by hand, how vowels and consonants follow one another in Pushkin's *Eugene Onegin*.
+Since then a table that predicts the next step from the few steps before it is called a Markov chain. The studio still uses one: micro-qwen3
+was measured against a 4-token Markov chain in
+[How well it guesses the next token](../../model/next-token/), and its
+[repetition penalty](../repetition-penalty/) reads a table of 4-token phrases from the training stories.
+
+An n-gram layer is addressed the same way: by the last few tokens and nothing else. The difference is what the
+table holds.
+
+| | Markov chain | n-gram layer |
+|---|---|---|
+| a row is found by | the last few tokens | the last few tokens, through a hash |
+| the row holds | counts: which token came next, how often | a learned vector |
+| the result | the prediction itself | a hint added to the stream; the network decides what to do with it |
+| learned by | counting the text once | training together with the model |
+
+So the layer is a Markov chain that the network is allowed to consult, not one that decides.
+
+## In Qwen3.8-Flash-Next
+
+- One n-gram layer, at layer 2. The tables live in the memory of the host computer, not of the GPU, and layer 2
+  leaves the time of layer 1 to fetch the rows.
+- 2-grams and 3-grams, 8 hash functions for each, 16 tables of about 20 million rows of 160 numbers each.
+- 51 billion parameters in the tables, against 125 billion in the rest of the model.
+- In the report's test, the loss fell from 1.585 without the layer to 1.541 with it at layer 2. One such layer was
+  enough.
+- The tables are trained with Adam without weight decay.
+
+## In micro-qwen4-UMoLT
+
+On the board the tables would have to live in flash, the slowest memory of the chip, so ours was small: 2-grams
+and 3-grams, 2 hash functions, 64K and 128K rows of 16 numbers, 6.3 MB. On the ESP32-S3 it cost 0.8% of the
+speed.
+
+**The recipe**, 120M tokens of training each, bits per byte, lower is better:
+
+| | bits per byte | against no layer |
+|---|---|---|
+| no layer | 0.4662 | |
+| 2- and 3-grams, weight decay on the tables | 0.4666 | +0.0004 |
+| 2-, 3- and 4-grams, weight decay | 0.4703 | +0.0041 |
+| **2- and 3-grams, no weight decay, as in Qwen** | **0.4638** | **−0.0024** |
+| the same, plus the rest of Qwen's recipe (gate, convolution, Muon for the projections) | 0.4679 | +0.0017 |
+| 2-, 3- and 4-grams, no weight decay | 0.4667 | +0.0005 |
+
+The winner passed our threshold, so it went to the long run.
+
+**The long run**, the full 514M tokens of stories, the same model with and without the layer:
+
+| tokens | 100M | 300M | 400M | 450M | 500M | 514M |
+|---|---|---|---|---|---|---|
+| without the layer | 0.5381 | 0.5161 | 0.4648 | 0.4463 | 0.4292 | **0.4264** |
+| with the layer | 0.5345 | 0.5108 | 0.4631 | 0.4466 | 0.4304 | **0.4270** |
+
+The layer led by about 0.005 while the learning rate was high. When the learning rate came down at the end, the
+lead melted, and from 450M tokens on the model without the layer was ahead. The difference at the end, 0.0006, is
+noise.
+
+The tables speed up early training: the statistics of short phrases are there from the start, while the network
+has to learn them. Given enough text, the network learns the same on its own. At 120M tokens the grid ended just
+when the tables were still ahead, so it overrated them. A later check with the final, smaller Gated DeltaNet heads
+showed no gain even at 120M: 0.4716 with the tables against 0.4707 without.
+
+So the layer was taken out: the same quality, 6.3 MB of flash free, 0.8% faster on the board. The lesson stayed
+with the project: a gain from anything that speeds up early training is checked on the full corpus before it is
+kept. The [loops](../loop-memory/) passed that check, and stayed.
+
+## Where it is in the studio
+
+Nowhere: neither model has this layer. The closest thing you can see is micro-qwen3's
+[repetition penalty](../repetition-penalty/), which reads a counted table of phrases next to the model.
+
+## Related
+
+- [micro-qwen4-UMoLT](../../model/micro-qwen4-umolt/): the architecture without the layer, and everything else
+  that differs from Qwen.
+- [How micro-qwen4-UMoLT was made](../../model/how-micro-qwen4-was-made/): this fork among the others.
+- [How well it guesses the next token](../../model/next-token/): a Markov chain against micro-qwen3.
+- [Loop memory](../loop-memory/): the addition that kept its gain on the full corpus.
+
+## References
+
+- A. A. Markov (1913; English translation 2006). [An Example of Statistical Investigation of the Text Eugene Onegin Concerning the Connection of Samples in Chains](https://doi.org/10.1017/S0269889706001074). Science in Context 19(4).
+- Qwen Team (2026). [On the Design of Qwen3.8-Next Architecture: Evaluation, Efficiency, and Training Stability](https://github.com/QwenLM/Qwen3.8-Flash-Next/blob/main/tech_report.pdf). Technical report.
+- [Qwen3.8-Flash-Next](https://huggingface.co/Qwen/Qwen3.8-Flash-Next) on Hugging Face.

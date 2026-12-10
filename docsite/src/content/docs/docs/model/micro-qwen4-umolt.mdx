@@ -1,0 +1,116 @@
+---
+title: micro-qwen4-UMoLT
+description: The architecture card of micro-qwen4-UMoLT, the second model of the studio. A Qwen3.8-Flash-Next hybrid shrunk to 15 million parameters, without its n-gram layer and with U-MoLT loops that Qwen does not have.
+---
+
+**In one sentence:** micro-qwen4-UMoLT is the hybrid architecture of Qwen3.8-Flash-Next shrunk to 15 million
+parameters, with one part of Qwen taken out (the n-gram layer) and one part that Qwen does not have put in (the
+U-MoLT loops).
+
+The original is [Qwen3.8-Flash-Next](https://huggingface.co/Qwen/Qwen3.8-Flash-Next). Its code is in the Hugging
+Face transformers library as the experimental Qwen4, hence the 4 in our name. The loops come from a separate
+paper, [Mixture-of-Loops Transformer](https://arxiv.org/abs/2611.34923), hence the UMoLT. Without that part of
+the name the model could pass for a small copy of Qwen, and it is not one.
+
+## At a glance
+
+| | micro-qwen4-UMoLT |
+|---|---|
+| parameters | 15,220,082 |
+| layers × width | 5 × 192 |
+| layers | Gated DeltaNet, attention, Gated DeltaNet, then Gated DeltaNet and a layer that reads the loop memory |
+| Gated DeltaNet | 3 heads of 32 × 32, one key head shared by all three |
+| attention | one layer, 4 heads × 64, one key-value head, no position encoding |
+| MLP | a mixture of experts: a shared expert and 24 experts of 192 neurons, 2 per token |
+| vocabulary | 4,096 text tokens, `<\|endoftext\|>` and 31 slots for order markers (13 used) |
+| context | 512 tokens |
+| weights in the studio | 8-bit, 15.6 MB |
+| on the board | 4-bit (W4R); the base model writes 35.7 tokens per second on an ESP32-S3 microcontroller |
+| training | 514M tokens of TinyStories V2, then 120M tokens of TinyStoriesInstruct orders |
+
+## The path of one token
+
+1. The token's row of the embedding table: 192 numbers, the start of the
+   [residual stream](../../glossary/residual-stream/).
+2. **The encoder, layers 1 to 3.** Each layer has a mixer and a [mixture of experts](../../glossary/mixture-of-experts/):
+   - layers 1 and 3 mix with [Gated DeltaNet](../../glossary/gated-deltanet/), a memory of fixed size that is
+     updated at every token;
+   - layer 2 mixes with [attention](../../glossary/attention/) over all earlier tokens.
+3. **The loop memory.** After layer 3 the stream is normalized and stored: this is the token's
+   [loop memory](../../glossary/loop-memory/).
+4. **The decoder, layers 4 and 5.** Layer 4 is one more Gated DeltaNet layer. Layer 5 does not look at the stream
+   of the earlier tokens: its attention reads their loop memories. That is the second pass of the loop, done in
+   the same pass.
+5. A last [RMSNorm](../../glossary/rmsnorm/), then the output layer, the embedding table read the other way, gives
+   a [logit](../../glossary/logits/) to every token.
+
+## Qwen3.8-Flash-Next against micro-qwen4-UMoLT
+
+| | Qwen3.8-Flash-Next | micro-qwen4-UMoLT | |
+|---|---|---|---|
+| Gated DeltaNet cell | convolution, gates, decay and the delta rule | the same, one to one | taken as is |
+| normalization | RMSNorm centred on zero | the same | taken as is |
+| optimizer | Muon for the matrices, AdamW for the rest | the same | taken as is |
+| layers | 48: 12 times "3 Gated DeltaNet, 1 attention" | 5: one attention layer | shrunk, tested |
+| width | 2,560 | 192 | shrunk |
+| Gated DeltaNet heads | 48 value heads, 16 key heads, 128 each | 3 value heads, 1 key head, 32 each | shrunk, tested |
+| attention | 24 heads × 256, 2 key-value heads, sparse (QSA), RoPE on a quarter of the head | 4 heads × 64, 1 key-value head, full, no position encoding | shrunk, tested |
+| experts | 512, 10 per token, a shared one, 640 neurons each | 24, 2 per token, a shared one, 192 neurons each | shrunk, tested |
+| n-gram layer | tables of 2- and 3-token sequences, 51B parameters | none | tested, not taken |
+| embeddings | separate input and output tables | one table | simplified |
+| gated residual stream | 4 branches | one stream | not taken |
+| draft head for faster generation (MTP) | one layer | none | not taken |
+| vision | yes | no | not taken |
+| loops | none | U-MoLT 3+2 | added |
+| order | chat text | order markers: `[WORDS]`, `[DIALOGUE]` and others | added |
+| context | 262,144 tokens | 512 tokens | shrunk |
+| parameters | 125B, 6B per token, plus 51B in the n-gram tables | 15.2M, about 3M per token | |
+
+Most rows say "tested": the size or the variant was chosen by a grid of training runs, not copied. The full trail
+is in [How micro-qwen4-UMoLT was made](../how-micro-qwen4-was-made/).
+
+## Taken out: the n-gram layer
+
+Qwen3.8-Flash-Next has a layer that looks at the last two and three tokens and fetches ready vectors for them from
+huge tables. We built the same layer, small enough for the board's flash, and tested it. At 120M tokens it helped;
+on the full 514M tokens the gain was gone: 0.4270 bits per byte with the layer against 0.4264 without. The model
+is simpler without it and keeps 6.3 MB of flash free. The whole story: [N-gram layer](../../glossary/ngram-layer/).
+
+## Put in: the U-MoLT loops
+
+A loop runs some layers a second time over the text, to give the model more depth with the same weights. The
+MoLT paper compared several ways to do it. We took the variants that need only one pass per token, which matters
+on a microcontroller, and trained each of them against two models without loops. Bits per byte after 120M tokens,
+lower is better:
+
+| | layers | bits per byte | against the base |
+|---|---|---|---|
+| base, no loops | G G G A G | 0.4707 | |
+| attention moved to layer 2, no loops | G A G G G | 0.4869 | +3.4% |
+| MoLT-KV: attention reads the previous loop | G G G A G | 0.4773 | +1.4% |
+| U-MoLT 4+1: 4 layers, then 1 reading layer | G G G A + C | 0.4690 | −0.4% |
+| **U-MoLT 3+2: 3 layers, then 2** | **G A G + G C** | **0.4633** | **−1.6%** |
+
+G is Gated DeltaNet, A attention, C the layer that reads only the loop memory. The second row is there to show
+that the gain of 3+2 comes from the loop and not from moving attention to layer 2: moved without a loop, it only
+hurts.
+
+U-MoLT 3+2 then went through the full 514M tokens against the base: 0.4201 against 0.4264, 1.5% better, and the
+lead held to the end. The price: 5.8% of the speed on the board (35.7 against 37.9 tokens per second) and training
+1.9 times slower. How the memory works and how to see it in the studio: [Loop memory](../../glossary/loop-memory/).
+
+<a class="try-link" href="/studio?w=dragon,cookie,school&seed=278&s=51&m=q4&mode=lab" target="_blank" rel="noopener">Open micro-qwen4-UMoLT in the studio</a>
+
+## Related
+
+- [micro-qwen3](../micro-qwen3/): the first model, Qwen3's layer without changes.
+- [How micro-qwen4-UMoLT was made](../how-micro-qwen4-was-made/): every fork, with the branches that lost.
+- [N-gram layer](../../glossary/ngram-layer/): the part of Qwen we tested and took out.
+- [Loop memory](../../glossary/loop-memory/): the part we added.
+
+## References
+
+- Qwen Team (2026). [On the Design of Qwen3.8-Next Architecture: Evaluation, Efficiency, and Training Stability](https://github.com/QwenLM/Qwen3.8-Flash-Next/blob/main/tech_report.pdf). Technical report.
+- [Qwen3.8-Flash-Next](https://huggingface.co/Qwen/Qwen3.8-Flash-Next) on Hugging Face.
+- Lianghui Zhu, Shijie Wang, Xinggang Wang, Jinze Bai, Bo Wang, Xiang Bai (2026). [Mixture-of-Loops Transformer](https://arxiv.org/abs/2611.34923). arXiv. Code: [hustvl/MoLT](https://github.com/hustvl/MoLT).
+- Ronen Eldan, Yuanzhi Li (2023). [TinyStories: How Small Can Language Models Be and Still Speak Coherent English?](https://arxiv.org/abs/2305.07759)

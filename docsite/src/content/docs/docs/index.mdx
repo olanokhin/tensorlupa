@@ -1,13 +1,23 @@
 ---
 title: TensorLupa Docs
-description: Plain-language explanations of everything you see in the TensorLupa studio, with real numbers from micro-qwen3.
+description: Plain-language explanations of everything you see in the TensorLupa studio, with real numbers from its two models.
 ---
 
-TensorLupa runs a real language model, micro-qwen3, in your browser and shows every step of its work. These pages
+TensorLupa runs a real language model in your browser and shows every step of its work. These pages
 explain each thing you see in the studio: what it is, where to find it, and a link that opens the studio at the
 exact moment where it is easiest to see.
 
 Every number here comes from the model itself, not from an illustration.
+
+## The models
+
+The studio has two models, both trained from scratch on children's stories:
+
+- [micro-qwen3](model/micro-qwen3/): the architecture of Qwen3 at a million parameters, the default.
+  How it was made: [the trail of decisions](model/how-it-was-made/).
+- [micro-qwen4-UMoLT](model/micro-qwen4-umolt/): a hybrid of Qwen3.8-Flash-Next at 15 million parameters, without
+  its n-gram layer and with loops that Qwen does not have.
+  How it was made: [the trail of decisions](model/how-micro-qwen4-was-made/).
 
 ## Basics
 

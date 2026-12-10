@@ -1,0 +1,276 @@
+---
+title: How micro-qwen4-UMoLT was made
+description: The trail of decisions behind micro-qwen4-UMoLT, from the choice of Qwen3.8-Flash-Next as the base to the loops and the 4-bit board version, with every branch we tried and the number that decided it.
+---
+
+**In one sentence:** micro-qwen4-UMoLT started as a shrunk copy of Qwen3.8-Flash-Next, and every size, every part
+taken from Qwen and every part added to it went through a fork where several options were trained and one went
+further.
+
+What the finished model looks like and how it differs from Qwen: [micro-qwen4-UMoLT](../micro-qwen4-umolt/). This
+page is the road to it. The bright line is what the model has today. The faint branches were tried and dropped,
+each with the number that decided it.
+
+Most numbers are **bits per byte (bpb)** on held-out stories: how many bits the model needs, on average, to predict
+each byte of text it has not seen. Lower is better. Unless a fork says otherwise, every option was trained on
+120M tokens of TinyStories V2, which we measured to be enough for the order of the options to stop changing. A
+difference counted when it was above 0.002, the spread we measured between seeds; later every comparison moved to
+three seeds. Numbers from different forks are not comparable: the base kept improving between them.
+
+<div class="trail">
+
+## The base
+
+micro-qwen3 followed Qwen3 and had only ordinary attention. Its lesson: the memory of attention grows with every
+token, and a context of 512 tokens did not fit into the fast memory of the board in any form.
+
+<ul class="tr-branches">
+<li><span class="tr-name">micro-qwen3's architecture, full attention only</span><span class="tr-note">the attention memory of 512 tokens does not fit</span></li>
+<li><span class="tr-name">Qwen3.5</span></li>
+<li class="tr-win"><span class="tr-name">Qwen3.8-Flash-Next, from the code of the experimental Qwen4 in transformers</span><span class="tr-note">Gated DeltaNet keeps a memory of fixed size</span></li>
+</ul>
+
+Every part of Qwen got a status: take as is, shrink, test, or leave out. The rules learned on micro-qwen3 came
+along: training on whole stories only, all sizes in multiples of 32, and two versions from one base, 8-bit for the
+studio and 4-bit for the board.
+
+## Learning rate
+
+The first grid, 50M tokens, AdamW.
+
+<ul class="tr-branches">
+<li><span class="tr-name">1e-3</span><span class="tr-val">0.5801</span></li>
+<li><span class="tr-name">3e-3, micro-qwen3's rate</span><span class="tr-val">0.5643</span></li>
+<li class="tr-win"><span class="tr-name">5e-3</span><span class="tr-val">0.5588</span></li>
+<li><span class="tr-name">8e-3</span><span class="tr-val">0.5632</span></li>
+</ul>
+
+## How the learning rate ends
+
+Training ends by bringing the learning rate down. How much of the run should go to that, and along which curve?
+
+<ul class="tr-branches">
+<li><span class="tr-name">the last 20%, a straight line</span><span class="tr-val">0.5273</span></li>
+<li><span class="tr-name">the last 40%, a straight line</span><span class="tr-val">0.5216</span></li>
+<li><span class="tr-name">the last 20%, the "1 − √" curve</span><span class="tr-val">0.5243</span></li>
+<li class="tr-win"><span class="tr-name">the last 40%, the "1 − √" curve</span><span class="tr-val">0.5197</span></li>
+<li><span class="tr-name">the last 60%, the "1 − √" curve</span><span class="tr-val">0.5222</span></li>
+</ul>
+
+## Depth against width
+
+The same budget, spent on more layers or on wider ones. Speed is on the board.
+
+<ul class="tr-branches">
+<li><span class="tr-name">12 layers × 128</span><span class="tr-val">0.5281</span><span class="tr-note">28.2 tok/s, 39 KB of fast memory left</span></li>
+<li class="tr-win"><span class="tr-name">5 layers × 192</span><span class="tr-val">0.5284</span><span class="tr-note">33.5 tok/s, 136 KB left, trains 1.5 times faster</span></li>
+<li><span class="tr-name">3 layers × 256</span><span class="tr-val">0.5291</span><span class="tr-note">33.4 tok/s</span></li>
+</ul>
+
+The quality was a tie. Five layers won on speed and on room.
+
+## How many attention layers
+
+Qwen puts an attention layer after every three Gated DeltaNet layers.
+
+<ul class="tr-branches">
+<li><span class="tr-name">12 × 128 with Qwen's pattern, 3 attention layers</span><span class="tr-note">1.5% better, 9% slower, and their memory does not fit</span></li>
+<li class="tr-win"><span class="tr-name">5 × 192, one attention layer</span><span class="tr-val">0.5217</span></li>
+<li><span class="tr-name">5 × 192, two attention layers</span><span class="tr-val">0.5231</span><span class="tr-note">no better, 2% slower</span></li>
+</ul>
+
+## The memory of Gated DeltaNet on the chip
+
+Qwen keeps the memory of Gated DeltaNet in 32-bit floats. The chip has no fast floating point for vectors, but it
+has fast integer vector instructions (PIE). Speed on the board:
+
+<ul class="tr-branches">
+<li><span class="tr-name">32-bit floats</span><span class="tr-val">27.9 tok/s</span></li>
+<li><span class="tr-name">16-bit integers, first version</span><span class="tr-val">17.6 tok/s</span></li>
+<li><span class="tr-name">16-bit fixed point in C</span><span class="tr-val">25.5 tok/s</span></li>
+<li><span class="tr-name">the same, with fast math</span><span class="tr-val">30.3 tok/s</span></li>
+<li class="tr-win"><span class="tr-name">16-bit fixed point on the vector instructions</span><span class="tr-val">33.5 tok/s</span><span class="tr-note">179 KB instead of 275, the accuracy of floats</span></li>
+<li><span class="tr-name">the same, kept in the slow memory (PSRAM)</span><span class="tr-val">28.7 tok/s</span></li>
+</ul>
+
+## Positions
+
+Qwen rotates a quarter of each attention head to mark positions ([RoPE](../../glossary/rope/)).
+
+<ul class="tr-branches">
+<li><span class="tr-name">RoPE</span><span class="tr-val">0.5217</span></li>
+<li class="tr-win"><span class="tr-name">no position encoding at all</span><span class="tr-val">0.5188</span><span class="tr-note">the Gated DeltaNet layers read the tokens in order anyway</span></li>
+</ul>
+
+## Context
+
+How many tokens the model sees. The numbers: the share of stories that fit whole.
+
+<ul class="tr-branches">
+<li class="tr-win"><span class="tr-name">512 tokens</span><span class="tr-val">98.3%</span></li>
+<li><span class="tr-name">448 tokens</span><span class="tr-val">97.2%</span></li>
+<li><span class="tr-name">384 tokens</span><span class="tr-val">95.5%</span><span class="tr-note">only 17 KB of memory saved</span></li>
+</ul>
+
+## Experts
+
+One MLP per layer, or a [mixture of experts](../../glossary/mixture-of-experts/)? "k" is the number of experts
+working at each token.
+
+<ul class="tr-branches">
+<li><span class="tr-name">one MLP of 576 neurons</span><span class="tr-val">0.5188</span><span class="tr-note">37.7 tok/s</span></li>
+<li><span class="tr-name">8 experts of 288, k 2</span><span class="tr-val">0.4990</span></li>
+<li><span class="tr-name">16 experts of 288, k 2</span><span class="tr-val">0.4947</span><span class="tr-note">36.8 tok/s</span></li>
+<li><span class="tr-name">4 experts of 576, k 1</span><span class="tr-val">0.5322</span><span class="tr-note">with one expert the router did not learn</span></li>
+<li class="tr-win"><span class="tr-name">a shared expert and 24 experts of 192, k 2</span><span class="tr-val">0.4913</span><span class="tr-note">5.3% better, 36.0 tok/s</span></li>
+<li><span class="tr-name">a shared expert and 32 experts of 128, k 3</span><span class="tr-val">0.4965</span></li>
+</ul>
+
+The model grew to 15 million parameters, while a token still reads only a few of them.
+
+## Vocabulary
+
+<ul class="tr-branches">
+<li class="tr-win"><span class="tr-name">4,096 tokens</span><span class="tr-val">0.5180</span></li>
+<li><span class="tr-name">3,072 tokens</span><span class="tr-val">0.5268</span></li>
+<li><span class="tr-name">2,048 tokens</span><span class="tr-val">0.5321</span><span class="tr-note">12% more tokens per second, but only 3% more text</span></li>
+</ul>
+
+## Optimizer
+
+Qwen trains its matrices with Muon. Ours had been AdamW.
+
+<ul class="tr-branches">
+<li><span class="tr-name">AdamW</span><span class="tr-val">0.4913</span></li>
+<li><span class="tr-name">Muon 1e-2</span><span class="tr-val">0.4770</span></li>
+<li><span class="tr-name">Muon 5e-3</span><span class="tr-val">0.4712</span></li>
+<li class="tr-win"><span class="tr-name">Muon 2.5e-3</span><span class="tr-val">0.4662</span><span class="tr-note">5.1% better</span></li>
+<li><span class="tr-name">Muon 1.25e-3</span><span class="tr-val">0.4690</span></li>
+</ul>
+
+## Fewer experts?
+
+Some experts looked lazy, so we tried removing them from the model trained on all 514M tokens.
+
+<ul class="tr-branches">
+<li class="tr-win"><span class="tr-name">all 24</span><span class="tr-val">0.4264</span></li>
+<li><span class="tr-name">22</span><span class="tr-val">0.4264</span><span class="tr-note">only two go for free</span></li>
+<li><span class="tr-name">20</span><span class="tr-val">0.4396</span></li>
+<li><span class="tr-name">16</span><span class="tr-val">0.5364</span></li>
+<li><span class="tr-name">12</span><span class="tr-val">0.6873</span></li>
+</ul>
+
+At 120M tokens the laziness was a sign of too little training; on the full corpus every expert works.
+
+## Gated DeltaNet heads
+
+Qwen gives three value heads one shared key head. And how big should a head be? Speed is on the board. These
+runs still had the n-gram layer of the next fork.
+
+<ul class="tr-branches">
+<li><span class="tr-name">heads of 32 × 32, a key head for each</span><span class="tr-val">0.4746</span></li>
+<li><span class="tr-name">heads of 64 × 64</span><span class="tr-val">0.4638</span><span class="tr-note">32.2 tok/s</span></li>
+<li><span class="tr-name">heads of 64 × 32</span><span class="tr-val">0.4695</span></li>
+<li class="tr-win"><span class="tr-name">heads of 32 × 32, one key head for all three</span><span class="tr-val">0.4716</span><span class="tr-note">about 38 tok/s</span></li>
+</ul>
+
+1.7% of quality for about 18% of speed on the board: a trade we chose on purpose.
+
+## The n-gram layer
+
+Qwen3.8-Flash-Next has a layer that looks up the last two and three tokens in big tables. Ours fit the board's
+flash: 6.3 MB, 0.8% of the speed.
+
+<ul class="tr-branches">
+<li><span class="tr-name">the best recipe, at 120M tokens</span><span class="tr-val">−0.0024</span><span class="tr-note">passed the threshold</span></li>
+<li><span class="tr-name">the same, on the full 514M tokens</span><span class="tr-val">0.4270</span><span class="tr-note">the lead melted</span></li>
+<li class="tr-win"><span class="tr-name">no n-gram layer</span><span class="tr-val">0.4264</span></li>
+</ul>
+
+The tables speed up early training, and by the end of the corpus the network learns the same on its own. The full
+story: [N-gram layer](../../glossary/ngram-layer/).
+
+## Loops
+
+A loop runs layers a second time to add depth without adding weights. From the variants of the
+[MoLT paper](https://arxiv.org/abs/2611.34923) we trained those that need one pass per token. G is Gated DeltaNet,
+A attention, C the layer that reads the [loop memory](../../glossary/loop-memory/).
+
+<ul class="tr-branches">
+<li><span class="tr-name">no loops, G G G A G</span><span class="tr-val">0.4707</span></li>
+<li><span class="tr-name">no loops, attention moved: G A G G G</span><span class="tr-val">0.4869</span><span class="tr-note">the control: moving attention alone hurts</span></li>
+<li><span class="tr-name">MoLT-KV: attention reads the previous loop</span><span class="tr-val">0.4773</span><span class="tr-note">worse than no loops</span></li>
+<li><span class="tr-name">U-MoLT 4+1: G G G A, then C</span><span class="tr-val">0.4690</span></li>
+<li class="tr-win"><span class="tr-name">U-MoLT 3+2: G A G, then G C</span><span class="tr-val">0.4633</span><span class="tr-note">1.6% better</span></li>
+</ul>
+
+Variants that read the memory in every layer, or ran the whole model twice, were left out before training: on the
+board they cost 12% and 44% of the speed. On the full 514M tokens U-MoLT 3+2 kept its lead to the end: 0.4201
+against 0.4264, 1.5% better, for 5.8% of the speed. This is the fork that gave the model the second half of its
+name.
+
+## The order
+
+micro-qwen3 reads its order as words in a chat. Here the order is made of special markers.
+
+<ul class="tr-branches">
+<li><span class="tr-name">the order in words</span><span class="tr-val">24.6 tokens</span></li>
+<li class="tr-win"><span class="tr-name">the order in markers: <code>[WORDS]</code>, <code>[DIALOGUE]</code> and others</span><span class="tr-val">5.7 tokens</span><span class="tr-note">4.3 times shorter, half a second sooner on the board</span></li>
+</ul>
+
+The orders come from [TinyStoriesInstruct](https://huggingface.co/datasets/roneneldan/TinyStoriesInstruct), kept as
+whole pairs of order and story. Almost half of the held-out stories of TinyStories V2 are also among its training
+orders, so those were removed from training, and every result here is measured on held-out pairs the model never
+saw.
+
+## Which features stay
+
+Each feature of an order (a dialogue, a bad ending, a moral, a twist) got its own detector, to measure whether the
+story did what was asked. Three seeds each.
+
+<ul class="tr-branches">
+<li><span class="tr-name">all six features of the dataset</span><span class="tr-note">foreshadowing and conflict: the model followed them in only about half of the stories</span></li>
+<li class="tr-win"><span class="tr-name">four features: dialogue, bad ending, moral, twist</span></li>
+</ul>
+
+A request the model follows half the time is worse than no request: the user asks and does not get it.
+
+## Teaching the orders without forgetting the stories
+
+The instruction stage, 120M tokens. The two numbers: how many stories had all requested words, and the quality on
+ordinary stories, where the base had 0.4201.
+
+<ul class="tr-branches">
+<li><span class="tr-name">orders only</span><span class="tr-val">52.7%</span><span class="tr-note">0.4929: the model forgot much of its stories</span></li>
+<li><span class="tr-name">orders, with the plot or the sentence left out half the time</span><span class="tr-val">37.6%</span></li>
+<li><span class="tr-name">orders only in the studio's form: words and four switches</span><span class="tr-val">36.5%</span></li>
+<li class="tr-win"><span class="tr-name">orders, plus 3 windows of plain stories in every 32</span><span class="tr-val">48.6%</span><span class="tr-note">0.4371</span></li>
+<li><span class="tr-name">orders, plus 10 windows in every 32</span><span class="tr-val">42.6%</span><span class="tr-note">0.4281, but the words lose</span></li>
+</ul>
+
+The studio uses this model with 8-bit weights.
+
+## 4 bits for the board
+
+The same model, its weights rounded to 4 bits with a scale search per row (W4R), measured with the board's own
+arithmetic.
+
+<ul class="tr-branches">
+<li><span class="tr-name">rounding only</span><span class="tr-val">0.4670</span><span class="tr-note">7.1% worse than full precision</span></li>
+<li class="tr-win"><span class="tr-name">30M tokens of training with the rounding in the loop (QAT)</span><span class="tr-val">0.4467</span><span class="tr-note">2.5% worse</span></li>
+</ul>
+
+</div>
+
+## Related
+
+- [micro-qwen4-UMoLT](../micro-qwen4-umolt/): the finished architecture against Qwen3.8-Flash-Next.
+- [How micro-qwen3 was made](../how-it-was-made/): the same kind of trail for the first model.
+- [N-gram layer](../../glossary/ngram-layer/) and [Loop memory](../../glossary/loop-memory/): the two forks that
+  gave the model its shape and its name.
+
+## References
+
+- Qwen Team (2026). [On the Design of Qwen3.8-Next Architecture: Evaluation, Efficiency, and Training Stability](https://github.com/QwenLM/Qwen3.8-Flash-Next/blob/main/tech_report.pdf). Technical report.
+- Lianghui Zhu, Shijie Wang, Xinggang Wang, Jinze Bai, Bo Wang, Xiang Bai (2026). [Mixture-of-Loops Transformer](https://arxiv.org/abs/2611.34923). arXiv.
+- Ronen Eldan, Yuanzhi Li (2023). [TinyStories: How Small Can Language Models Be and Still Speak Coherent English?](https://arxiv.org/abs/2305.07759)

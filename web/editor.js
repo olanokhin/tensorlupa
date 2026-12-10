@@ -1017,20 +1017,24 @@ function modelMenu() {
       card.innerHTML = `<div class="ic-title">${t('model.current')}</div><ul>` +
         [t('model.q4.arch'), t('model.params', { n: cur.params }), t('model.q4.size', { mb: lang === 'ru' ? mb.replace('.', ',') : mb }),
           t('model.q4.vocab'), t('model.q4.data'), t('model.q4.views')].map((x) => `<li>${x}</li>`).join('') + '</ul>';
+      card.appendChild(docLink('micro-qwen4-umolt'));
       return;
     }
     const mb = S.modelBytes ? (S.modelBytes / 1e6).toFixed(2) : (cur.bits === 4 ? '0.68' : '1.14');
     card.innerHTML = `<div class="ic-title">${t('model.current')}</div><ul>` +
       [t('model.arch'), t('model.params', { n: cur.params }), t('model.size' + cur.bits, { mb: lang === 'ru' ? mb.replace('.', ',') : mb }),
         t('model.vocab'), t('model.data'), ...(cur.bits === 8 ? [t('model.next')] : []), t(cur.bits === 4 ? 'model.esp4' : 'model.esp8')].map((x) => `<li>${x}</li>`).join('') + '</ul>';
-    // статья о том, как модель угадывает следующий токен против цепи Маркова; вид и поведение как у ссылок подсказок (DESIGN.md)
-    if (cur.bits !== 8) return;      // 52% и 42% измерены на 8-битных весах
+    card.appendChild(docLink('micro-qwen3'));
+  };
+  // карточка архитектуры модели в Docs: из чего она сделана и чем отличается от Qwen (оттуда ссылки на историю
+  // создания и на «следующий токен»); вид и поведение как у ссылок подсказок (DESIGN.md)
+  const docLink = (slug) => {
     const a = document.createElement('a');
     a.className = 'gloss-more'; a.target = '_blank'; a.rel = 'noopener';
-    a.href = `/${lang === 'en' ? '' : lang + '/'}docs/model/next-token/`;
+    a.href = `/${lang === 'en' ? '' : lang + '/'}docs/model/${slug}/`;
     a.textContent = t('gl.more');
     a.addEventListener('click', (ev) => { if (ev.metaKey || ev.ctrlKey || ev.shiftKey) return; ev.preventDefault(); m.open(false); openDoc(a.href); });
-    card.appendChild(a);
+    return a;
   };
   pop.append(...items, card, file);
   const m = popover($('model-pill'), pop, { align: 'left', onOpen: fill });

@@ -22,7 +22,7 @@ export default defineConfig({
         { label: 'Start here', translations: { ru: 'С чего начать' }, items: [{ slug: 'docs', label: 'About the docs', translations: { ru: 'О документации' } }, { slug: 'docs/terms' }] },
         // адреса страниц плоские и стабильные (/docs/glossary/<термин>/ — на них ссылаются подсказки студии),
         // а меню делится на «Основы» (порядок обучения) и «Настройки»
-        { label: 'The model', translations: { ru: 'Модель' }, items: [{ slug: 'docs/model/how-it-was-made' }, { slug: 'docs/model/next-token' }] },
+        { label: 'The models', translations: { ru: 'Модели' }, items: [{ slug: 'docs/model/micro-qwen3' }, { slug: 'docs/model/how-it-was-made' }, { slug: 'docs/model/next-token' }, { slug: 'docs/model/micro-qwen4-umolt' }, { slug: 'docs/model/how-micro-qwen4-was-made' }] },
         {
           label: 'Basics', translations: { ru: 'Основы' },
           items: [
@@ -69,6 +69,7 @@ export default defineConfig({
             { slug: 'docs/glossary/gated-deltanet' },
             { slug: 'docs/glossary/mixture-of-experts' },
             { slug: 'docs/glossary/loop-memory' },
+            { slug: 'docs/glossary/ngram-layer' },
           ],
         },
         {

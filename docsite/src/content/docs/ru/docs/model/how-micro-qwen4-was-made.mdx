@@ -1,0 +1,276 @@
+---
+title: Как сделана micro-qwen4-UMoLT
+description: Цепочка решений, из которых получилась micro-qwen4-UMoLT, от выбора Qwen3.8-Flash-Next в качестве основы до петель и 4-битной версии для платы, со всеми ветками, которые мы пробовали, и числом, которое решило дело.
+---
+
+**Одной фразой:** micro-qwen4-UMoLT начиналась как уменьшенная копия Qwen3.8-Flash-Next, и каждый размер, каждая
+часть, взятая из Qwen, и каждая часть, добавленная к ней, прошли через развилку, где обучали несколько вариантов и
+дальше шёл один.
+
+Как выглядит готовая модель и чем она отличается от Qwen: [micro-qwen4-UMoLT](../micro-qwen4-umolt/). Эта
+страница про дорогу к ней. Яркая линия это то, что есть в модели сегодня. Бледные ветки мы пробовали и отбросили,
+у каждой указано число, которое решило дело.
+
+Большинство чисел это **бит на байт (bits per byte, bpb)** на отложенных историях: сколько бит в среднем нужно
+модели, чтобы предсказать каждый байт текста, которого она не видела. Чем меньше, тем лучше. Если в развилке не
+сказано иное, каждый вариант обучался на 120 млн токенов TinyStories V2: по нашим измерениям, этого хватает, чтобы
+порядок вариантов перестал меняться. Разница считалась, если она больше 0,002, разброса между запусками с разными
+seed, который мы измерили; позже каждое сравнение перешло на три seed. Числа из разных развилок сравнивать нельзя:
+база между ними продолжала улучшаться.
+
+<div class="trail">
+
+## База
+
+micro-qwen3 следовала Qwen3, и у неё был только обычный attention. Её урок: память attention растёт с каждым
+токеном, и контекст в 512 токенов не помещался в быструю память платы ни в каком виде.
+
+<ul class="tr-branches">
+<li><span class="tr-name">архитектура micro-qwen3, только полный attention</span><span class="tr-note">память attention на 512 токенов не помещается</span></li>
+<li><span class="tr-name">Qwen3.5</span></li>
+<li class="tr-win"><span class="tr-name">Qwen3.8-Flash-Next, по коду экспериментальной Qwen4 в transformers</span><span class="tr-note">Gated DeltaNet хранит память фиксированного размера</span></li>
+</ul>
+
+Каждая часть Qwen получила статус: взять как есть, уменьшить, проверить или не брать. Правила, выученные на
+micro-qwen3, перешли и сюда: обучение только на целых историях, все размеры кратны 32 и две версии из одной базы,
+8-битная для студии и 4-битная для платы.
+
+## Скорость обучения
+
+Первая сетка, 50 млн токенов, AdamW.
+
+<ul class="tr-branches">
+<li><span class="tr-name">1e-3</span><span class="tr-val">0,5801</span></li>
+<li><span class="tr-name">3e-3, скорость micro-qwen3</span><span class="tr-val">0,5643</span></li>
+<li class="tr-win"><span class="tr-name">5e-3</span><span class="tr-val">0,5588</span></li>
+<li><span class="tr-name">8e-3</span><span class="tr-val">0,5632</span></li>
+</ul>
+
+## Как снижается скорость обучения
+
+Обучение заканчивается тем, что скорость обучения снижают. Какую часть прогона на это отдать и по какой кривой?
+
+<ul class="tr-branches">
+<li><span class="tr-name">последние 20%, по прямой</span><span class="tr-val">0,5273</span></li>
+<li><span class="tr-name">последние 40%, по прямой</span><span class="tr-val">0,5216</span></li>
+<li><span class="tr-name">последние 20%, по кривой «1 − √»</span><span class="tr-val">0,5243</span></li>
+<li class="tr-win"><span class="tr-name">последние 40%, по кривой «1 − √»</span><span class="tr-val">0,5197</span></li>
+<li><span class="tr-name">последние 60%, по кривой «1 − √»</span><span class="tr-val">0,5222</span></li>
+</ul>
+
+## Глубина или ширина
+
+Один и тот же бюджет, потраченный на больше слоёв или на более широкие слои. Скорость на плате.
+
+<ul class="tr-branches">
+<li><span class="tr-name">12 слоёв × 128</span><span class="tr-val">0,5281</span><span class="tr-note">28,2 ток/с, свободно 39 КБ быстрой памяти</span></li>
+<li class="tr-win"><span class="tr-name">5 слоёв × 192</span><span class="tr-val">0,5284</span><span class="tr-note">33,5 ток/с, свободно 136 КБ, обучается в 1,5 раза быстрее</span></li>
+<li><span class="tr-name">3 слоя × 256</span><span class="tr-val">0,5291</span><span class="tr-note">33,4 ток/с</span></li>
+</ul>
+
+По качеству ничья. Пять слоёв выиграли по скорости и по запасу памяти.
+
+## Сколько слоёв attention
+
+Qwen ставит слой attention после каждых трёх слоёв Gated DeltaNet.
+
+<ul class="tr-branches">
+<li><span class="tr-name">12 × 128 по схеме Qwen, 3 слоя attention</span><span class="tr-note">лучше на 1,5%, медленнее на 9%, и их память не помещается</span></li>
+<li class="tr-win"><span class="tr-name">5 × 192, один слой attention</span><span class="tr-val">0,5217</span></li>
+<li><span class="tr-name">5 × 192, два слоя attention</span><span class="tr-val">0,5231</span><span class="tr-note">не лучше, медленнее на 2%</span></li>
+</ul>
+
+## Память Gated DeltaNet на чипе
+
+Qwen хранит память Gated DeltaNet в 32-битных числах с плавающей точкой. У чипа нет быстрой плавающей точки для
+векторов, зато есть быстрые целочисленные векторные инструкции (PIE). Скорость на плате:
+
+<ul class="tr-branches">
+<li><span class="tr-name">32-битные числа с плавающей точкой</span><span class="tr-val">27,9 ток/с</span></li>
+<li><span class="tr-name">16-битные целые, первая версия</span><span class="tr-val">17,6 ток/с</span></li>
+<li><span class="tr-name">16-битная фиксированная точка на C</span><span class="tr-val">25,5 ток/с</span></li>
+<li><span class="tr-name">то же, с быстрой математикой</span><span class="tr-val">30,3 ток/с</span></li>
+<li class="tr-win"><span class="tr-name">16-битная фиксированная точка на векторных инструкциях</span><span class="tr-val">33,5 ток/с</span><span class="tr-note">179 КБ вместо 275, точность как у плавающей точки</span></li>
+<li><span class="tr-name">то же, в медленной памяти (PSRAM)</span><span class="tr-val">28,7 ток/с</span></li>
+</ul>
+
+## Позиции
+
+Qwen поворачивает четверть каждой головы attention, чтобы отметить позиции ([RoPE](../../glossary/rope/)).
+
+<ul class="tr-branches">
+<li><span class="tr-name">RoPE</span><span class="tr-val">0,5217</span></li>
+<li class="tr-win"><span class="tr-name">вообще без кодирования позиций</span><span class="tr-val">0,5188</span><span class="tr-note">слои Gated DeltaNet и так читают токены по порядку</span></li>
+</ul>
+
+## Контекст
+
+Сколько токенов видит модель. Числа: доля историй, которые помещаются целиком.
+
+<ul class="tr-branches">
+<li class="tr-win"><span class="tr-name">512 токенов</span><span class="tr-val">98,3%</span></li>
+<li><span class="tr-name">448 токенов</span><span class="tr-val">97,2%</span></li>
+<li><span class="tr-name">384 токена</span><span class="tr-val">95,5%</span><span class="tr-note">экономия всего 17 КБ памяти</span></li>
+</ul>
+
+## Эксперты
+
+Один MLP на слой или [смесь экспертов](../../glossary/mixture-of-experts/)? «k» это число экспертов, которые
+работают на каждом токене.
+
+<ul class="tr-branches">
+<li><span class="tr-name">один MLP на 576 нейронов</span><span class="tr-val">0,5188</span><span class="tr-note">37,7 ток/с</span></li>
+<li><span class="tr-name">8 экспертов по 288, k 2</span><span class="tr-val">0,4990</span></li>
+<li><span class="tr-name">16 экспертов по 288, k 2</span><span class="tr-val">0,4947</span><span class="tr-note">36,8 ток/с</span></li>
+<li><span class="tr-name">4 эксперта по 576, k 1</span><span class="tr-val">0,5322</span><span class="tr-note">с одним экспертом роутер не научился</span></li>
+<li class="tr-win"><span class="tr-name">общий эксперт и 24 эксперта по 192, k 2</span><span class="tr-val">0,4913</span><span class="tr-note">лучше на 5,3%, 36,0 ток/с</span></li>
+<li><span class="tr-name">общий эксперт и 32 эксперта по 128, k 3</span><span class="tr-val">0,4965</span></li>
+</ul>
+
+Модель выросла до 15 млн параметров, а токен по-прежнему читает лишь немногие из них.
+
+## Словарь
+
+<ul class="tr-branches">
+<li class="tr-win"><span class="tr-name">4096 токенов</span><span class="tr-val">0,5180</span></li>
+<li><span class="tr-name">3072 токена</span><span class="tr-val">0,5268</span></li>
+<li><span class="tr-name">2048 токенов</span><span class="tr-val">0,5321</span><span class="tr-note">на 12% больше токенов в секунду, но всего на 3% больше текста</span></li>
+</ul>
+
+## Оптимизатор
+
+Qwen обучает свои матрицы с Muon. У нас до этого был AdamW.
+
+<ul class="tr-branches">
+<li><span class="tr-name">AdamW</span><span class="tr-val">0,4913</span></li>
+<li><span class="tr-name">Muon 1e-2</span><span class="tr-val">0,4770</span></li>
+<li><span class="tr-name">Muon 5e-3</span><span class="tr-val">0,4712</span></li>
+<li class="tr-win"><span class="tr-name">Muon 2,5e-3</span><span class="tr-val">0,4662</span><span class="tr-note">лучше на 5,1%</span></li>
+<li><span class="tr-name">Muon 1,25e-3</span><span class="tr-val">0,4690</span></li>
+</ul>
+
+## Меньше экспертов?
+
+Некоторые эксперты выглядели ленивыми, поэтому мы попробовали убрать их из модели, обученной на всех 514 млн
+токенов.
+
+<ul class="tr-branches">
+<li class="tr-win"><span class="tr-name">все 24</span><span class="tr-val">0,4264</span></li>
+<li><span class="tr-name">22</span><span class="tr-val">0,4264</span><span class="tr-note">без потерь уходят только два</span></li>
+<li><span class="tr-name">20</span><span class="tr-val">0,4396</span></li>
+<li><span class="tr-name">16</span><span class="tr-val">0,5364</span></li>
+<li><span class="tr-name">12</span><span class="tr-val">0,6873</span></li>
+</ul>
+
+На 120 млн токенов лень была признаком недообучения; на полном корпусе работает каждый эксперт.
+
+## Головы Gated DeltaNet
+
+Qwen даёт трём головам значений одну общую голову ключей. А какого размера должна быть голова? Скорость на плате.
+В этих прогонах ещё был n-граммный слой из следующей развилки.
+
+<ul class="tr-branches">
+<li><span class="tr-name">головы 32 × 32, у каждой своя голова ключей</span><span class="tr-val">0,4746</span></li>
+<li><span class="tr-name">головы 64 × 64</span><span class="tr-val">0,4638</span><span class="tr-note">32,2 ток/с</span></li>
+<li><span class="tr-name">головы 64 × 32</span><span class="tr-val">0,4695</span></li>
+<li class="tr-win"><span class="tr-name">головы 32 × 32, одна голова ключей на все три</span><span class="tr-val">0,4716</span><span class="tr-note">около 38 ток/с</span></li>
+</ul>
+
+1,7% качества за примерно 18% скорости на плате: на этот обмен мы пошли сознательно.
+
+## N-граммный слой
+
+У Qwen3.8-Flash-Next есть слой, который ищет последние два и три токена в больших таблицах. Наш поместился во
+флеш-память платы: 6,3 МБ, 0,8% скорости.
+
+<ul class="tr-branches">
+<li><span class="tr-name">лучший рецепт, на 120 млн токенов</span><span class="tr-val">−0,0024</span><span class="tr-note">прошёл порог</span></li>
+<li><span class="tr-name">то же, на полных 514 млн токенов</span><span class="tr-val">0,4270</span><span class="tr-note">отрыв растаял</span></li>
+<li class="tr-win"><span class="tr-name">без n-граммного слоя</span><span class="tr-val">0,4264</span></li>
+</ul>
+
+Таблицы ускоряют раннее обучение, а к концу корпуса сеть выучивает то же самое сама. Вся история:
+[N-граммный слой](../../glossary/ngram-layer/).
+
+## Петли
+
+Петля прогоняет слои второй раз, чтобы добавить глубину без новых весов. Из вариантов
+[статьи MoLT](https://arxiv.org/abs/2611.34923) мы обучили те, которым хватает одного прохода на токен. G это
+Gated DeltaNet, A attention, C слой, который читает [память петли](../../glossary/loop-memory/).
+
+<ul class="tr-branches">
+<li><span class="tr-name">без петель, G G G A G</span><span class="tr-val">0,4707</span></li>
+<li><span class="tr-name">без петель, attention перенесён: G A G G G</span><span class="tr-val">0,4869</span><span class="tr-note">контроль: один только перенос attention вредит</span></li>
+<li><span class="tr-name">MoLT-KV: attention читает предыдущую петлю</span><span class="tr-val">0,4773</span><span class="tr-note">хуже, чем без петель</span></li>
+<li><span class="tr-name">U-MoLT 4+1: G G G A, потом C</span><span class="tr-val">0,4690</span></li>
+<li class="tr-win"><span class="tr-name">U-MoLT 3+2: G A G, потом G C</span><span class="tr-val">0,4633</span><span class="tr-note">лучше на 1,6%</span></li>
+</ul>
+
+Варианты, которые читают память в каждом слое или прогоняют всю модель дважды, отсеяли ещё до обучения: на плате
+они стоили 12% и 44% скорости. На полных 514 млн токенов U-MoLT 3+2 сохранил отрыв до конца: 0,4201 против 0,4264,
+лучше на 1,5%, ценой 5,8% скорости. Эта развилка дала модели вторую половину её имени.
+
+## Заказ
+
+micro-qwen3 читает заказ как слова в чате. Здесь заказ собран из служебных меток.
+
+<ul class="tr-branches">
+<li><span class="tr-name">заказ словами</span><span class="tr-val">24,6 токена</span></li>
+<li class="tr-win"><span class="tr-name">заказ метками: <code>[WORDS]</code>, <code>[DIALOGUE]</code> и другими</span><span class="tr-val">5,7 токена</span><span class="tr-note">в 4,3 раза короче, на плате на полсекунды раньше</span></li>
+</ul>
+
+Заказы взяты из [TinyStoriesInstruct](https://huggingface.co/datasets/roneneldan/TinyStoriesInstruct) целыми
+парами заказа и истории. Почти половина отложенных историй TinyStories V2 есть и среди обучающих заказов этого
+датасета, поэтому их убрали из обучения, и каждый результат здесь измерен на отложенных парах, которых модель
+никогда не видела.
+
+## Какие особенности остаются
+
+Для каждой особенности заказа (диалог, плохой конец, мораль, поворот) сделали свой детектор, чтобы измерить,
+выполнила ли история то, о чём просили. Каждый вариант с тремя seed.
+
+<ul class="tr-branches">
+<li><span class="tr-name">все шесть особенностей датасета</span><span class="tr-note">предзнаменование и конфликт: модель выполняла их лишь примерно в половине историй</span></li>
+<li class="tr-win"><span class="tr-name">четыре особенности: диалог, плохой конец, мораль, поворот</span></li>
+</ul>
+
+Просьба, которую модель выполняет через раз, хуже, чем никакой: пользователь просит и не получает.
+
+## Научить заказам, не забыв истории
+
+Этап инструкций, 120 млн токенов. Два числа: сколько историй содержали все заказанные слова и качество на обычных
+историях, где у базы было 0,4201.
+
+<ul class="tr-branches">
+<li><span class="tr-name">только заказы</span><span class="tr-val">52,7%</span><span class="tr-note">0,4929: модель многое забыла из своих историй</span></li>
+<li><span class="tr-name">заказы, где в половине случаев опущен сюжет или предложение</span><span class="tr-val">37,6%</span></li>
+<li><span class="tr-name">только заказы в форме студии: слова и четыре переключателя</span><span class="tr-val">36,5%</span></li>
+<li class="tr-win"><span class="tr-name">заказы плюс 3 окна обычных историй на каждые 32</span><span class="tr-val">48,6%</span><span class="tr-note">0,4371</span></li>
+<li><span class="tr-name">заказы плюс 10 окон на каждые 32</span><span class="tr-val">42,6%</span><span class="tr-note">0,4281, но слова проигрывают</span></li>
+</ul>
+
+Студия использует эту модель с 8-битными весами.
+
+## 4 бита для платы
+
+Та же модель, её веса округлены до 4 бит с поиском масштаба на строку (W4R) и измерены арифметикой самой платы.
+
+<ul class="tr-branches">
+<li><span class="tr-name">только округление</span><span class="tr-val">0,4670</span><span class="tr-note">на 7,1% хуже полной точности</span></li>
+<li class="tr-win"><span class="tr-name">30 млн токенов обучения с округлением внутри цикла (QAT)</span><span class="tr-val">0,4467</span><span class="tr-note">на 2,5% хуже</span></li>
+</ul>
+
+</div>
+
+## Связанное
+
+- [micro-qwen4-UMoLT](../micro-qwen4-umolt/): готовая архитектура в сравнении с Qwen3.8-Flash-Next.
+- [Как сделана micro-qwen3](../how-it-was-made/): такая же цепочка решений для первой модели.
+- [N-граммный слой](../../glossary/ngram-layer/) и [Память петли](../../glossary/loop-memory/): две развилки,
+  которые дали модели её форму и её имя.
+
+## Источники
+
+- Qwen Team (2026). [On the Design of Qwen3.8-Next Architecture: Evaluation, Efficiency, and Training Stability](https://github.com/QwenLM/Qwen3.8-Flash-Next/blob/main/tech_report.pdf). Технический отчёт.
+- Lianghui Zhu, Shijie Wang, Xinggang Wang, Jinze Bai, Bo Wang, Xiang Bai (2026). [Mixture-of-Loops Transformer](https://arxiv.org/abs/2611.34923). arXiv.
+- Ronen Eldan, Yuanzhi Li (2023). [TinyStories: How Small Can Language Models Be and Still Speak Coherent English?](https://arxiv.org/abs/2305.07759)

@@ -46,6 +46,8 @@ Pages cite ONLY from this list. Format in a page's "## References" section:
 | molt2026 | Lianghui Zhu, Shijie Wang, Xinggang Wang, Jinze Bai, Bo Wang, Xiang Bai (2026). Mixture-of-Loops Transformer. Checked 2026-12-08. | https://arxiv.org/abs/2611.34923 |
 | molt_code | MoLT code, hustvl on GitHub. Checked 2026-12-08. | https://github.com/hustvl/MoLT |
 | qwen38_flash_next | Qwen3.8-Flash-Next on Hugging Face: a 3:1 hybrid of Gated DeltaNet and attention layers, with MoE. Checked 2026-12-08. | https://huggingface.co/Qwen/Qwen3.8-Flash-Next |
+| qwen38_report | Qwen Team (2026). On the Design of Qwen3.8-Next Architecture: Evaluation, Efficiency, and Training Stability. Technical report, Alibaba Group. Checked 2026-12-10 (title and authors from the PDF). | https://github.com/QwenLM/Qwen3.8-Flash-Next/blob/main/tech_report.pdf |
+| qwen38_blog | Qwen Team (2026). Qwen3.8-Flash-Next: A New Architecture, Towards Ultimate Cost-Efficiency. Blog post. Checked 2026-12-10. | https://qwen.ai/blog?id=qwen3.8-flash-next |
 
 A source not in this list must be checked (opened, title and authors confirmed) and added here first.
 
