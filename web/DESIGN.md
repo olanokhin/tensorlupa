@@ -120,6 +120,12 @@ The micro-qwen4 tabs Experts, Memory and Loop are canvases on one base (`q4canva
   on the card picks the unit: amber rim and faint fill, its detail is drawn below the grid. A click on the strip
   goes to that step. Raw internals (the 32 × 32 table) stay, small, at the side of the detail, with a line that says
   what they are.
+- The two units that worked at this step (Experts' picked pair) are two cards side by side under the rows they
+  belong to. A card: name, weight and part of the score on the first line, then labelled rows of mono pills (what
+  it usually takes, what it pushes up now). A pill's brightness is how strongly the token belongs to it; the token
+  the story writes next is the amber pill. A number measured once outside the run (a dataset pass, as
+  `model4-experts.json`) says so in its tooltip: on what and how much. The card in focus has the amber rim, and the
+  text so far below is lit where that unit worked.
 - A player inside a view (Loop's passes) is one row: a dim label, a square ▶ button (❚❚ while playing), then the
   stages as chips joined by dim arrows, the active one amber. ▶ starts from the first stage and stops on the last;
   a click on a chip stops it there. Below it, candidates are mono pills tinted by probability; the token the story

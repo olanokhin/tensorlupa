@@ -169,6 +169,8 @@ async function boot() {
     S.memory = new MemoryView($('memory-canvas'), S.engine);
     S.loop = new LoopView($('loop-canvas'), S.engine);
     S.experts.onStep = S.memory.onStep = S.loop.onStep = (k) => { stop(); setCur(k); };
+    // что каждый эксперт обычно берёт: замер на историях из датасета (scripts/expert-habits.mjs), только для этой модели
+    if (MODEL().file === 'model4-8bit.mq4w') fetch('model4-experts.json').then((r) => (r.ok ? r.json() : null)).then((j) => { if (j) S.experts.setHabits(j); }).catch(() => {});
     // щелчок по строке схемы открывает подробности: эксперты, память, петлю или этот слой во «Внимании»
     S.model.onOpen = (what, l) => {
       if (what === 'experts') { S.split.show(3); S.experts.setLayer(l); }
