@@ -26,7 +26,7 @@ export class Engine4 extends Engine {
       orderLen: c('viz_order_len', 'number', []),
       orderTok: c('viz_order_tok', 'number', ['number']),
     });
-    for (const n of ['tr_mix_out', 'tr_gdn_beta', 'tr_gdn_decay', 'tr_gdn_out', 'tr_gdn_state', 'tr_router_p',
+    for (const n of ['tr_mix_out', 'tr_gdn_beta', 'tr_gdn_decay', 'tr_gdn_out', 'tr_gdn_state', 'tr_gdn_k', 'tr_gdn_v', 'tr_router_p',
       'tr_pick', 'tr_pick_w', 'tr_shared_g', 'tr_exp_out', 'tr_exp_act', 'tr_mem', 'tr_attn_gate']) {
       this.f[n] = c('viz_' + n, 'number', []);
     }
@@ -117,6 +117,7 @@ export class Engine4 extends Engine {
       vOut: this.f32(this.f.tr_v_out, L * this.info.kvHeads * this.info.headDim),
       gdnBeta: this.f32(this.f.tr_gdn_beta, L * NV), gdnDecay: this.f32(this.f.tr_gdn_decay, L * NV),
       gdnOut: this.f32(this.f.tr_gdn_out, L * NV * DV), gdnState: this.f32(this.f.tr_gdn_state, L * NV * DK * DV),
+      gdnK: this.f32(this.f.tr_gdn_k, L * this.info.gdnKeyHeads * DK), gdnV: this.f32(this.f.tr_gdn_v, L * NV * DV),
       routerP: this.f32(this.f.tr_router_p, L * E), pick: this.i32(this.f.tr_pick, L * K),
       pickW: this.f32(this.f.tr_pick_w, L * K), sharedG: this.f32(this.f.tr_shared_g, L),
       expOut: this.f32(this.f.tr_exp_out, L * (K + 1) * d),

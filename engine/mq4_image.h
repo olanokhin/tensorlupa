@@ -1,4 +1,4 @@
-// Copy of esp/mq4_image.h from micro-qwen4 (commit 60d08ff), the same C engine as the ESP32-S3 firmware.
+// Copy of esp/mq4_image.h from micro-qwen4 (commit db89584), the same C engine as the ESP32-S3 firmware.
 // Update with scripts/sync-engine4.sh; do not edit here.
 // The board image of a trained micro-qwen4: W4R weights (as the engine reads them) and the tables the board needs to
 // print text, in one flat file that the firmware copies from the "model" flash partition into PSRAM and uses in place.

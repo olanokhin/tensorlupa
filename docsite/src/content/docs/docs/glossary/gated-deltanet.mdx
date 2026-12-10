@@ -1,6 +1,6 @@
 ---
 title: Gated DeltaNet
-description: How a Gated DeltaNet layer keeps a memory of fixed size instead of a cache of all tokens, with real decay and β values from micro-qwen4-UMoLT writing a story.
+description: How a Gated DeltaNet layer keeps a memory of fixed size instead of a cache of all tokens, how long each head of micro-qwen4-UMoLT remembers, and which tokens are still in its memory while it writes a story.
 ---
 
 **In one sentence:** Gated DeltaNet is a layer with a memory of fixed size instead of a cache of all tokens: at
@@ -59,6 +59,34 @@ Nobody told the model where a sentence ends. It learned that after a full stop t
 cleared most of the table there. Its β is highest on words like WORDS, "big" and "scary": 0.54 to 0.56. Head 2 of
 layer 3 does the same at the same places.
 
+## How long a head remembers
+
+The decay says how much a head keeps at one token. A clearer number is how many tokens it takes for half of a
+write to fade: with decay *a* that is the *n* where *a*<sup>*n*</sup> = 1/2. With 0.96 it is about 19 tokens, with
+0.5 just one. Taking the usual decay of each head over the demo story (the median):
+
+| Layer | Head 1 | Head 2 | Head 3 |
+| --- | --- | --- | --- |
+| 1 | under 1 token | 1 | 10 |
+| 3 | 2 | 19 | under 1 |
+| 4 | 19 | 1 | 4 |
+
+So every layer has heads of very different memory. Some see only the last token or two, like a short window over
+the text. Others hold about a sentence.
+
+## What a head still remembers
+
+The table of a head looks like noise, but it can be taken apart. At every token the head keeps a share of the old
+table, erases a bit along the new key, and adds the new write. So the table after a token is exactly a sum of the
+writes of all earlier tokens, each faded and partly erased by the ones after it. Taking it apart gives, for every
+earlier token, how much of its write is still there. The studio rebuilds the table from these parts, and it matches
+the engine's own table to 7 decimal places.
+
+At "scared", head 1 of layer 4, the one with a memory of about 19 tokens, still holds "was" at 48% of a full write,
+"Tim" at 33% and "scared" at 32%. From the two sentences before it holds mostly their full stops, at 31% and 29%: the
+border of a sentence stays longer than its words. Head 1 of layer 1, with a memory under one token, holds only
+"scared" at 25% and "was" at 9%; everything before is gone.
+
 ## Fixed size
 
 A head of micro-qwen4-UMoLT keeps a table of 32 × 32 numbers. With three heads, a layer holds 3,072 numbers, at the first
@@ -73,19 +101,23 @@ attention layer among the Gated DeltaNet layers.
 
 ## Where it is in the studio
 
-![The Memory tab: the 32 × 32 memory of every head of the Gated DeltaNet layers 1, 3 and 4, and beta and decay over the story](../../../../assets/gated-deltanet-studio.webp)
+![The Memory tab: a card for each of the nine heads with how long it remembers and how much it kept at every step, and for head 1 of layer 4 the text lit up by what it still holds, the tokens held most and its 32 × 32 table](../../../../assets/gated-deltanet-studio.webp)
 
-In the Lab, the **Memory** tab shows the Gated DeltaNet layers 1, 3 and 4: the 32 × 32 table of every head after
-the current token, and under it β (amber) and decay (grey) of every head over the whole story. Point at a column to
-see the token and both numbers. In the **Model** window, the heads plate of these layers shows the same decay and
-β, and how much each head added to the score of the written token.
+In the Lab, the **Memory** tab has a card for each of the nine heads of layers 1, 3 and 4. A card says how long the
+head remembers, and its strip shows how much it kept at every step of the story: bright where it kept, dark where
+it forgot. The dark gaps fall at the ends of sentences. A click on a card picks the head.
+
+Below is the picked head at the current token: what it kept and how strongly it wrote, the text so far lit up by
+how much of each token is still in its memory, the tokens it holds most, and the 32 × 32 table itself. In the
+**Model** window, the heads plate of these layers shows the same decay and β, and how much each head added to the
+score of the written token.
 
 ## Try it
 
 <a class="try-link" href="/studio?w=dragon,cookie,school&seed=278&s=60&m=q4&mode=lab" target="_blank" rel="noopener">Open this step in the studio</a>
 
-Open the **Memory** tab and find the grey line of head 3 in layer 1. Point at its dips and read which token was
-just read there.
+Open the **Memory** tab and point at the dark gaps on the strip of head 3 in layer 1: which token was just read
+there? Then pick a head with a short memory and one with a long memory and compare what they still hold.
 
 ## In micro-qwen4-UMoLT
 
@@ -109,7 +141,7 @@ attention layer.
 
 - [Attention](../attention/): the layer with a cache of all tokens.
 - [Mixture of experts](../mixture-of-experts/): the second half of every micro-qwen4-UMoLT layer.
-- [Loop memory](../loop-memory/): another memory of micro-qwen4-UMoLT, read by layer 5.
+- [Loop memory](../loop-memory/): another memory of micro-qwen4-UMoLT, read by layers 2 and 5.
 
 ## References
 

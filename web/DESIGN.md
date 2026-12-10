@@ -111,8 +111,15 @@ The micro-qwen4 tabs Experts, Memory and Loop are canvases on one base (`q4canva
 - Points to the score are mono numbers on the right edge, signed (`+15.3`, `−0.1`).
 - A choice inside a view (the heads in Loop) is a row of small square chips at the right of its block: the active
   chip has the amber rim and a faint amber fill. One chip, "all", is always first.
-- Text drawn in a view (Loop's text so far) is mono, every token tinted by its value; service tokens are dim with a
-  thin rim, the current token has a `--chosen` frame and its output follows it after an arrow.
+- Text drawn in a view (Loop's text so far, Memory's "what the head still remembers") is mono, every token tinted by
+  its value; service tokens are dim with a thin rim, the current token has a `--chosen` frame and its output follows
+  it after an arrow. Both use `Q4Canvas.textSoFar`.
+- Many units of the same kind (Memory's nine heads) are a grid of small cards, one row per layer with the layer name
+  on the left. A card says in words what matters about the unit (Memory: "memory ≈19 tokens", shortened to "≈19" on
+  a narrow pane) and carries a thin strip of that unit over the whole run, brightness = size, with the cursor. A click
+  on the card picks the unit: amber rim and faint fill, its detail is drawn below the grid. A click on the strip
+  goes to that step. Raw internals (the 32 × 32 table) stay, small, at the side of the detail, with a line that says
+  what they are.
 - A player inside a view (Loop's passes) is one row: a dim label, a square ▶ button (❚❚ while playing), then the
   stages as chips joined by dim arrows, the active one amber. ▶ starts from the first stage and stops on the last;
   a click on a chip stops it there. Below it, candidates are mono pills tinted by probability; the token the story

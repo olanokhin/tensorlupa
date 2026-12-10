@@ -60,6 +60,8 @@ float *viz_tr_gdn_beta(void);        // [L][nv]
 float *viz_tr_gdn_decay(void);       // [L][nv]
 float *viz_tr_gdn_out(void);         // [L][nv*dv]
 float *viz_tr_gdn_state(void);       // [L][nv][dk][dv]: after this token
+float *viz_tr_gdn_k(void);           // [L][nk*dk]: the key written at this token (l2-normed)
+float *viz_tr_gdn_v(void);           // [L][nv*dv]: the value written at this token
 float *viz_tr_router_p(void);        // [L][E]
 int *viz_tr_pick(void);              // [L][K]
 float *viz_tr_pick_w(void);          // [L][K]

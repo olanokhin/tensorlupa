@@ -48,7 +48,7 @@ static int word_st[VIZ_MAX_WORDS][4];
 
 static void free_all(void) {
     void *ps[] = {TR.resid, TR.mix_out, TR.mlp_out, TR.attn_p, TR.head_out, TR.attn_gate, TR.v_out, TR.gdn_beta, TR.gdn_decay, TR.gdn_out,
-                  TR.gdn_state, TR.router_p, TR.pick, TR.pick_w, TR.shared_g, TR.exp_out, TR.exp_act, TR.mem, TR.final_norm, logits_raw,
+                  TR.gdn_state, TR.gdn_k, TR.gdn_v, TR.router_p, TR.pick, TR.pick_w, TR.shared_g, TR.exp_out, TR.exp_act, TR.mem, TR.final_norm, logits_raw,
                   logits_final, lens_out, wbuf, dirbuf, T.tok_bytes, T.tok_len, T.merges, img};
     for (size_t i = 0; i < sizeof ps / sizeof ps[0]; i++) free(ps[i]);
     memset(&TR, 0, sizeof TR);
@@ -89,6 +89,8 @@ int viz_load(const uint8_t *buf, int len) {
     TR.gdn_decay = calloc((size_t)L * c->nv, 4);
     TR.gdn_out = calloc((size_t)L * vd, 4);
     TR.gdn_state = calloc((size_t)L * c->nv * c->dk * c->dv, 4);
+    TR.gdn_k = calloc((size_t)L * c->nk * c->dk, 4);
+    TR.gdn_v = calloc((size_t)L * vd, 4);
     TR.router_p = calloc((size_t)L * (c->n_exp ? c->n_exp : 1), 4);
     TR.pick = calloc((size_t)L * (c->top_k ? c->top_k : 1), 4);
     TR.pick_w = calloc((size_t)L * (c->top_k ? c->top_k : 1), 4);
@@ -341,6 +343,8 @@ float *viz_tr_gdn_beta(void) { return TR.gdn_beta; }
 float *viz_tr_gdn_decay(void) { return TR.gdn_decay; }
 float *viz_tr_gdn_out(void) { return TR.gdn_out; }
 float *viz_tr_gdn_state(void) { return TR.gdn_state; }
+float *viz_tr_gdn_k(void) { return TR.gdn_k; }
+float *viz_tr_gdn_v(void) { return TR.gdn_v; }
 float *viz_tr_router_p(void) { return TR.router_p; }
 int *viz_tr_pick(void) { return TR.pick; }
 float *viz_tr_pick_w(void) { return TR.pick_w; }

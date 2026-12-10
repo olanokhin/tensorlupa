@@ -130,42 +130,13 @@ export class LoopView extends Q4Canvas {
     g.textAlign = 'left'; g.fillText(this.fit(g, pm ? tx('q4l.pass.story', { n: Ln, k: k1 }) : tx('q4l.story', { n: L5 }), Math.min(textW, chipsX - 14)), 14, yA);
     g.fillText(this.fit(g, pm ? tx('q4l.pass.top', { k: k1 }) : tx('q4l.top', { out }), topW), xT, yA + 20);
 
-    // the text so far, token by token; the lines that do not fit scroll off the top
-    const fs = Math.max(11, Math.min(13.5, W / 70)), lh = Math.round(fs * 1.75), y0 = yA + 14, maxY = yP - 12, y0T = yA + 32;
-    g.font = fs + 'px ' + f.mono;
-    const boxes = []; let x = 14, line = 0;
-    let wm = 1e-6; for (let p = 0; p < np; p++) wm = Math.max(wm, this.w(p));
-    for (let p = 0; p < np; p++) {
-      const id = this.steps[p].input, svc = this.e.isService ? this.e.isService(id) : false, t = this.e.tokenText[id] ?? '';
-      const lab = t.replace(/\n/g, '↵'), w = Math.max(6, g.measureText(lab).width) + (svc ? 6 : 0);
-      if (x + w > 14 + textW && x > 14) { x = 14; line++; }
-      boxes.push({ p, lab, x, line, w, svc });
-      x += w + (svc ? 3 : 0);
-      if (t.endsWith('\n')) { x = 14; line++; }
-    }
-    let fitLines = Math.max(1, Math.floor((maxY - y0) / lh)), first = Math.max(0, boxes[boxes.length - 1].line - fitLines + 1), yT = y0;
-    if (first > 0) { fitLines = Math.max(1, fitLines - 1); first = Math.max(0, boxes[boxes.length - 1].line - fitLines + 1); yT = y0 + 16; }
-    if (first > 0) { g.fillStyle = f.dim; g.font = '10px ' + f.sans; g.textAlign = 'left'; g.fillText(tx('q4l.earlier', { k: first }), 14, y0 + 6); g.font = fs + 'px ' + f.mono; }
-    for (const b of boxes) {
-      if (b.line < first) continue;
-      const y = yT + (b.line - first) * lh + 4, wt = this.w(b.p), a = wt / wm, cur = b.p === np - 1;
-      if (a > 0.02) { g.fillStyle = `rgba(${AMB},${(0.08 + 0.8 * a ** 0.7).toFixed(3)})`; g.fillRect(b.x, y, b.w, lh - 6); }
-      if (cur) { g.strokeStyle = f.chosen; g.lineWidth = 1.5; g.strokeRect(b.x - 1, y - 1, b.w + 2, lh - 4); g.lineWidth = 1; }
-      if (b.svc) { g.strokeStyle = '#3a3f47'; g.strokeRect(b.x + 0.5, y + 0.5, b.w - 1, lh - 7); }
-      g.fillStyle = a > 0.5 ? '#1a1406' : b.svc ? f.dim : f.text; g.textAlign = 'left'; g.fillText(b.lab, b.x + (b.svc ? 3 : 0), y + (lh - 6) / 2 + 0.5);
-      const tokT = show(this.e.tokenText[this.steps[b.p].input]);
-      this.hits.push({ x: b.x, y, w: b.w, h: lh - 6, go: true, step: b.p, tip: () => pm
-        ? tx('q4l.pass.tip.tok', { p: b.p + 1, tok: tokT, n: Ln, k: k1, w: (100 * wt).toFixed(1) })
-        : tx(cur ? 'q4l.tip.self' : 'q4l.tip.tok', { p: b.p + 1, tok: tokT, n: L5, w: (100 * wt).toFixed(1), v: sgn(this.pt(b.p), 2), out }) });
-    }
-    // what comes out: the chosen token after the current one (in a pass: what that pass puts first)
-    const lb = boxes[boxes.length - 1], nextTok = pm ? (ps.top[0] ? ps.top[0].tok : -1) : s.output;
-    if (nextTok >= 0 && lb.line >= first) {
-      g.font = fs + 'px ' + f.mono; g.fillStyle = !pm || nextTok === s.output ? f.chosen : `rgb(${LIL})`;
-      const ax = lb.x + lb.w + 6, ay = yT + (lb.line - first) * lh + 4 + (lh - 6) / 2 + 0.5, nx = '→ ' + this.e.tokenText[nextTok].replace(/\n/g, '↵');
-      if (ax + g.measureText(nx).width <= 14 + textW) g.fillText(nx, ax, ay);
-      else if (lb.line - first + 1 < fitLines + 1 && yT + (lb.line - first + 1) * lh + lh < maxY + lh) g.fillText(nx, 14, ay + lh);
-    }
+    // the text so far, token by token; in a pass: what that pass puts first after it (lilac when it is not the story's)
+    const maxY = yP - 12, y0T = yA + 32, nextTok = pm ? (ps.top[0] ? ps.top[0].tok : -1) : s.output;
+    this.textSoFar(g, { x0: 14, y0: yA + 14, w: textW, maxY, np, weight: (p) => this.w(p), next: nextTok,
+      nextColor: !pm || nextTok === s.output ? f.chosen : `rgb(${LIL})`,
+      tip: (p, wt) => { const tokT = show(this.e.tokenText[this.steps[p].input]);
+        return pm ? tx('q4l.pass.tip.tok', { p: p + 1, tok: tokT, n: Ln, k: k1, w: (100 * wt).toFixed(1) })
+          : tx(p === np - 1 ? 'q4l.tip.self' : 'q4l.tip.tok', { p: p + 1, tok: tokT, n: L5, w: (100 * wt).toFixed(1), v: sgn(this.pt(p), 2), out }); } });
 
     const room = yP - 14 - y0T;
     if (pm) this.passReads(g, ps, xT, y0T, topW, room, W, L2, L5);

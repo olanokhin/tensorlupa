@@ -78,3 +78,37 @@ export function memoryParts(engine, steps, t, dec, tok) {
   }
   return parts;
 }
+
+// Gated DeltaNet unrolled (mq4.h, gdn_k/gdn_v): at every token a head keeps a·(I − β·k·kᵀ) of its state and adds
+// β·k·vᵀ, so its state after token t is a sum of the writes of the tokens before it:
+//   S_t = Σ_j (P_tj k_j)(β_j v_j)ᵀ,   P_tj = M_t ⋯ M_j+1,   M_i = a_i (I − β_i k_i k_iᵀ).
+// k_j has length 1, so |P_tj k_j| (0..1) is the share of token j's write that is still there, and β_j·|P_tj k_j| how
+// much of it the memory holds now, as a share of a full write. Exact, the same sum the engine runs (state() checks it).
+export function gdnWrites(e, steps, t, l, h) {
+  const i = e.info, NV = i.gdnHeads, NK = i.gdnKeyHeads, DK = i.gdnKeyDim, rep = NV / NK;
+  const key = (s) => s.gdnK.subarray((l * NK + Math.floor(h / rep)) * DK, (l * NK + Math.floor(h / rep) + 1) * DK);
+  const beta = (s) => s.gdnBeta[l * NV + h], decay = (s) => s.gdnDecay[l * NV + h];
+  const out = [];
+  for (let j = 0; j <= t; j++) {
+    const u = Float64Array.from(key(steps[j]));
+    for (let k = j + 1; k <= t; k++) {
+      const ki = key(steps[k]), b = beta(steps[k]), a = decay(steps[k]);
+      let dot = 0; for (let x = 0; x < DK; x++) dot += ki[x] * u[x];
+      for (let x = 0; x < DK; x++) u[x] = a * (u[x] - b * ki[x] * dot);
+    }
+    let n = 0; for (let x = 0; x < DK; x++) n += u[x] * u[x];
+    const kept = Math.sqrt(n);
+    out.push({ u, beta: beta(steps[j]), kept, held: beta(steps[j]) * kept });
+  }
+  // the state rebuilt from the writes, [dk][dv], to compare with the engine's own (gdnState)
+  out.state = () => {
+    const DV = i.gdnValueDim, S = new Float64Array(DK * DV);
+    out.forEach((w, j) => { const v = steps[j].gdnV.subarray((l * NV + h) * DV, (l * NV + h + 1) * DV);
+      for (let x = 0; x < DK; x++) for (let y = 0; y < DV; y++) S[x * DV + y] += w.u[x] * w.beta * v[y]; });
+    return S;
+  };
+  return out;
+}
+
+// Half-life of a decay: in how many tokens a memory keeps half of what it had, a^n = 1/2 (∞ for a ≥ 1)
+export const halfLife = (a) => (a >= 0.99999 ? Infinity : a <= 1e-6 ? 0 : Math.log(0.5) / Math.log(a));
