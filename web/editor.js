@@ -747,6 +747,9 @@ S.split = new Split($('views'), [
 // Docs внутри студии: статьи берутся с тех же страниц, что на сайте; открытая вкладка восстанавливается после перезагрузки
 const DOCS_HOME = `/${lang === 'en' ? '' : lang + '/'}docs/`;
 S.docs = new DocPane($('view-docs'), { t, lang, home: DOCS_HOME, onStudio: (href) => openStudioLink(href) });
+// переход из статьи на другую модель перезагружает страницу, а у micro-qwen4 своя раскладка окон: Docs открываем снова,
+// статья вернётся на место чтения
+try { if (sessionStorage.getItem('mq.docs.reopen')) { sessionStorage.removeItem('mq.docs.reopen'); S.split.open(2); } } catch { /* без памяти */ }
 if (S.split.isOpen(2)) S.docs.load(S.docs.last() || DOCS_HOME, { push: false });
 function openDoc(href) { S.split.open(2); S.docs.load(href); }
 // ссылки на статьи из 3D-вида (карточка шага) открываются так же: во вкладке Docs рядом, а не в новой вкладке браузера
@@ -758,7 +761,10 @@ function openStudioLink(href) {
   const q = new URL(href, location.href).searchParams;
   // ссылка на другую версию весов (без q — 4 бита, так записаны примеры в Docs) — открываем страницу заново с ней
   const q4 = q.get('m') === 'q4';
-  if (!q.has('seed') || !S.run || q4 !== !!S.q4 || (!q4 && (q.get('q') === '8' ? 8 : 4) !== S.bits)) { location.href = href; return; }
+  if (!q.has('seed') || !S.run || q4 !== !!S.q4 || (!q4 && (q.get('q') === '8' ? 8 : 4) !== S.bits)) {
+    try { sessionStorage.setItem('mq.docs.reopen', '1'); } catch { /* без памяти */ }
+    location.href = href; return;
+  }
   const target = {};
   const LD = q4 ? DEF4 : linkDefaults(q);
   for (const [key, short] of Object.entries(QK)) target[key] = q.has(short) ? (typeof DEF[key] === 'boolean' ? q.get(short) === '1' : Number(q.get(short))) : LD[key];
@@ -770,6 +776,9 @@ function openStudioLink(href) {
   $('words').hidden = q.has('p'); $('prompt').hidden = !q.has('p');
   const same = textSame && Object.keys(target).every((k) => P[k] === target[k]);
   stop();
+  // режим статьи (mode=guide|lab) — только на эту загрузку, сохранённый выбор человека не меняется (как в readLink)
+  const md = q.get('mode');
+  if ((md === 'guide' || md === 'lab') && md !== S.mode) { S.modeFromLink = true; setMode(md, false); }
   if (same) { setCur(step >= 0 ? step : S.run.steps.length - 1); if (q.has('v')) applyView(q.get('v')); return; }
   const from = { ...P }, t0 = performance.now(), D = 380;
   const paint = () => { S.pane.refresh(); document.querySelectorAll('#side input[type=range]').forEach(fillRange); };

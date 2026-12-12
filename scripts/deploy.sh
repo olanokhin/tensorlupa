@@ -14,6 +14,7 @@ fi
 node scripts/fetch-models.mjs   # веса не из git (models.json): скачать недостающее, проверить sha256; при ошибке выкатка останавливается
 rm -rf dist && mkdir dist
 rsync -a --exclude '.*' --exclude '*.md' --exclude 'engine/test_*.mjs' web/ dist/
+node scripts/docs-links.mjs  # ссылки Docs в студию: у каждой режим и существующий шаг (прогон на движке)
 node scripts/glossary.mjs   # таблица терминов и страница-словарик Docs из web/i18n/glossary.js; при расхождениях выкатка останавливается
 # Docs: /docs/… и /ru/docs/…. Каждый шаг отдельной строкой: в цепочке через && упавшая сборка Docs не останавливала
 # выкладку (set -e на такие цепочки не действует), и сайт уходил без Docs. Последняя проверка — на тот же случай.

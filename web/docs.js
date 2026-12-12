@@ -7,7 +7,7 @@
 // Ссылки внутри: на другие страницы Docs — открываются тут же (есть «назад»), якоря — прокрутка внутри вкладки,
 // ссылки «открыть шаг в студии» — применяются в этой же студии без перезагрузки (onStudio), внешние — в новой вкладке браузера.
 
-const STORE = 'mq.docs.url';
+const STORE = 'mq.docs.url'; const POS = 'mq.docs.pos';
 const DOC_PATH = /^\/(?:[a-z]{2}\/)?docs(?:\/|$)/;
 
 export class DocPane {
@@ -17,6 +17,14 @@ export class DocPane {
     this.scroll = el.querySelector('.doc-scroll'); this.art = el.querySelector('.doc');
     this.crumbs = el.querySelector('.doc-crumbs'); this.toc = null; this.menu = null; this.site = el.querySelector('.doc-site'); this.backBtn = el.querySelector('.doc-back');
     this.stack = []; this.url = null; this.seq = 0;
+    // место чтения каждой статьи (sessionStorage): «назад» и перезагрузка студии (ссылка на другую модель открывает
+    // страницу заново) возвращают на него, а не в начало статьи
+    try { this.pos = JSON.parse(sessionStorage.getItem(POS) || '{}'); } catch { this.pos = {}; }
+    this.scroll.addEventListener('scroll', () => {
+      if (!this.path || this.el.classList.contains('doc-loading')) return;
+      this.pos[this.path] = Math.round(this.scroll.scrollTop);
+      clearTimeout(this.posT); this.posT = setTimeout(() => { try { sessionStorage.setItem(POS, JSON.stringify(this.pos)); } catch { /* без памяти */ } }, 200);
+    }, { passive: true });
     this.backBtn.addEventListener('click', () => { const u = this.stack.pop(); if (u) this.load(u, { push: false }); });
     this.art.addEventListener('click', (e) => this.onLink(e));
   }
@@ -59,7 +67,8 @@ export class DocPane {
       this.renderCrumbs();
       this.art.replaceChildren(...body.childNodes);
       this.site.href = path;
-      this.scroll.scrollTop = 0;
+      // новая статья — с начала (или с якоря); «назад» и восстановление после перезагрузки — с места чтения
+      this.scroll.scrollTop = !push && !u.hash && this.pos[path] ? this.pos[path] : 0;
       this.jump(u.hash);
       try { localStorage.setItem(STORE, key); } catch { /* только на эту загрузку */ }
     } catch {
