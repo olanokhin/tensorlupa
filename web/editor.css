@@ -616,6 +616,10 @@ button.primary:hover { background: linear-gradient(180deg, rgba(255, 224, 160, 1
 .lang-item svg { width: 16px; height: 16px; }
 /* пустое состояние до первого прогона */
 .empty-hint { max-width: 640px; margin: 24px auto 0; text-align: center; font: 13px/1.6 var(--ui); color: rgba(235, 238, 243, 0.5); }
+/* загрузка весов и её ошибка в панели истории (editor.js loadNote): кнопки — обычные кнопки студии */
+.load-note b { color: var(--ink-1); font-weight: 500; }
+.load-acts { display: flex; gap: 6px; justify-content: center; margin-top: var(--s3); }
+.load-acts button { height: var(--ctl-h); padding: 0 var(--s3); font: var(--ctl-font); }
 #top:has(.lang.open) { z-index: 20 !important; }   /* меню языка — поверх карточек */
 
 /* каркас до первого кадра: раскладка левой части по умолчанию (как в stage.js при открытых карточках),

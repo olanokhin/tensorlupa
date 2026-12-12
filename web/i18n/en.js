@@ -20,6 +20,13 @@
   'gen': 'Generate',
   'status.loading': 'loading the model…',
   'status.fail': 'could not load the model: {msg}',
+  'status.progress': 'loading {m}: {got} of {total} MB',
+  'status.progressN': 'loading {m}: {got} MB',
+  'load.fail': 'Could not load {m}',
+  'load.net': 'no connection to the site; check the network and try again',
+  'load.http': 'the weights file did not come (the server answered {s})',
+  'load.retry': 'Try again',
+  'load.q3': 'Open micro-qwen3',
 
   // model view
   'model.title': 'Model',

@@ -30,6 +30,31 @@ export const MODELS = [
   { id: 'micro-qwen3', arch: 'qwen3', bits: 4, file: 'model.bin', params: 1056656 },
   { id: 'micro-qwen4-UMoLT', arch: 'qwen4', bits: 8, file: 'micro-qwen4-umolt-8bit-cc3aaea0.mq4w', habits: 'model4-experts.json', params: 15220082 },
 ];
+// Weights with progress and a plain error. Without the check of r.ok a 404 page went to the engine and failed as an
+// unreadable model; a lost connection failed the same way. kind: 'net' (no answer or cut off) or 'http' (status).
+// onProgress(got, total): total is 0 when the server sends no Content-Length (or a compressed size that got passes).
+export async function fetchModel(url, onProgress) {
+  const fail = (kind, status) => Object.assign(new Error(kind === 'http' ? 'HTTP ' + status : 'network'), { kind, status });
+  let r;
+  try { r = await fetch(url); } catch { throw fail('net'); }
+  if (!r.ok) throw fail('http', r.status);
+  const total = Number(r.headers.get('content-length')) || 0;
+  if (!r.body) return new Uint8Array(await r.arrayBuffer());
+  const reader = r.body.getReader(), parts = [];
+  let got = 0;
+  for (;;) {
+    let x; try { x = await reader.read(); } catch { throw fail('net'); }
+    if (x.done) break;
+    parts.push(x.value); got += x.value.length;
+    if (onProgress) onProgress(got, total && got <= total ? total : 0);
+  }
+  const out = new Uint8Array(got); let o = 0;
+  for (const p of parts) { out.set(p, o); o += p.length; }
+  return out;
+}
+// the reason of a failed load in words, for the status line and the note in the story pane
+export const loadReason = (e, t) => (e.kind === 'net' ? t('load.net') : e.kind === 'http' ? t('load.http', { s: e.status }) : e.message);
+export const mbText = (n, lang) => { const s = (n / 1e6).toFixed(1); return lang === 'ru' ? s.replace('.', ',') : s; };
 export const MODELS3 = MODELS.filter((m) => m.arch === 'qwen3');
 // micro-qwen4: its own defaults. The corpus penalty is off (its table is in micro-qwen3 token ids), answers are longer
 // (micro-qwen4's evals allow 320 tokens). Seeds: the same search as for micro-qwen3 (all words, ended by itself, no

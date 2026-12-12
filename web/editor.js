@@ -20,7 +20,7 @@ import { LogitStrip, show } from './logits.js';
 import { AttentionView } from './attention.js';
 import { ModelView } from './modelview.js';
 import { GrowthChart } from './growth.js';
-import { DEF, QK, linkDefaults, DEMO_SEED, COMPLETION_SEED, MODELS, MODELS3, DEF4, DEMO_SEED4, COMPLETION_SEED4, PICKS4, parseWords, PICKS_ALL, countRun, softmaxT, DOC_SLUG } from './core.js';
+import { DEF, QK, linkDefaults, DEMO_SEED, COMPLETION_SEED, MODELS, MODELS3, DEF4, DEMO_SEED4, COMPLETION_SEED4, PICKS4, parseWords, PICKS_ALL, countRun, softmaxT, DOC_SLUG, fetchModel, loadReason, mbText } from './core.js';
 import { readHeader, localMeta, localActive, setLocalActive, saveLocal, readLocal } from './localmodel.js';
 
 const $ = (id) => document.getElementById(id);
@@ -127,18 +127,49 @@ const ICON_PAUSE = '<svg viewBox="0 0 16 16"><rect x="4" y="3" width="2.8" heigh
 window.__viz = S;   // для отладки из консоли
 
 // ---------------------------------------------------------------- загрузка
+// Загрузка и её ошибка видны и в панели истории: строка состояния в режиме Гайд скрыта, а micro-qwen4 весит 15,6 МБ.
+// При ошибке — причина словами, «Повторить» и, для micro-qwen4, «Открыть micro-qwen3» (она в шесть раз меньше)
+function loadNote(head, line, actions) {
+  const box = document.createElement('div'); box.className = 'empty-hint load-note';
+  const b = document.createElement('b'); b.textContent = head; box.append(b);
+  if (line) { const s = document.createElement('div'); s.textContent = line; box.append(s); }
+  if (actions) {
+    const row = document.createElement('div'); row.className = 'load-acts';
+    for (const [label, fn] of actions) { const x = document.createElement('button'); x.type = 'button'; x.textContent = label; x.addEventListener('click', fn); row.append(x); }
+    box.append(row);
+  }
+  $('story-text').replaceChildren(box);
+}
+function openQwen3() {
+  try { localStorage.setItem('mq.model', 'q3'); localStorage.setItem('mq.bits', '8'); } catch { /* только по ссылке */ }
+  const q = new URLSearchParams(location.search);
+  for (const k of [...q.keys()]) if (k !== 'w' && k !== 'mode') q.delete(k);
+  q.set('q', '8');
+  location.search = q.toString().replace(/%2C/g, ',');
+}
 async function boot() {
+  const name = MODEL().id;
   try {
     let buf = S.local ? await readLocal().catch(() => null) : null;
     if (S.local && !buf) { S.local = false; setLocalActive(false); }   // файл пропал из браузера — опубликованная модель
-    if (!buf) buf = new Uint8Array(await (await fetch(MODEL().file)).arrayBuffer());
+    if (!buf) {
+      buf = await fetchModel(MODEL().file, (got, total) => {
+        const s = total ? t('status.progress', { m: name, got: mbText(got, lang), total: mbText(total, lang) }) : t('status.progressN', { m: name, got: mbText(got, lang) });
+        $('status').textContent = s;
+        if (S.q4) loadNote(s);   // micro-qwen3 (1 МБ) грузится мгновенно: панель не мигает
+      });
+    }
     S.modelBytes = buf.length;
     S.engine = S.q4 ? await loadEngine4(buf) : await loadEngine(buf);
   } catch (e) {
+    console.error(e);
     if (S.local) setLocalActive(false);   // своя модель не открылась: следующая загрузка — опубликованная
-    $('status').textContent = t('status.fail', { msg: e.message }); $('status').classList.add('fail');
+    const why = loadReason(e, t);
+    $('status').textContent = t('status.fail', { msg: why }); $('status').classList.add('fail');
+    loadNote(t('load.fail', { m: name }), why, [[t('load.retry'), () => location.reload()], ...(S.q4 ? [[t('load.q3'), openQwen3]] : [])]);
     return;
   }
+  $('story-text').innerHTML = `<div class="empty-hint">${t('empty.story')}</div>`;
   const i = S.engine.info;
   // справка о модели (слои, головы, словарь) — в меню модели, а не в навбаре: строка состояния нужна только на время
   // загрузки и для ошибки, потом исчезает и не сдвигает кнопки

@@ -10,7 +10,7 @@ import { Controls } from './controls.js';
 import { MModel } from './mmodel.js';
 import { MAttn } from './mattn.js';
 import { DocPane } from './docs.js';
-import { DEF, QK, linkDefaults, DEMO_SEED, COMPLETION_SEED, MODELS, MODELS3, parseWords, PICKS_ALL, countRun, DOC_SLUG } from './core.js';
+import { DEF, QK, linkDefaults, DEMO_SEED, COMPLETION_SEED, MODELS, MODELS3, parseWords, PICKS_ALL, countRun, DOC_SLUG, fetchModel, loadReason } from './core.js';
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -455,8 +455,14 @@ async function boot() {
   setTab(S.tab);
   try {
     const file = (MODELS3.find((x) => x.bits === S.bits) || MODELS3[0]).file;
-    S.engine = await loadEngine(new Uint8Array(await (await fetch(file)).arrayBuffer()));
-  } catch (e) { $('m-status').textContent = t('status.fail', { msg: e.message }); $('m-status').classList.add('fail'); return; }
+    S.engine = await loadEngine(await fetchModel(file));
+  } catch (e) {
+    console.error(e);
+    const st = $('m-status'); st.textContent = t('status.fail', { msg: loadReason(e, t) }) + ' '; st.classList.add('fail');
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = t('load.retry'); b.addEventListener('click', () => location.reload());
+    st.append(b);
+    return;
+  }
   $('m-status').hidden = true;
   S.mmodel = new MModel(document.querySelector('[data-pane=model]'), S.engine, {
     head: (hd) => { S.head = hd; tint(); },
