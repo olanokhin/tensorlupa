@@ -48,7 +48,15 @@ if [ "$1" = check ]; then
       engine/cli4 "$MODEL4" --dump "$w" "$f" "$seed" "$T"
       printf '[qwen4 %s, %s, %s] ' "$w" "$f" "$seed"; node web/engine/test_replay4.mjs "$MODEL4" "$w" "$f" "$T" || FAIL=1
     done
+    for o in "Once upon a time, a little fox:4" "Tom and Sue went to the park.:7"; do
+      p=${o%:*}; seed=${o##*:}
+      engine/cli4 "$MODEL4" --complete "$p" "$seed" "$T"
+      printf '[qwen4 completion %s, %s] ' "$p" "$seed"; node web/engine/test_replay4.mjs "$MODEL4" "$p" C "$T" || FAIL=1
+    done
     rm -f "$T"
+    # the numbers of the Memory, Experts and Loop tabs against the engine (web/engine/test_views4.mjs)
+    V=$(node web/engine/test_views4.mjs "$MODEL4" web/model4-experts.json) || { echo "$V"; FAIL=1; }
+    echo "[qwen4 views] $(echo "$V" | tail -1)"
   else echo "нет $MODEL4 (node scripts/fetch-models.mjs): micro-qwen4 не проверена" >&2; FAIL=1; fi
   [ -z "$FAIL" ] || { echo "проверка не прошла"; exit 1; }
 fi

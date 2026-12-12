@@ -1,4 +1,5 @@
 // The same model up to rounding? node test_replay4.mjs model.mq4w "words" FEATURES dump.bin
+// Completion: FEATURES = C and "words" is the prompt (cli4 --complete)
 // dump.bin: from the native build (cli4 --dump): its answer tokens and the raw logits of every step. Here
 // WebAssembly goes over the same text (viz_force) and compares the logits step by step (the rule: see the end).
 import { readFileSync } from 'node:fs';
@@ -11,7 +12,7 @@ const n = dv.getInt32(o, true); o += 4;
 const e = await loadEngine4(new Uint8Array(readFileSync(model)));
 const V = e.info.vocab;
 e.settings({ maxNew: 200 });
-e.beginOrder(words, Number(feats), '');
+if (feats === 'C') e.begin(words, ''); else e.beginOrder(words, Number(feats), '');
 e.force(toks);
 let s = 0, maxAbs = 0, maxLogit = 0, argmaxSame = 0, outSame = 0, edge = 0;
 const t0 = performance.now();

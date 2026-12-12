@@ -5,6 +5,7 @@
 //  2) prints a few stories for orders with words, features and a sentence.
 //  engine/cli4 model.mq4w --order "words" FEATURES "sentence"   prints the order's token ids (for the encoder check)
 //  engine/cli4 model.mq4w --dump "words" FEATURES SEED out.bin  answer tokens and the raw logits of every step
+//  engine/cli4 model.mq4w --complete "prompt" SEED out.bin       the same for Completion (a story to continue)
 //                                                              (web/engine/test_replay4.mjs compares WebAssembly)
 #include <math.h>
 #include <stdio.h>
@@ -23,7 +24,7 @@ static uint8_t *read_file(const char *p, long *n) {
 static void put_tok(int t) { int l; const uint8_t *b = viz_token_bytes(t, &l); fwrite(b, 1, l, stdout); }
 
 int main(int argc, char **argv) {
-    if (argc < 2) { fprintf(stderr, "usage: %s model.mq4w [--order words F sentence | --dump words F seed out]\n", argv[0]); return 2; }
+    if (argc < 2) { fprintf(stderr, "usage: %s model.mq4w [--order words F sentence | --dump words F seed out | --complete prompt seed out]\n", argv[0]); return 2; }
     long n; uint8_t *buf = read_file(argv[1], &n);
     if (!buf) { fprintf(stderr, "cannot read %s\n", argv[1]); return 1; }
     int rc = viz_load(buf, (int)n);
@@ -35,15 +36,16 @@ int main(int argc, char **argv) {
         for (int i = 0; i < np; i++) printf("%d%c", viz_order_tok(i), i + 1 < np ? ' ' : '\n');
         return 0;
     }
-    if (argc >= 7 && !strcmp(argv[2], "--dump")) {
-        viz_settings(0.6f, 40, (uint32_t)atoi(argv[5]), 2.0f, 100.0f, 0.5f, 1, 2, 4.0f, 0.0f, 0.0f, 200);
-        viz_begin_order(argv[3], atoi(argv[4]), "");
+    int complete = argc >= 6 && !strcmp(argv[2], "--complete");
+    if (complete || (argc >= 7 && !strcmp(argv[2], "--dump"))) {
+        viz_settings(0.6f, 40, (uint32_t)atoi(argv[complete ? 4 : 5]), 2.0f, 100.0f, 0.5f, 1, 2, 4.0f, 0.0f, 0.0f, 200);
+        if (complete) viz_begin(argv[3], ""); else viz_begin_order(argv[3], atoi(argv[4]), "");
         int toks[512], nt = 0, ns = 0; float *lg = malloc((size_t)1024 * V * 4);
         for (int r; (r = viz_step()) != 0 && r > 0;) {
             memcpy(lg + (size_t)ns++ * V, viz_logits_raw(), V * 4);
             if (r == 2) toks[nt++] = viz_step_int(2);
         }
-        FILE *f = fopen(argv[6], "wb"); if (!f) return 1;
+        FILE *f = fopen(argv[complete ? 5 : 6], "wb"); if (!f) return 1;
         fwrite(&nt, 4, 1, f); fwrite(toks, 4, nt, f); fwrite(&ns, 4, 1, f); fwrite(lg, 4, (size_t)ns * V, f); fclose(f);
         return 0;
     }
