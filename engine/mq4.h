@@ -1,4 +1,4 @@
-// Copy of esp/mq4.h from micro-qwen4 (commit db89584), the same C engine as the ESP32-S3 firmware.
+// Copy of esp/mq4.h from micro-qwen4 (commit 58ec7fe), the same C engine as the ESP32-S3 firmware.
 // Update with scripts/sync-engine4.sh; do not edit here.
 // micro-qwen4: one-token decode of the Qwen4-style hybrid (Gated DeltaNet + gated full attention) in plain C,
 // for the Mac (checks against MLX) and the ESP32-S3 (speed and memory on the board).

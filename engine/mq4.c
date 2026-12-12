@@ -1,4 +1,4 @@
-// Copy of esp/mq4.c from micro-qwen4 (commit db89584), the same C engine as the ESP32-S3 firmware.
+// Copy of esp/mq4.c from micro-qwen4 (commit 58ec7fe), the same C engine as the ESP32-S3 firmware.
 // Update with scripts/sync-engine4.sh; do not edit here.
 // micro-qwen4 decode engine (see mq4.h). The int8 and W4R PIE kernels and the int8 KV attention come from
 // micro-qwen3 (esp/microqwen.c); the Gated DeltaNet step, the conv, the gates and partial RoPE are new.
