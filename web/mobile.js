@@ -42,6 +42,7 @@ function readLink() {
   P.seed = Math.max(1, Math.min(99999, Number(q.get('seed')) || 1));
   S.bits = q.get('q') === '8' ? 8 : 4;      // ссылка без q — со времён одной 4-битной версии
   S.lab = q.get('mode') === 'lab';          // режим большого экрана: телефон его не использует, но в ссылке сохраняет
+  S.view = q.get('v');                      // вид большого экрана (attn.L.H) — так же только сохраняется
   if (q.has('p')) { S.mode = 'continue'; S.prompt = q.get('p'); } else if (q.has('w')) S.words = q.get('w').split(',').join(', ');
   return { step: q.has('s') ? Number(q.get('s')) : -1 };
 }
@@ -53,9 +54,13 @@ function writeLink() {
   for (const [key, short] of Object.entries(QK)) if (P[key] !== DEF[key]) q.set(short, typeof DEF[key] === 'boolean' ? (P[key] ? 1 : 0) : P[key]);
   q.set('s', S.cur); q.set('q', S.bits);
   if (S.lab) q.set('mode', 'lab');
+  if (S.view) q.set('v', S.view);
   history.replaceState(null, '', location.pathname + '?' + q.toString().replace(/%2C/g, ','));
 }
-const LINK = readLink();
+// micro-qwen4 на телефоне пока не открывается: его вкладки (эксперты, память, петля) сделаны для широкого экрана.
+// Ссылка m=q4 не подменяется молча на micro-qwen3: телефон показывает честный экран (buildQ4), адрес не переписывает
+const Q4 = new URLSearchParams(location.search).get('m') === 'q4';
+const LINK = Q4 ? null : readLink();
 if (!LINK) P.seed = DEMO_SEED[S.bits];
 
 // ---------------------------------------------------------------- каркас
@@ -411,6 +416,9 @@ async function share() {
   clearTimeout(setCur.lt); writeLink();
   const url = location.href;
   if (navigator.share) { try { await navigator.share({ title: 'TensorLupa', text: t('share.text'), url }); } catch { /* человек закрыл окно */ } return; }
+  copyLink(url);
+}
+async function copyLink(url) {
   try { await navigator.clipboard.writeText(url); toast(t('share.copied')); }
   catch { const el = document.createElement('div'); el.className = 'gloss-tip m-toast m-link'; el.innerHTML = `<input readonly value="${esc(url).replace(/"/g, '&quot;')}">`; document.body.appendChild(el);
     const i = el.querySelector('input'); i.focus(); i.select(); setTimeout(() => document.addEventListener('click', (ev) => { if (!el.contains(ev.target)) el.remove(); }, { once: true }), 0); }
@@ -449,7 +457,34 @@ function bind() {
   bindGrab(); langMenu(); glossary();
 }
 
+// экран для ссылки на micro-qwen4: что случилось, ссылка для компьютера, micro-qwen3 здесь, статья о модели
+function buildQ4() {
+  document.getElementById('app')?.remove();
+  const m = document.createElement('div'); m.id = 'm'; m.className = 'm-q4';
+  const docs = `/${lang === 'en' ? '' : lang + '/'}docs/model/micro-qwen4-umolt/`;
+  m.innerHTML = `
+  <header class="m-top">
+    <a class="brand" href="${lang === 'en' ? '/' : '/' + lang + '/'}"><img class="brand-mark" src="media/logo.svg" alt="" width="20" height="20"><span class="brand-name">TensorLupa</span></a>
+    <button id="m-lang" class="m-icon" title="${t('lang.title')}">${lang.toUpperCase()}</button>
+  </header>
+  <section class="m-q4-note">
+    <b>${t('mob.q4.title')}</b>
+    <p>${t('mob.q4.text')}</p>
+    <div class="m-q4-acts">
+      <button id="m-q4-copy" class="primary" type="button">${t('mob.q4.copy')}</button>
+      <button id="m-q4-q3" type="button">${t('load.q3')}</button>
+    </div>
+    <a class="gloss-more" href="${docs}">${t('mob.q4.docs')}</a>
+  </section>`;
+  document.body.appendChild(m);
+  document.body.dataset.mode = 'guide';
+  $('m-q4-copy').addEventListener('click', () => copyLink(location.href));
+  $('m-q4-q3').addEventListener('click', () => location.assign(location.pathname));   // пример micro-qwen3 этой раскладки
+  langMenu();
+}
+
 async function boot() {
+  if (Q4) { buildQ4(); return; }
   build(); buildSheet(); bind();
   S.docs = new DocPane(document.querySelector('[data-pane=docs]'), { t, lang, home: DOCS_HOME, onStudio: (href) => openStudioLink(href) });
   setTab(S.tab);

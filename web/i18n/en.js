@@ -694,6 +694,10 @@
   'land.expect': 'micro‑qwen3 is tiny: about 560 times smaller than the smallest Qwen3. It writes short children’s stories in English, and sometimes they are clumsy. But it is built the way large models are built, with tokens, attention, layers and sampling with temperature, and it is small enough to see all of it at once.',
   'land.by': 'TensorLupa by Alex Anokhin. Open source under Apache 2.0.',
   // студия на телефоне (mobile.js)
+  'mob.q4.title': 'micro-qwen4-UMoLT opens on a computer',
+  'mob.q4.text': 'Its tabs Experts, Memory and Loop need a wide screen, and the phone runs micro-qwen3 for now. Open this link on a computer: it opens there as it is.',
+  'mob.q4.copy': 'Copy the link for a computer',
+  'mob.q4.docs': 'About micro-qwen4-UMoLT in Docs',
   'mob.empty': 'Press Generate, and the model will write a story here.',
   'mob.settings': 'Settings',
   'mob.step': 'Step',

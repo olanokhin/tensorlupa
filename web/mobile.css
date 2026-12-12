@@ -248,3 +248,10 @@ html.m #app { display: none; }
 }
 
 @media (prefers-reduced-motion: reduce) { .m-sheet { transition: none; } }
+
+/* ссылка на micro-qwen4: честный экран вместо подмены моделью micro-qwen3 */
+.m-q4-note { margin: auto 0; padding: 0 var(--pad); display: flex; flex-direction: column; gap: var(--s3); text-align: center; font: var(--fs-5)/1.5 var(--ui); color: var(--ink-2); }
+.m-q4-note b { color: var(--ink-1); font-weight: 500; font-size: var(--fs-6); }
+.m-q4-note p { margin: 0; }
+.m-q4-acts { display: flex; flex-direction: column; gap: var(--s2); }
+.m-q4-acts button { height: var(--ctl-h); padding: 0 var(--s3); font: var(--ctl-font); }
