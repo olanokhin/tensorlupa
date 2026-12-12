@@ -55,6 +55,14 @@ export async function fetchModel(url, onProgress) {
 // the reason of a failed load in words, for the status line and the note in the story pane
 export const loadReason = (e, t) => (e.kind === 'net' ? t('load.net') : e.kind === 'http' ? t('load.http', { s: e.status }) : e.message);
 export const mbText = (n, lang) => { const s = (n / 1e6).toFixed(1); return lang === 'ru' ? s.replace('.', ',') : s; };
+// The 4-gram table of the repetition penalty is in micro-qwen3 token ids: it fits a model of one's own only with the
+// same vocabulary. vocabKey: FNV-1a over the token texts; Q3_VOCAB: that of micro-qwen3 (both versions)
+export function vocabKey(texts) {
+  let h = 0x811c9dc5;
+  for (const s of texts) { for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 0x01000193); h = Math.imul(h ^ 0xffff, 0x01000193); }
+  return (h >>> 0).toString(16);
+}
+export const Q3_VOCAB = 'a4587b0a';
 export const MODELS3 = MODELS.filter((m) => m.arch === 'qwen3');
 // micro-qwen4: its own defaults. The corpus penalty is off (its table is in micro-qwen3 token ids), answers are longer
 // (micro-qwen4's evals allow 320 tokens). Seeds: the same search as for micro-qwen3 (all words, ended by itself, no

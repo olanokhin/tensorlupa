@@ -20,7 +20,7 @@ import { LogitStrip, show } from './logits.js';
 import { AttentionView } from './attention.js';
 import { ModelView } from './modelview.js';
 import { GrowthChart } from './growth.js';
-import { DEF, QK, linkDefaults, DEMO_SEED, COMPLETION_SEED, MODELS, MODELS3, DEF4, DEMO_SEED4, COMPLETION_SEED4, PICKS4, parseWords, PICKS_ALL, countRun, softmaxT, DOC_SLUG, fetchModel, loadReason, mbText } from './core.js';
+import { DEF, QK, linkDefaults, DEMO_SEED, COMPLETION_SEED, MODELS, MODELS3, DEF4, DEMO_SEED4, COMPLETION_SEED4, PICKS4, parseWords, PICKS_ALL, countRun, softmaxT, DOC_SLUG, fetchModel, loadReason, mbText, vocabKey, Q3_VOCAB } from './core.js';
 import { readHeader, localMeta, localActive, setLocalActive, saveLocal, readLocal } from './localmodel.js';
 
 const $ = (id) => document.getElementById(id);
@@ -40,8 +40,16 @@ function readLink() {
   if (q.has('q') && !q.has('seed')) S.bits = q.get('q') === '4' ? 4 : 8;   // «открыть 4-битную версию» с лендинга
   if (q.has('m')) S.q4 = q.get('m') === 'q4';      // m=q4 — micro-qwen4; ссылка с q и без m — micro-qwen3
   else if (q.has('q') || q.has('seed')) S.q4 = false;   // ссылки из Docs и старые ссылки — на micro-qwen3
+  // ссылка, называющая модель, без m=local — на опубликованную; m=local — своя (micro-qwen3 по устройству), даже если в
+  // адресе остался след micro-qwen4
+  if (q.has('m') || q.has('q') || q.has('seed')) S.local = S.local && q.get('m') === 'local';
+  if (S.local) { S.q4 = false; S.bits = localMeta().bits; }
+  // режим, слова и начало истории — и без seed: так приходит переключение модели (слова, начало и Гайд/Лаборатория
+  // переносятся, эксперимент нет) и ссылки с лендинга
+  if (q.get('mode') === 'lab' || q.get('mode') === 'guide') { S.mode = q.get('mode'); S.modeFromLink = true; }   // только на эту загрузку
+  if (q.has('p')) { $('mode').value = 'continue'; $('prompt').value = q.get('p'); $('words').hidden = true; $('prompt').hidden = false; }
+  else if (q.has('w')) $('words').value = q.get('w');
   if (!q.has('seed')) return null;
-  S.local = S.local && q.get('m') === 'local';   // ссылка без m=local — на опубликованную модель
   // у своей модели штраф за повторы по умолчанию выключен (DEF_P), ссылка хранит отличия от этих умолчаний
   const D = S.local ? { ...linkDefaults(q), loopPenalty: false } : S.q4 ? DEF4 : linkDefaults(q);
   for (const [key, short] of Object.entries(QK)) {
@@ -53,9 +61,6 @@ function readLink() {
   S.bits = S.local ? localMeta().bits : q.get('q') === '8' ? 8 : 4;   // ссылка без q — со времён, когда в студии была только 4-битная версия
   if (S.local) S.q4 = false;
   if (S.q4) { S.bits = 8; S.feats = Number(q.get('f')) || 0; S.sentence = q.get('sent') || ''; }
-  if (q.get('mode') === 'lab' || q.get('mode') === 'guide') { S.mode = q.get('mode'); S.modeFromLink = true; }   // только на эту загрузку
-  if (q.has('p')) { $('mode').value = 'continue'; $('prompt').value = q.get('p'); $('words').hidden = true; $('prompt').hidden = false; }
-  else if (q.has('w')) $('words').value = q.get('w');
   return { step: q.has('s') ? Number(q.get('s')) : -1 };
 }
 function writeLink() {
@@ -140,10 +145,16 @@ function loadNote(head, line, actions) {
   }
   $('story-text').replaceChildren(box);
 }
+// что сейчас в поле заказа или начала истории и режим — в ссылку для перехода на другую модель
+function textToLink(q) {
+  q.delete('w'); q.delete('p');
+  if ($('mode').value === 'continue') q.set('p', $('prompt').value); else q.set('w', $('words').value.split(/[ ,]+/).filter(Boolean).join(','));
+  q.set('mode', S.mode);
+}
 function openQwen3() {
   try { localStorage.setItem('mq.model', 'q3'); localStorage.setItem('mq.bits', '8'); } catch { /* только по ссылке */ }
-  const q = new URLSearchParams(location.search);
-  for (const k of [...q.keys()]) if (k !== 'w' && k !== 'mode') q.delete(k);
+  const q = new URLSearchParams();
+  textToLink(q);
   q.set('q', '8');
   location.search = q.toString().replace(/%2C/g, ',');
 }
@@ -170,6 +181,11 @@ async function boot() {
     return;
   }
   $('story-text').innerHTML = `<div class="empty-hint">${t('empty.story')}</div>`;
+  // своя модель с другим словарём: таблица 4-грамм штрафовала бы чужие токены — переключателя нет, штраф выключен
+  if (S.local && vocabKey(S.engine.tokenText) !== Q3_VOCAB) {
+    P.loopPenalty = false;
+    document.querySelector('#side .ctl-toggle [data-term="loopPenalty"]')?.closest('.ctl').remove();
+  }
   const i = S.engine.info;
   // справка о модели (слои, головы, словарь) — в меню модели, а не в навбаре: строка состояния нужна только на время
   // загрузки и для ошибки, потом исчезает и не сдвигает кнопки
@@ -976,7 +992,8 @@ function modelMenu() {
   const cur = MODEL();
   $('model-pill').querySelector('.mp-name').textContent = cur.local ? cur.id : cur.bits === 4 ? `${cur.id} · ${t('model.b4.short')}` : cur.id;
   const key = (v) => (v.arch === 'qwen4' ? 'model.q4' : 'model.b' + v.bits);
-  const reopen = (q) => { if (q.has('seed')) location.search = q.toString().replace(/%2C/g, ','); else location.reload(); };
+  // всегда по новому адресу: перезагрузка старого теряла выбор (своя модель открывалась со ссылкой m=q4)
+  const reopen = (q) => { location.search = q.toString().replace(/%2C/g, ','); };
   const mbText = (n) => { const mb = (n / 1e6).toFixed(2); return lang === 'ru' ? mb.replace('.', ',') : mb; };
   // версии одной модели: щелчок по другой — страница открывается заново с этой версией (и с тем же экспериментом)
   const items = MODELS.map((v) => {
@@ -988,9 +1005,11 @@ function modelMenu() {
       setLocalActive(false);
       const q4 = v.arch === 'qwen4';
       try { localStorage.setItem('mq.model', q4 ? 'q4' : 'q3'); if (!q4) localStorage.setItem('mq.bits', String(v.bits)); } catch { /* только по ссылке */ }
-      // другая модель — другие умолчания и проверенные seed: эксперимент по ссылке не переносим, только слова
+      // другая модель — другие умолчания и проверенные seed: эксперимент по ссылке не переносим. Переносятся слова
+      // или начало истории (то, что сейчас в поле, даже без прогона) и режим Гайд/Лаборатория
       const q = new URLSearchParams(location.search);
-      if (q4 !== !!S.q4) for (const k of [...q.keys()]) if (k !== 'w' && k !== 'mode') q.delete(k);
+      if (q4 !== !!S.q4) for (const k of [...q.keys()]) q.delete(k);
+      textToLink(q);
       if (q4) { q.set('m', 'q4'); q.delete('q'); } else { q.set('q', v.bits); q.delete('m'); }
       location.search = q.toString().replace(/%2C/g, ',');
     });
@@ -1007,7 +1026,10 @@ function modelMenu() {
       m.open(false);
       if (cur.local) return;
       setLocalActive(true);
+      // из micro-qwen4 — как смена модели: эксперимент не переносится, слова или начало и режим — да
       const q = new URLSearchParams(location.search);
+      if (S.q4) for (const k of [...q.keys()]) q.delete(k);
+      textToLink(q);
       q.set('q', meta.bits); q.set('m', 'local');
       reopen(q);
     });
@@ -1028,6 +1050,8 @@ function modelMenu() {
       const h = await saveLocal(f.name.replace(/\.bin$/i, ''), bytes);
       setLocalActive(true);
       const q = new URLSearchParams(location.search);
+      if (S.q4) for (const k of [...q.keys()]) q.delete(k);
+      textToLink(q);
       q.set('q', h.bits); q.set('m', 'local');
       reopen(q);
     } catch (e) {
