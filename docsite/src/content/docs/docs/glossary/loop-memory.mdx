@@ -94,7 +94,9 @@ four.
 
 Below is the pass player. It runs the story again as in training and shows the current token at each stage: pass
 1, pass 2, pass 3 and as generated. For every stage it shows the model's own candidates and what layers 2 and 5
-read; the layer buttons choose which of them lights up the text. ▶ plays the stages in turn.
+read; the layer buttons choose which of them lights up the text. ▶ plays the stages in turn. All stages are a
+reconstruction: the studio runs the finished story through the loop again. Even "as generated" is computed again
+from the finished text, not recorded while the model wrote.
 
 At the bottom is what the loop added at every step of the story: the tall bars are the steps where the loop chose
 the word, and a dot above a bar marks a step where after pass 1 another token would come first. A click on a token

@@ -87,6 +87,10 @@ At "scared", head 1 of layer 4, the one with a memory of about 19 tokens, still 
 border of a sentence stays longer than its words. Head 1 of layer 1, with a memory under one token, holds only
 "scared" at 25% and "was" at 9%; everything before is gone.
 
+These shares say what is stored, not what the model uses. A write that is still in the table does not mean the
+model can recall that token: whether a later key reads it out is another question, and the share says nothing
+about it.
+
 ## Fixed size
 
 A head of micro-qwen4-UMoLT keeps a table of 32 × 32 numbers. With three heads, a layer holds 3,072 numbers, at the first
