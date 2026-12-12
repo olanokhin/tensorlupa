@@ -61,7 +61,7 @@ function readLink() {
   S.bits = S.local ? localMeta().bits : q.get('q') === '8' ? 8 : 4;   // ссылка без q — со времён, когда в студии была только 4-битная версия
   if (S.local) S.q4 = false;
   if (S.q4) { S.bits = 8; S.feats = Number(q.get('f')) || 0; S.sentence = q.get('sent') || ''; }
-  return { step: q.has('s') ? Number(q.get('s')) : -1 };
+  return { step: q.has('s') ? Number(q.get('s')) : -1, view: q.get('v') };
 }
 function writeLink() {
   if (!S.run) return;
@@ -78,6 +78,7 @@ function writeLink() {
     if ($('mode').value === 'order' && S.feats) q.set('f', S.feats);
     if ($('mode').value === 'order' && S.sentence) q.set('sent', S.sentence);
   }
+  const v = viewToLink(); if (v) q.set('v', v);
   if (S.mode === 'lab') q.set('mode', 'lab');
   history.replaceState(null, '', location.pathname + '?' + q.toString().replace(/%2C/g, ','));   // путь явно: на странице есть <base href="/">
 }
@@ -250,7 +251,11 @@ async function boot() {
   S.booted = true;
   engineReady();
   offerTour();
-  if (LINK) generate({ atStep: LINK.step });      // открыли ссылку на эксперимент — показать ровно его
+  // окно, которое трогали последним, и его выбор — в ссылку (v=…)
+  for (const [what, id] of [['attn', 'view-attn'], ['experts', 'view-experts'], ['memory', 'view-memory'], ['loop', 'view-loop']]) {
+    if (what === 'attn' || S.q4) $(id).addEventListener('click', () => { S.lastView = what; setTimeout(writeLink, 0); });
+  }
+  if (LINK) generate({ atStep: LINK.step, view: LINK.view });      // открыли ссылку на эксперимент — показать ровно его
   else if (S.pendingGen) generate();                // нажали «Сгенерировать», пока модель грузилась
 }
 
@@ -332,7 +337,7 @@ function picksMenu() {
 
 
 // newSeed — «другая история»; live — пересчёт после изменения настройки (без анимации, на том же шаге)
-function generate({ newSeed = false, live: isLive = false, atStep = -1 } = {}) {
+function generate({ newSeed = false, live: isLive = false, atStep = -1, view = null } = {}) {
   if (!S.engine) { S.pendingGen = true; return; }   // модель ещё грузится — запустим сразу после загрузки
   const keepStep = isLive ? S.cur : -1;
   stop();
@@ -352,7 +357,7 @@ function generate({ newSeed = false, live: isLive = false, atStep = -1 } = {}) {
   if (P.loopPenalty && !S.q4 && !S.engine.corpus) {
     S.corpusLoading ||= fetch('corpus-4grams.bin').then((r) => r.arrayBuffer()).then((b) => { S.engine.corpus = new Corpus(new Uint8Array(b)); })
       .catch((e) => { console.error(e); S.corpusLoading = null; });
-    S.corpusLoading.then(() => { if (S.engine.corpus) generate({ live: isLive, atStep }); });
+    S.corpusLoading.then(() => { if (S.engine.corpus) generate({ live: isLive, atStep, view }); });
     return;
   }
   S.engine.settings({ temperature: P.temperature, topK: P.topK, seed: P.seed, wbBase: P.wbBase, wbTau: P.wbTau,
@@ -385,6 +390,44 @@ function generate({ newSeed = false, live: isLive = false, atStep = -1 } = {}) {
   if (atStep >= 0) setCur(Math.min(atStep, S.run.steps.length - 1));   // ссылка на шаг (в том числе из Docs, с live)
   else if (isLive) setCur(Math.min(Math.max(keepStep, firstGen), S.run.steps.length - 1));
   else if (P.autoplay) { setCur(firstGen); play(); } else setCur(S.run.steps.length - 1);
+  if (view) applyView(view);   // ссылка с v=…: вкладка и выбор в ней — после шага, на готовом прогоне
+}
+
+// Вкладка и выбор в ней в ссылке (v=…), номера как в подписях, с единицы:
+//   attn.<слой>.<голова>   experts.<слой>.<эксперт>   memory.<слой>.<голова>   loop.<этап 1..4>.<слой чтения 2|5>
+// Пишется окно, которое трогали последним, пока его вкладка открыта. Ссылка без v — как раньше; неверное v ничего не
+// меняет (выбор, которого нет, отбрасывается)
+const VIEW_TAB = { attn: 1, experts: 3, memory: 4, loop: 5 };
+function viewToLink() {
+  const v = S.lastView;
+  if (!v || !S.run || !S.split.active.includes(VIEW_TAB[v])) return '';
+  if (v === 'attn') { const s = S.attn.sel; return s.layer < 0 ? 'attn' : `attn.${layerNo(s.layer)}.${s.head + 1}`; }
+  if (v === 'experts') { const x = S.experts; return x.sel < 0 ? 'experts' : `experts.${x.sel + 1}` + (x.focus >= 0 ? `.${x.focus + 1}` : ''); }
+  if (v === 'memory') { const x = S.memory.sel; return x ? `memory.${x.l + 1}.${x.h + 1}` : 'memory'; }
+  const reads = loopReads();
+  return `loop.${S.loop.stage + 1}.${reads[S.loop.rl] + 1}`;
+}
+const loopReads = () => ['attention', 'decoder'].map((k) => S.engine.info.layerKinds.indexOf(k));   // слои 2 и 5
+function applyView(v) {
+  const [what, a, b] = String(v).split('.'), n = (x) => (x === undefined || x === '' || !Number.isInteger(Number(x)) ? -1 : Number(x) - 1);
+  const tab = VIEW_TAB[what];
+  if (tab === undefined || !S.run || (what !== 'attn' && !S.q4)) return;
+  S.split.show(tab); S.lastView = what;
+  if (what === 'attn') {
+    const k = [...Array(S.aeng.info.layers).keys()].find((i) => layerNo(i) === n(a) + 1);
+    if (k === undefined || n(b) < 0 || n(b) >= S.aeng.info.heads) return;
+    S.attn.sel = { layer: k, head: n(b) }; S.attn.cardKey = ''; S.attn.draw(); tintStory(); linkAttnToModel(); renderInspector(S.run.steps[S.cur]);
+  } else if (what === 'experts') {
+    const { layers: L, experts: E } = S.engine.info;
+    if (n(a) < 0 || n(a) >= L) return;
+    S.experts.sel = n(a); S.experts.focus = n(b) >= 0 && n(b) < E ? n(b) : -1; S.experts.draw();
+  } else if (what === 'memory') {
+    if (n(a) >= 0 && n(b) >= 0) { S.memory.sel = { l: n(a), h: n(b) }; S.memory.draw(); }   // нет такой головы — memory возьмёт свою
+  } else {
+    if (n(a) >= 0 && n(a) <= 3) S.loop.stage = n(a);
+    const r = loopReads().indexOf(n(b)); if (r >= 0) S.loop.rl = r;
+    S.loop.draw();
+  }
 }
 
 // ---------------------------------------------------------------- история: токены, по которым можно ходить
@@ -727,7 +770,7 @@ function openStudioLink(href) {
   $('words').hidden = q.has('p'); $('prompt').hidden = !q.has('p');
   const same = textSame && Object.keys(target).every((k) => P[k] === target[k]);
   stop();
-  if (same) { setCur(step >= 0 ? step : S.run.steps.length - 1); return; }
+  if (same) { setCur(step >= 0 ? step : S.run.steps.length - 1); if (q.has('v')) applyView(q.get('v')); return; }
   const from = { ...P }, t0 = performance.now(), D = 380;
   const paint = () => { S.pane.refresh(); document.querySelectorAll('#side input[type=range]').forEach(fillRange); };
   const tick = (now) => {
@@ -738,7 +781,7 @@ function openStudioLink(href) {
     }
     paint();
     if (k < 1) requestAnimationFrame(tick);
-    else generate({ live: true, atStep: step });
+    else generate({ live: true, atStep: step, view: q.get('v') });
   };
   requestAnimationFrame(tick);
 }
