@@ -88,5 +88,5 @@ U-MoLT decoder; d = 192, H = 4 heads, E = 24 experts, K = 2 per token, NV = 3 GD
 Checks: `engine/cli4 model.mq4w` (native; the trace adds up: lens(resid[L]) equals the logits exactly, the residual
 stream sums, attention, router and picked weights sum to 1, the expert rows sum to mlpOut) and `web/engine/test_replay4.mjs` (WebAssembly against the
 native build on the same text: logits to ~5·10⁻⁶ except one step at an int8 rounding edge, the leader the same at
-every step). `sh build.sh check` runs both when the micro-qwen4 weights are in `web/` (`node scripts/fetch-models.mjs`) (or `MODEL4=path`). Speed: ~850 steps
+every step). `sh build.sh check` runs both, and fails when the micro-qwen4 weights are not in `web/` (`node scripts/fetch-models.mjs`) (or `MODEL4=path`). Speed: ~850 steps
 per second with the full trace in Node and in the browser.

@@ -1,0 +1,55 @@
+// The site bundle before it goes out: every page, Docs, both engines, every model file the studio names (with the
+// sha256 of models.json for the weights that are not in git), the firmware of /flash. Nothing that must not ship
+// (notes, tests, half-downloaded files), and no file above the 25 MiB limit of a Cloudflare static asset.
+//   node scripts/check-dist.mjs dist
+import { createHash } from 'node:crypto';
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
+import { join, relative } from 'node:path';
+
+const ROOT = new URL('..', import.meta.url).pathname;
+const DIST = process.argv[2] || join(ROOT, 'dist');
+const errs = [];
+const has = (f) => existsSync(join(DIST, f)) && statSync(join(DIST, f)).size > 0;
+const need = (f, why) => { if (!has(f)) errs.push(`missing ${f}${why ? ` (${why})` : ''}`); };
+
+for (const f of ['index.html', 'studio.html', 'flash.html', '404.html', 'ru/index.html', 'ru/studio.html',
+  'docs/index.html', 'ru/docs/index.html', 'docs/pages.json', 'favicon.svg', 'robots.txt', 'sitemap.xml']) need(f, 'page');
+
+for (const f of ['engine/engine.js', 'engine/engine4.js', 'engine/mqviz.js', 'engine/mq4viz.js']) need(f, 'engine');
+for (const f of ['engine/mqviz.wasm', 'engine/mq4viz.wasm']) {
+  need(f, 'engine');
+  if (has(f) && readFileSync(join(DIST, f)).subarray(0, 4).toString('latin1') !== '\0asm') errs.push(`${f} is not WebAssembly`);
+}
+
+// every file web/core.js names for a model (weights, expert habits), and the corpus table of the repetition penalty
+const core = readFileSync(join(ROOT, 'web/core.js'), 'utf8');
+const named = [...core.matchAll(/\b(?:file|habits): '([^']+)'/g)].map((m) => m[1]);
+if (!named.length) errs.push('web/core.js names no model file');
+for (const f of named) need(f, 'web/core.js');
+need('corpus-4grams.bin', 'repetition penalty');
+
+const sha = (f) => createHash('sha256').update(readFileSync(join(DIST, f))).digest('hex');
+for (const m of JSON.parse(readFileSync(join(ROOT, 'models.json'), 'utf8')).models) {
+  if (!named.includes(m.file)) errs.push(`models.json: ${m.file} is not named in web/core.js`);
+  if (has(m.file) && sha(m.file) !== m.sha256) errs.push(`${m.file}: sha256 differs from models.json`);
+}
+
+// the firmware that /flash offers
+if (has('firmware/manifest.json')) {
+  const man = JSON.parse(readFileSync(join(DIST, 'firmware/manifest.json'), 'utf8'));
+  for (const b of man.builds) for (const p of b.parts) need(`firmware/${p.path}`, 'firmware manifest');
+} else need('firmware/manifest.json', '/flash');
+
+let files = 0, bytes = 0;
+(function walk(dir) {
+  for (const e of readdirSync(dir, { withFileTypes: true })) {
+    const p = join(dir, e.name), r = relative(DIST, p);
+    if (e.isDirectory()) { walk(p); continue; }
+    const n = statSync(p).size; files++; bytes += n;
+    if (n > 25 * 1024 * 1024) errs.push(`${r}: ${(n / 1048576).toFixed(1)} MiB, above the 25 MiB asset limit`);
+    if (/(^|\/)\./.test(r) || /\.(md|part)$/.test(r) || /(^|\/)engine\/test_/.test(r)) errs.push(`${r} must not ship`);
+  }
+})(DIST);
+
+if (errs.length) { for (const e of errs) console.error('dist: ' + e); console.error(`dist: ${errs.length} problems, stopped`); process.exit(1); }
+console.log(`dist: ${files} files, ${(bytes / 1e6).toFixed(1)} MB, complete (${named.length} model files, weights checked by sha256)`);

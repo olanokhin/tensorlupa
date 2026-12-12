@@ -1,9 +1,16 @@
 #!/bin/sh
 # Публикация на Cloudflare: чистая копия web/ без служебных файлов → dist/ → wrangler deploy (wrangler.jsonc).
-#   sh scripts/deploy.sh             — опубликовать
+#   sh scripts/deploy.sh             — собрать, проверить комплект и опубликовать
+#   sh scripts/deploy.sh build       — только собрать dist/ и проверить комплект, ничего не публикуется
 #   WRANGLER=/путь/к/wrangler sh scripts/deploy.sh
 set -e
 cd "$(dirname "$0")/.."
+# выкладка берёт рабочую папку, а не git: незакоммиченные правки web/ и Docs ушли бы на сайт незаметно
+DIRTY=$(git status --porcelain -- web docsite/src models.json)
+if [ -n "$DIRTY" ]; then
+  echo "deploy: есть незакоммиченные изменения:" >&2; echo "$DIRTY" >&2
+  [ "$1" = build ] || [ -n "$ALLOW_DIRTY" ] || { echo "deploy: выкладка остановлена (ALLOW_DIRTY=1, чтобы всё равно)" >&2; exit 1; }
+fi
 node scripts/fetch-models.mjs   # веса не из git (models.json): скачать недостающее, проверить sha256; при ошибке выкатка останавливается
 rm -rf dist && mkdir dist
 rsync -a --exclude '.*' --exclude '*.md' --exclude 'engine/test_*.mjs' web/ dist/
@@ -15,4 +22,6 @@ node scripts/pending-links.mjs docsite/dist
 cp -R docsite/dist/. dist/
 test -f dist/docs/index.html || { echo "deploy: в сборке нет Docs, выкладка остановлена" >&2; exit 1; }
 node scripts/localize.mjs dist   # страницы на каждом языке (/, /studio, /ru/, /ru/studio) с текстами в HTML
+node scripts/check-dist.mjs dist # комплект: страницы, Docs, движки, все веса с sha256; без него выкладка останавливается
+[ "$1" = build ] && { echo "deploy: dist/ собран и проверен, ничего не опубликовано"; exit 0; }
 ${WRANGLER:-wrangler} deploy

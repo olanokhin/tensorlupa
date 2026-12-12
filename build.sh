@@ -26,15 +26,20 @@ cc -O2 -ffp-contract=off -Wall -Wextra -std=c11 -DMQ_TRACE -o engine/cli4 engine
 echo "собрано: web/engine/mq4viz.{js,wasm}, engine/cli4"
 
 if [ "$1" = check ]; then
-  engine/cli "$MODEL" | tail -1
-  T=$(mktemp)
-  for o in "play luxury shiny:1" "swim octopus funny:2" "moon:1"; do
-    w=${o%:*}; seed=${o##*:}
-    engine/cli "$MODEL" --dump "$w" "$seed" "$T" > /dev/null
-    printf '[%s, %s] ' "$w" "$seed"; node web/engine/test_replay.mjs "$MODEL" "$w" "$T" || FAIL=1
+  # micro-qwen3: both published versions, 4-bit (old links) and 8-bit (the studio default)
+  for M in "$MODEL" web/model-8bit.bin; do
+    echo "== $M"
+    engine/cli "$M" | tail -1
+    T=$(mktemp)
+    for o in "play luxury shiny:1" "swim octopus funny:2" "moon:1"; do
+      w=${o%:*}; seed=${o##*:}
+      engine/cli "$M" --dump "$w" "$seed" "$T" > /dev/null
+      printf '[%s, %s] ' "$w" "$seed"; node web/engine/test_replay.mjs "$M" "$w" "$T" || FAIL=1
+    done
+    rm -f "$T"
   done
-  rm -f "$T"
-  MODEL4=${MODEL4:-web/micro-qwen4-umolt-8bit-cc3aaea0.mq4w}
+  MODEL4=${MODEL4:-web/$(node -e "console.log(require('./models.json').models[0].file)")}
+  echo "== $MODEL4"
   if [ -f "$MODEL4" ]; then
     engine/cli4 "$MODEL4" | tail -1 | grep -q OK || FAIL=1
     T=$(mktemp)
@@ -44,6 +49,6 @@ if [ "$1" = check ]; then
       printf '[qwen4 %s, %s, %s] ' "$w" "$f" "$seed"; node web/engine/test_replay4.mjs "$MODEL4" "$w" "$f" "$T" || FAIL=1
     done
     rm -f "$T"
-  else echo "нет $MODEL4: проверка micro-qwen4 пропущена"; fi
+  else echo "нет $MODEL4 (node scripts/fetch-models.mjs): micro-qwen4 не проверена" >&2; FAIL=1; fi
   [ -z "$FAIL" ] || { echo "проверка не прошла"; exit 1; }
 fi
