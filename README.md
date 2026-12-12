@@ -4,13 +4,13 @@
 the story it writes token by token, the candidates it chose between, where its attention looks, and what flows
 through each layer. Scrub back to any token, move a slider and the story rewrites itself on the spot.
 
-**[Open TensorLupa →](https://tensorlupa.com)** · in a browser tab, on a computer or a phone · nothing to install
+**[Open TensorLupa →](https://tensorlupa.com)** · in a browser tab · nothing to install · two models, see [what runs where](#what-runs-where)
 
 ![TensorLupa: the model writes a story, a losing candidate is compared with the winner, one attention head is picked, and the temperature slider rewrites the story](docs/demo.gif)
 
 ## What you are looking at
 
-The built-in model is **micro-qwen3**, and I built the whole chain behind it: the Qwen3 architecture at a micro
+The studio has two models. The first, **micro-qwen3**, is the default, and I built the whole chain behind it: the Qwen3 architecture at a micro
 scale → its own 4096-token tokenizer → pretraining from scratch in MLX on a MacBook → instruction tuning → an
 inference engine in C, compiled to WebAssembly with tracing turned on. What you see in TensorLupa is that very C
 code, recording every number of every step.
@@ -30,6 +30,24 @@ smallest Qwen3 (0.6B). It writes short
 children's stories in English, not essays. But the mechanics are the same as in the big models, and here they
 are small enough to see all at once.
 
+The second model, **micro-qwen4-UMoLT**, is a hybrid of another Qwen generation at 15 million parameters: Gated
+DeltaNet layers with a memory of fixed size, attention without position encoding, a mixture of 24 experts and U-MoLT
+loops that Qwen does not have. The studio shows it with tabs of its own: Experts (which experts each token went
+to), Memory (what Gated DeltaNet wrote) and Loop (what the second pass reads). It opens on a computer only. Its
+architecture card: [micro-qwen4-UMoLT](https://tensorlupa.com/docs/model/micro-qwen4-umolt/), and the forks of its
+design: [How micro-qwen4 was made](https://tensorlupa.com/docs/model/how-micro-qwen4-was-made/).
+
+### What runs where
+
+| | micro-qwen3 | micro-qwen4-UMoLT |
+|---|---|---|
+| studio on a computer | yes, 8-bit (default) or 4-bit | yes, 8-bit, with the Experts, Memory and Loop tabs |
+| studio on a phone | yes | no: a link to it opens a screen with the link to copy for a computer |
+| your own trained model in the studio | yes, the `.bin` from the Colab notebook | no |
+| train it yourself in Colab | yes, [the notebook](https://colab.research.google.com/github/olanokhin/micro-qwen3-esp32/blob/main/training/colab/train_micro_qwen3.ipynb) | no: it trains in MLX on a Mac |
+| ESP32-S3 microcontroller | yes, flashed from the browser at [tensorlupa.com/flash](https://tensorlupa.com/flash), about 72 tokens per second | 4-bit after quantization-aware training, 35.6 tokens per second; not in the browser flasher |
+| weights and code | [Hugging Face](https://huggingface.co/olanokhin/micro-qwen3), [micro-qwen3-esp32](https://github.com/olanokhin/micro-qwen3-esp32) | not public yet |
+
 - **A modern architecture, not a toy one:** the Qwen3 design with rotary position embeddings (RoPE), grouped-query
   attention (4 query heads share 2 key-value heads), QK-norm, SwiGLU feed-forward layers. 3 layers × 112
   dimensions, a 4096-token vocabulary.
@@ -40,7 +58,7 @@ are small enough to see all at once.
   numerically (a parity test in the model's training code). In this repository `sh build.sh check`
   replays browser runs in a native build of the same C code: logits agree to about 10⁻⁶ and every token matches.
 - **Everything stays in your browser:** the model (1.14 MB, or 0.68 MB for the 4-bit version) and the engine
-  (64 KB) are downloaded once; the page
+  (64 KB) are downloaded once (micro-qwen4-UMoLT: 15.6 MB and 92 KB); the page
   makes no requests to third-party servers. After each finished story the studio sends one anonymous "+1" to
   tensorlupa.com itself (a random browser id, no text or words) for the counters on the landing page.
 
@@ -59,10 +77,12 @@ are small enough to see all at once.
 ## Run locally
 
 ```bash
-python3 serve.py     # http://127.0.0.1:8765 (landing), /studio (the studio), ready to serve as is
+node scripts/fetch-models.mjs   # the micro-qwen4-UMoLT weights (not in git): downloaded from the pinned URL, sha256 checked
+python3 serve.py                # http://127.0.0.1:8765 (landing), /studio (the studio)
 ```
 
-To publish: `sh scripts/deploy.sh` (Cloudflare, see `wrangler.jsonc`).
+To check the bundle without publishing: `sh scripts/deploy.sh build` (builds `dist/` and checks it: pages, engines,
+weights by sha256, every Docs link into the studio). To publish: `sh scripts/deploy.sh` (Cloudflare, see `wrangler.jsonc`).
 
 To rebuild the engine after changing the C code (needs Emscripten and node):
 
@@ -73,8 +93,9 @@ sh build.sh check    # …and replay browser runs against the native build; fail
 
 The engine sources in `engine/microqwen.{c,h}` are a copy from micro-qwen3; refresh them with
 `sh scripts/sync-engine.sh <path to micro-qwen3>` (the public copy of the core is `firmware/microqwen.c` in
-[micro-qwen3-esp32](https://github.com/olanokhin/micro-qwen3-esp32)). The trace format is described in [TRACE.md](TRACE.md), the
-model in [MODEL.md](MODEL.md).
+[micro-qwen3-esp32](https://github.com/olanokhin/micro-qwen3-esp32)). The engine of micro-qwen4-UMoLT in
+`engine/mq4*.{c,h}` is a copy too, refreshed with `sh scripts/sync-engine4.sh`. The trace format is described in [TRACE.md](TRACE.md), the
+models in [MODEL.md](MODEL.md).
 
 ## License
 

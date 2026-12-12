@@ -1,6 +1,10 @@
-# micro-qwen3
+# The models
 
-The model built into TensorLupa, in two versions of the same trained weights:
+TensorLupa has two models: micro-qwen3 (the default) and micro-qwen4-UMoLT.
+
+## micro-qwen3
+
+The first model, in two versions of the same trained weights:
 
 | File | Weights | Size | Used |
 |---|---|---|---|
@@ -26,4 +30,27 @@ Weights: https://huggingface.co/olanokhin/micro-qwen3
 
 Training code, firmware and the C core: https://github.com/olanokhin/micro-qwen3-esp32
 
-micro-qwen3 by Alex Anokhin.
+## micro-qwen4-UMoLT
+
+| File | Weights | Size | Used |
+|---|---|---|---|
+| `web/micro-qwen4-umolt-8bit-cc3aaea0.mq4w` | 8-bit | 15,615,196 bytes (15.6 MB) | the studio, on a computer |
+
+- The file is not in git: `models.json` pins its address, sha256 and size, and `node scripts/fetch-models.mjs`
+  downloads and checks it. The first 8 hex digits of the sha256 are in the file name, so a new version gets a new
+  name and no browser keeps a stale copy.
+- Architecture: a hybrid of Qwen3.8-Flash-Next shrunk to 5 layers × 192 dimensions: Gated DeltaNet in layers 1, 3
+  and 4, attention without position encoding in layers 2 and 5, a mixture of experts (a shared expert and 24 experts,
+  2 per token), U-MoLT loops (a 3+2 split with a loop memory); 4,096 text tokens plus order markers, 15,220,082
+  parameters.
+- Training: 514M tokens of TinyStories V2, then 120M tokens of TinyStoriesInstruct orders (words, features such as
+  dialogue or a moral), then quantization-aware training for the 4-bit format of the board.
+- On an ESP32-S3 the 4-bit version writes 35.6 tokens per second on one core, 33.6 while streaming over Wi-Fi.
+- Contains no Qwen weights.
+- The weights, the training code and the firmware are not public yet.
+
+Architecture card: https://tensorlupa.com/docs/model/micro-qwen4-umolt/
+
+How it was made: https://tensorlupa.com/docs/model/how-micro-qwen4-was-made/
+
+micro-qwen3 and micro-qwen4-UMoLT by Alex Anokhin.
