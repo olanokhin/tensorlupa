@@ -41,7 +41,7 @@ weights are 0.87 and 0.13. This is what each one added to the score of ",":
 
 Together that is 6.3 of the total score of 12.55: the experts of layer 4 are the biggest part of the decision.
 Read through the [logit lens](../logit-lens/), at this step expert 12 pushes ",", "of", "." and "and". It would be
-easy to call it a punctuation expert, but a wider measurement says no (see below): it runs on 9% of all tokens, no
+easy to call it a punctuation expert, but a wider measurement says no (see below): it runs on 18% of all tokens, no
 single token makes more than 4% of its work, and the token after it is a punctuation mark no more often than after
 any other token. It is a generalist of layer 4.
 
@@ -60,10 +60,10 @@ out to have a clear profile:
 | 1, expert 8 | "." "," "!" and line breaks: the end of a sentence or a phrase |
 | 1, expert 18 | Lily, Timmy, mom, "Once": names and the start of a story |
 | 1, expert 6 | little, happy, big, very, sad: words that describe |
-| 3, expert 23 | she, he, they, Lily, Timmy: who acts |
+| 3, expert 23 | she, he, they, Lily, Timmy: pronouns and names |
 | 3, expert 4 | to, -n't, didn, could, can, would |
 | 5, expert 2 | was, very, so, be, felt, were |
-| 5, expert 16 | her, his, 's, their, my: whose |
+| 5, expert 16 | her, his, 's, their, my: possessive words |
 
 Some tokens always go to the same expert: in layer 1 every "." goes to expert 8, every "little" to expert 6. Nobody
 told the model about word classes; the router learned to sort tokens by itself. Not every expert is that clear:

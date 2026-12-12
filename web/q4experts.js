@@ -148,7 +148,7 @@ export class ExpertsView extends Q4Canvas {
       const cx = 12 + k * (cwd + gap), on = k === fk, h = this.habitsOf(l, e);
       g.fillStyle = on ? 'rgba(242,179,61,0.08)' : 'rgba(255,255,255,0.03)'; g.fillRect(cx, yC, cwd, chh);
       g.strokeStyle = on ? f.chosen : 'rgba(255,255,255,0.08)'; g.lineWidth = on ? 1.5 : 1; g.strokeRect(cx + 0.5, yC + 0.5, cwd - 1, chh - 1); g.lineWidth = 1;
-      this.hits.push({ x: cx, y: yC, w: cwd, h: 22, card: e, go: true, tip: tx('q4e.tip.card', { l: l + 1, e: e + 1, s: h ? (100 * h.share).toFixed(1) : '—', n: this.habits ? this.habits.stories : 0 }) });
+      this.hits.push({ x: cx, y: yC, w: cwd, h: 22, card: e, go: true, tip: tx('q4e.tip.card', { l: l + 1, e: e + 1, s: h ? (100 * K * h.share).toFixed(1) : '—', n: this.habits ? this.habits.stories : 0 }) });
       g.font = '600 12px ' + f.sans; g.fillStyle = on ? f.chosen : f.text; g.textAlign = 'left';
       const name = tx('q4e.expert', { e: e + 1 }); g.fillText(name, cx + 8, yC + 12);
       const nw = g.measureText(name).width;

@@ -3,8 +3,8 @@ title: micro-qwen4-UMoLT
 description: The architecture card of micro-qwen4-UMoLT, the second model of the studio. A Qwen3.8-Flash-Next hybrid shrunk to 15 million parameters, without its n-gram layer and with U-MoLT loops that Qwen does not have.
 ---
 
-**In one sentence:** micro-qwen4-UMoLT is the hybrid architecture of Qwen3.8-Flash-Next shrunk to 15 million
-parameters, with one part of Qwen taken out (the n-gram layer) and one part that Qwen does not have put in (the
+**In one sentence:** micro-qwen4-UMoLT is our version of the hybrid architecture of Qwen3.8-Flash-Next, shrunk to 15
+million parameters, with one part of Qwen taken out (the n-gram layer) and one part that Qwen does not have put in (the
 U-MoLT loops).
 
 The original is [Qwen3.8-Flash-Next](https://huggingface.co/Qwen/Qwen3.8-Flash-Next). Its code is in the Hugging
@@ -20,7 +20,7 @@ the name the model could pass for a small copy of Qwen, and it is not one.
 | layers × width | 5 × 192 |
 | layers | Gated DeltaNet, attention, Gated DeltaNet, then Gated DeltaNet and a layer that reads the loop memory |
 | Gated DeltaNet | 3 heads of 32 × 32, one key head shared by all three |
-| attention | one layer, 4 heads × 64, one key-value head, no position encoding |
+| attention | layers 2 and 5, 4 heads × 64, one key-value head, no position encoding; layer 5 reads only the loop memory |
 | MLP | a mixture of experts: a shared expert and 24 experts of 192 neurons, 2 per token |
 | vocabulary | 4,096 text tokens, `<\|endoftext\|>` and 31 slots for order markers (13 used) |
 | context | 512 tokens |
@@ -53,7 +53,7 @@ the name the model could pass for a small copy of Qwen, and it is not one.
 | Gated DeltaNet cell | convolution, gates, decay and the delta rule | the same, one to one | taken as is |
 | normalization | RMSNorm centred on zero | the same | taken as is |
 | optimizer | Muon for the matrices, AdamW for the rest | the same | taken as is |
-| layers | 48: 12 times "3 Gated DeltaNet, 1 attention" | 5: one attention layer | shrunk, tested |
+| layers | 48: 12 times "3 Gated DeltaNet, 1 attention" | 5: attention in layers 2 and 5, both reading the loop memory | shrunk, tested |
 | width | 2,560 | 192 | shrunk |
 | Gated DeltaNet heads | 48 value heads, 16 key heads, 128 each | 3 value heads, 1 key head, 32 each | shrunk, tested |
 | attention | 24 heads × 256, 2 key-value heads, sparse (QSA), RoPE on a quarter of the head | 4 heads × 64, 1 key-value head, full, no position encoding | shrunk, tested |

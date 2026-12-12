@@ -21,7 +21,7 @@ export const COMPLETION_SEED = { 8: 1246, 4: 633 };
 // одна модель, две версии весов: 8 бит — по умолчанию, качество как у полных весов; 4 бит (W4R) — сжатая, как на плате
 // ESP32. Выбор версии хранится в браузере и попадает в ссылку на эксперимент (q=8 / q=4): получатель увидит ту же
 // историю. Старые ссылки без q сделаны на 4-битной версии — она для них и остаётся
-// micro-qwen4 (arch 'qwen4'; shown as micro-qwen4-UMoLT): the second model, a Qwen4-style hybrid (Gated DeltaNet +
+// micro-qwen4 (arch 'qwen4'; shown as micro-qwen4-UMoLT): the second model, our hybrid after Qwen3.8-Flash-Next (Gated DeltaNet +
 // attention, MoE) with U-MoLT loops, which Qwen4 itself does not have; 8-bit;
 // chosen with m=q4 in the link and 'mq.model' = 'q4' in the browser; the qwen3 versions keep q=8 / q=4
 export const MODELS = [
