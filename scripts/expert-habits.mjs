@@ -1,7 +1,7 @@
 // What every expert of micro-qwen4 usually takes: the model reads real stories (TinyStoriesInstruct valid, "write"
 // pairs with words, the story forced token by token, nothing sampled) and for every layer and expert we count on which
 // input tokens the router picked it (either of the two picks). Writes web/model4-experts.json for the Experts tab.
-//   node scripts/expert-habits.mjs <valid.jsonl> [stories=600] [model=web/model4-8bit.mq4w]
+//   node scripts/expert-habits.mjs <valid.jsonl> [stories=600] [model=web/micro-qwen4-umolt-8bit-cc3aaea0.mq4w]
 // valid.jsonl is micro-qwen4's data-hot/noFC-valid/valid.jsonl (scripts/prepare_instruct.py there).
 // Per expert: share = its picks / all picks of the layer; top = up to 8 tokens ranked by (c / picks of the expert) ×
 // (c / times the token was read): tokens that are both common for the expert and mostly sent to it. Each top item is
@@ -10,7 +10,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { createInterface } from 'node:readline';
 import { createReadStream } from 'node:fs';
 
-const [, , VALID, NS = '600', MODEL = 'web/model4-8bit.mq4w'] = process.argv;
+const [, , VALID, NS = '600', MODEL = 'web/micro-qwen4-umolt-8bit-cc3aaea0.mq4w'] = process.argv;
 if (!VALID) { console.error('usage: node scripts/expert-habits.mjs <valid.jsonl> [stories] [model]'); process.exit(1); }
 const { loadEngine4 } = await import(new URL('../web/engine/engine4.js', import.meta.url));
 const e = await loadEngine4(new Uint8Array(readFileSync(MODEL)));

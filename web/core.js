@@ -23,11 +23,12 @@ export const COMPLETION_SEED = { 8: 1246, 4: 633 };
 // историю. Старые ссылки без q сделаны на 4-битной версии — она для них и остаётся
 // micro-qwen4 (arch 'qwen4'; shown as micro-qwen4-UMoLT): the second model, our hybrid after Qwen3.8-Flash-Next (Gated DeltaNet +
 // attention, MoE) with U-MoLT loops, which Qwen4 itself does not have; 8-bit;
-// chosen with m=q4 in the link and 'mq.model' = 'q4' in the browser; the qwen3 versions keep q=8 / q=4
+// chosen with m=q4 in the link and 'mq.model' = 'q4' in the browser; the qwen3 versions keep q=8 / q=4.
+// Its weights are not in git: scripts/fetch-models.mjs fetches them by models.json (the name carries the hash)
 export const MODELS = [
   { id: 'micro-qwen3', arch: 'qwen3', bits: 8, file: 'model-8bit.bin', params: 1056656 },
   { id: 'micro-qwen3', arch: 'qwen3', bits: 4, file: 'model.bin', params: 1056656 },
-  { id: 'micro-qwen4-UMoLT', arch: 'qwen4', bits: 8, file: 'model4-8bit.mq4w', params: 15220082 },
+  { id: 'micro-qwen4-UMoLT', arch: 'qwen4', bits: 8, file: 'micro-qwen4-umolt-8bit-cc3aaea0.mq4w', habits: 'model4-experts.json', params: 15220082 },
 ];
 export const MODELS3 = MODELS.filter((m) => m.arch === 'qwen3');
 // micro-qwen4: its own defaults. The corpus penalty is off (its table is in micro-qwen3 token ids), answers are longer

@@ -1,0 +1,12 @@
+{
+  "comment": "Model weights that are not in git: scripts/fetch-models.mjs puts each into web/<file> and checks sha256. The file name carries the first 8 hex digits of the hash, so a new version gets a new URL and no cache serves the old one. The URL pins a Hugging Face commit.",
+  "models": [
+    {
+      "id": "micro-qwen4-UMoLT",
+      "file": "micro-qwen4-umolt-8bit-cc3aaea0.mq4w",
+      "url": "https://huggingface.co/olanokhin/micro-qwen4-umolt/resolve/954b210221a75017b737610cd4c3bd4b3f03283e/studio/micro-qwen4-umolt-8bit.mq4w",
+      "sha256": "cc3aaea07234cf90c68bb3be37c5b71f6b75df90065143de266594a0f18bacd4",
+      "bytes": 15615196
+    }
+  ]
+}

@@ -4,6 +4,7 @@
 #   WRANGLER=/путь/к/wrangler sh scripts/deploy.sh
 set -e
 cd "$(dirname "$0")/.."
+node scripts/fetch-models.mjs   # веса не из git (models.json): скачать недостающее, проверить sha256; при ошибке выкатка останавливается
 rm -rf dist && mkdir dist
 rsync -a --exclude '.*' --exclude '*.md' --exclude 'engine/test_*.mjs' web/ dist/
 node scripts/glossary.mjs   # таблица терминов и страница-словарик Docs из web/i18n/glossary.js; при расхождениях выкатка останавливается

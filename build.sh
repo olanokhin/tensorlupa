@@ -34,7 +34,7 @@ if [ "$1" = check ]; then
     printf '[%s, %s] ' "$w" "$seed"; node web/engine/test_replay.mjs "$MODEL" "$w" "$T" || FAIL=1
   done
   rm -f "$T"
-  MODEL4=${MODEL4:-web/model4-8bit.mq4w}
+  MODEL4=${MODEL4:-web/micro-qwen4-umolt-8bit-cc3aaea0.mq4w}
   if [ -f "$MODEL4" ]; then
     engine/cli4 "$MODEL4" | tail -1 | grep -q OK || FAIL=1
     T=$(mktemp)

@@ -8,3 +8,5 @@ docsite/node_modules
 docsite/dist
 docsite/.astro
 engine/cli4
+# model weights fetched by scripts/fetch-models.mjs (models.json)
+web/*.mq4w
