@@ -47,7 +47,7 @@ Training code, firmware and the C core: https://github.com/olanokhin/micro-qwen3
   dialogue or a moral), then quantization-aware training for the 4-bit format of the board.
 - On an ESP32-S3 the 4-bit version writes 35.6 tokens per second on one core, 33.6 while streaming over Wi-Fi.
 - Contains no Qwen weights.
-- The weights, the training code and the firmware are not public yet.
+- Weights: https://huggingface.co/olanokhin/micro-qwen4-umolt. Training code, board firmware and the decision records: https://github.com/olanokhin/micro-qwen4-umolt.
 
 Architecture card: https://tensorlupa.com/docs/model/micro-qwen4-umolt/
 

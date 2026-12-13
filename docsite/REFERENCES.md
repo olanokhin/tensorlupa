@@ -51,7 +51,11 @@ Pages cite ONLY from this list. Format in a page's "## References" section:
 
 A source not in this list must be checked (opened, title and authors confirmed) and added here first.
 
-## Our own model (not published yet)
+## Our own models
+
+micro-qwen4-UMoLT: weights https://huggingface.co/olanokhin/micro-qwen4-umolt, code https://github.com/olanokhin/micro-qwen4-umolt (public since 2026-12-13).
+
+### micro-qwen3 (not published yet)
 
 Link mentions of micro-qwen3 to `https://huggingface.co/olanokhin/micro-qwen3` (model) or
 `https://github.com/olanokhin/micro-qwen3` (code). Until they are published, `pending-external.json` makes the

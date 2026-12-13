@@ -46,7 +46,7 @@ design: [How micro-qwen4 was made](https://tensorlupa.com/docs/model/how-micro-q
 | your own trained model in the studio | yes, the `.bin` from the Colab notebook | no |
 | train it yourself in Colab | yes, [the notebook](https://colab.research.google.com/github/olanokhin/micro-qwen3-esp32/blob/main/training/colab/train_micro_qwen3.ipynb) | no: it trains in MLX on a Mac |
 | ESP32-S3 microcontroller | yes, flashed from the browser at [tensorlupa.com/flash](https://tensorlupa.com/flash), about 72 tokens per second | 4-bit after quantization-aware training, 35.6 tokens per second; not in the browser flasher |
-| weights and code | [Hugging Face](https://huggingface.co/olanokhin/micro-qwen3), [micro-qwen3-esp32](https://github.com/olanokhin/micro-qwen3-esp32) | not public yet |
+| weights and code | [Hugging Face](https://huggingface.co/olanokhin/micro-qwen3), [micro-qwen3-esp32](https://github.com/olanokhin/micro-qwen3-esp32) | [Hugging Face](https://huggingface.co/olanokhin/micro-qwen4-umolt), [micro-qwen4-umolt](https://github.com/olanokhin/micro-qwen4-umolt) |
 
 - **A modern architecture, not a toy one:** the Qwen3 design with rotary position embeddings (RoPE), grouped-query
   attention (4 query heads share 2 key-value heads), QK-norm, SwiGLU feed-forward layers. 3 layers × 112
