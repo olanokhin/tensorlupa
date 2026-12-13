@@ -205,7 +205,8 @@ function live(key) {
 // программы идут без ускорения (например, iPhone в режиме блокировки): там история заняла бы секунды пустого экрана.
 // Поэтому считаем порциями: если за 150 мс прогон не кончился, устройство медленное (S.slow) — дальше история
 // пишется на глазах, токен за токеном, как у больших моделей, а страница между порциями остаётся живой.
-function generate({ newSeed = false, live: isLive = false, atStep = -1, keepSheet = false } = {}) {
+// auto: прогон запустила сама студия (открытая ссылка), а не человек кнопкой: в счётчик не идёт
+function generate({ newSeed = false, live: isLive = false, atStep = -1, keepSheet = false, auto = false } = {}) {
   if (!S.engine) { S.pendingGen = true; return; }
   const keepStep = isLive ? S.cur : -1;
   stop();
@@ -222,7 +223,7 @@ function generate({ newSeed = false, live: isLive = false, atStep = -1, keepShee
   if (P.loopPenalty && !S.engine.corpus) {      // статистика корпуса для штрафа за повторы: ~2,3 МБ, один раз
     S.corpusLoading ||= fetch('corpus-4grams.bin').then((r) => r.arrayBuffer()).then((b) => { S.engine.corpus = new Corpus(new Uint8Array(b)); })
       .catch((e) => { console.error(e); S.corpusLoading = null; });
-    S.corpusLoading.then(() => { if (S.engine.corpus) generate({ live: isLive, atStep, keepSheet }); });
+    S.corpusLoading.then(() => { if (S.engine.corpus) generate({ live: isLive, atStep, keepSheet, auto }); });
     return;
   }
   const e = S.engine, id = (S.genId = (S.genId || 0) + 1);      // новый прогон отменяет тот, что ещё пишется
@@ -238,7 +239,7 @@ function generate({ newSeed = false, live: isLive = false, atStep = -1, keepShee
     const ms = performance.now() - t0, gen = run.steps.filter((x) => x.kind === 'gen'), last = run.steps[run.steps.length - 1];
     $('m-story-sub').textContent = t('story.sub', { gen: gen.length, ms: ms.toFixed(0), seed: P.seed,
       words: last && last.words.length ? `${last.wordsUsed}/${last.words.length}` : '' }).replace(/^·\s*/, '');
-    if (!isLive) countRun();
+    if (!isLive && !auto) countRun();
     const firstGen = Math.max(0, run.nPrompt - 1), n = run.steps.length;
     if (atStep >= 0) setCur(Math.min(atStep, n - 1));
     else if (isLive) setCur(Math.min(Math.max(keepStep, firstGen), n - 1));
@@ -507,6 +508,6 @@ async function boot() {
     pos: (t, scroll) => { S.pos = t; tint(); if (scroll) reveal(S.items.find((it) => it.step + 1 === t)?.el); },
     doc: (href) => openDoc(href) });
   S.booted = true;
-  if (LINK) generate({ atStep: LINK.step }); else if (S.pendingGen) generate();
+  if (LINK) generate({ atStep: LINK.step, auto: true }); else if (S.pendingGen) generate();
 }
 boot();

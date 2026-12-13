@@ -255,7 +255,7 @@ async function boot() {
   for (const [what, id] of [['attn', 'view-attn'], ['experts', 'view-experts'], ['memory', 'view-memory'], ['loop', 'view-loop']]) {
     if (what === 'attn' || S.q4) $(id).addEventListener('click', () => { S.lastView = what; setTimeout(writeLink, 0); });
   }
-  if (LINK) generate({ atStep: LINK.step, view: LINK.view });      // открыли ссылку на эксперимент — показать ровно его
+  if (LINK) generate({ atStep: LINK.step, view: LINK.view, auto: true });      // открыли ссылку на эксперимент — показать ровно его
   else if (S.pendingGen) generate();                // нажали «Сгенерировать», пока модель грузилась
 }
 
@@ -337,7 +337,8 @@ function picksMenu() {
 
 
 // newSeed — «другая история»; live — пересчёт после изменения настройки (без анимации, на том же шаге)
-function generate({ newSeed = false, live: isLive = false, atStep = -1, view = null } = {}) {
+// auto: прогон запустила сама студия (открытая ссылка, тур), а не человек кнопкой: в счётчик не идёт
+function generate({ newSeed = false, live: isLive = false, atStep = -1, view = null, auto = false } = {}) {
   if (!S.engine) { S.pendingGen = true; return; }   // модель ещё грузится — запустим сразу после загрузки
   const keepStep = isLive ? S.cur : -1;
   stop();
@@ -357,7 +358,7 @@ function generate({ newSeed = false, live: isLive = false, atStep = -1, view = n
   if (P.loopPenalty && !S.q4 && !S.engine.corpus) {
     S.corpusLoading ||= fetch('corpus-4grams.bin').then((r) => r.arrayBuffer()).then((b) => { S.engine.corpus = new Corpus(new Uint8Array(b)); })
       .catch((e) => { console.error(e); S.corpusLoading = null; });
-    S.corpusLoading.then(() => { if (S.engine.corpus) generate({ live: isLive, atStep, view }); });
+    S.corpusLoading.then(() => { if (S.engine.corpus) generate({ live: isLive, atStep, view, auto }); });
     return;
   }
   S.engine.settings({ temperature: P.temperature, topK: P.topK, seed: P.seed, wbBase: P.wbBase, wbTau: P.wbTau,
@@ -384,7 +385,7 @@ function generate({ newSeed = false, live: isLive = false, atStep = -1, view = n
   // проигрывании она меняет высоту на каждом токене и трясёт карточки под собой. На живом пересчёте от ползунка не
   // перемеряем (это 160 раскладок на каждое движение): там место только растёт.
   if (S.mode === 'guide' && !isLive) S.deck.measureLead(S.run.steps.map(guideCard));
-  if (!isLive) countRun();
+  if (!isLive && !auto) countRun();
   const firstGen = Math.max(0, S.run.nPrompt - 1);
   $('t-range').max = S.run.steps.length - 1;
   if (atStep >= 0) setCur(Math.min(atStep, S.run.steps.length - 1));   // ссылка на шаг (в том числе из Docs, с live)
@@ -870,9 +871,9 @@ async function runTour() {
   if (S.mode !== 'guide') setMode('guide');
   // согласились на тур — сначала дождаться модели и показать историю, иначе первые шаги смотрят на пустые панели
   if (!S.engine) await S.ready;
-  if (!S.run) generate({ atStep: 40 });
+  if (!S.run) generate({ atStep: 40, auto: true });
   const firstGen = () => Math.max(0, S.run.nPrompt - 1);
-  const ready = () => { if (!S.run) generate({ atStep: 40 }); else { stop(); if (S.cur < S.run.nPrompt) setCur(Math.min(S.run.nPrompt + 12, S.run.steps.length - 1)); } };
+  const ready = () => { if (!S.run) generate({ atStep: 40, auto: true }); else { stop(); if (S.cur < S.run.nPrompt) setCur(Math.min(S.run.nPrompt + 12, S.run.steps.length - 1)); } };
   // шаг, где модель выбрала НЕ фаворита (текст тура говорит «обычно фаворит, но не всегда»)
   const notFavourite = () => {
     const st = S.run.steps;
@@ -1244,7 +1245,8 @@ function shareMenu() {
     const url = location.href, gen = S.run ? S.cur - Math.max(0, S.run.nPrompt - 1) + 1 : 0;
     const what = !S.run ? t('share.empty') : gen > 0 ? t('share.desc', { n: gen }) : t('share.descStart');
     const text = t('share.text'), u = encodeURIComponent(url), tx = encodeURIComponent(text);
-    pop.innerHTML = `<div class="cc-mod info-card"><div class="ic-title">${t('share.title')}</div><p>${what}</p>` +
+    // в ссылке записан текст человека (слова заказа или начало): говорим об этом прямо, до копирования
+    pop.innerHTML = `<div class="cc-mod info-card"><div class="ic-title">${t('share.title')}</div><p>${what}${S.run ? ' ' + t('share.private') : ''}</p>` +
       `<div class="sh-row"><input class="sh-url" readonly value="${esc(url)}" aria-label="link"><button class="sh-copy">${t('share.copy')}</button></div>` +
       `<div class="sh-via">${t('share.via')}</div>` +
       `<div class="sh-apps"><a target="_blank" rel="noopener" href="https://x.com/intent/post?text=${tx}&url=${u}">X</a>` +

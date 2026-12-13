@@ -96,8 +96,8 @@ export const PICKS4 = [
   ['run, dog, fast', 148], ['fly, kite, red', 51], ['play, ball, happy', 187], ['robot, moon', 298],
 ];
 
-// Счётчик прогонов на главной: после каждой готовой истории — анонимный «+1» на наш же сервер (tensorlupa.com/api/run).
-// Отправляется только случайный номер браузера (localStorage), без текста и слов. Пересчёты от ползунков не считаются —
+// Счётчик прогонов на главной: после истории, которую человек запустил сам (не ссылка и не тур), — анонимный «+1» на наш же сервер (tensorlupa.com/api/run).
+// Отправляется только случайный номер браузера (localStorage), без текста и слов и без адреса страницы (no-referrer). Пересчёты от ползунков не считаются —
 // иначе одно движение дало бы сотню «прогонов». На локальном сервере разработки не отправляется.
 export function countRun() {
   // не считаем локальный сервер разработки, адреса домашней сети (студию смотрят с телефона по Wi-Fi) и
@@ -115,7 +115,7 @@ export function countRun() {
     let id = null;
     try { id = localStorage.getItem('mq.uid'); if (!id) { id = uid(); localStorage.setItem('mq.uid', id); } }
     catch { id = (countRun.tmp ||= uid()); }   // без хранилища — номер только на эту загрузку
-    fetch('/api/run', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id }), keepalive: true }).catch(() => {});
+    fetch('/api/run', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id }), keepalive: true, referrerPolicy: 'no-referrer' }).catch(() => {});
   } catch (e) { console.warn(e); }
 }
 
