@@ -55,8 +55,9 @@ A source not in this list must be checked (opened, title and authors confirmed) 
 
 micro-qwen4-UMoLT: weights https://huggingface.co/olanokhin/micro-qwen4-umolt, code https://github.com/olanokhin/micro-qwen4-umolt (public since 2026-12-13).
 
-### micro-qwen3 (not published yet)
+micro-qwen3: weights https://huggingface.co/olanokhin/micro-qwen3 (public since 2026-11-23); the board code, the
+browser flasher and the Colab recipe are in https://github.com/olanokhin/micro-qwen3-esp32. There is no public
+`github.com/olanokhin/micro-qwen3` repository: do not link to it.
 
-Link mentions of micro-qwen3 to `https://huggingface.co/olanokhin/micro-qwen3` (model) or
-`https://github.com/olanokhin/micro-qwen3` (code). Until they are published, `pending-external.json` makes the
-build show these mentions as plain text.
+`pending-external.json` lists external addresses that are not published yet; the build shows links to them as
+plain text until they are removed from the list.

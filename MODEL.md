@@ -45,7 +45,7 @@ Training code, firmware and the C core: https://github.com/olanokhin/micro-qwen3
   parameters.
 - Training: 514M tokens of TinyStories V2, then 120M tokens of TinyStoriesInstruct orders (words, features such as
   dialogue or a moral), then quantization-aware training for the 4-bit format of the board.
-- On an ESP32-S3 the 4-bit version writes 35.6 tokens per second on one core, 33.6 while streaming over Wi-Fi.
+- On an ESP32-S3 the 4-bit version writes 41.4 tokens per second on both cores (37.9 while streaming over Wi-Fi), 35.6 on one core.
 - Contains no Qwen weights.
 - Weights: https://huggingface.co/olanokhin/micro-qwen4-umolt. Training code, board firmware and the decision records: https://github.com/olanokhin/micro-qwen4-umolt.
 

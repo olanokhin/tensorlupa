@@ -25,7 +25,7 @@ the name the model could pass for a small copy of Qwen, and it is not one.
 | vocabulary | 4,096 text tokens, `<\|endoftext\|>` and 31 slots for order markers (13 used) |
 | context | 512 tokens |
 | weights in the studio | 8-bit, 15.6 MB |
-| on the board | 4-bit (W4R) after quantization-aware training; it writes 35.6 tokens per second on one core of an ESP32-S3 microcontroller, 33.6 while streaming over Wi-Fi |
+| on the board | 4-bit (W4R) after quantization-aware training; it writes 41.4 tokens per second on both cores of an ESP32-S3 microcontroller (37.9 while streaming over Wi-Fi), 35.6 on one core |
 | training | 514M tokens of TinyStories V2, then 120M tokens of TinyStoriesInstruct orders |
 | weights and code | [Hugging Face](https://huggingface.co/olanokhin/micro-qwen4-umolt), [GitHub](https://github.com/olanokhin/micro-qwen4-umolt): training in MLX, the board firmware, the decision records |
 
