@@ -226,3 +226,19 @@ loaded there at all.
   an iPhone runs the page 50 to 70 times slower.
 - Tokens, glass, buttons, sliders, token pills, links to Docs and the glossary rules are the same as on a big
   screen. Do not restyle them for the phone; only sizes change.
+
+## Site pages
+
+Pages outside the studio (home, `/flash`, `/contact`, `/impressum`, `/datenschutz`, 404) share `landing.css`: the
+same dark background, glass and type as the studio, with one wide text column.
+
+- **Footer:** every page ends with the same footer. The first row is the author line and the profile links; the
+  second, `.foot-legal`, is Impressum, Privacy and Contact, in this order. The studio has no footer: the same three
+  links sit at the bottom of About (`.ab-legal`); in Docs they come from `docsite/src/components/Footer.astro`.
+- **Legal pages** (`.legal`): German first, because it is the binding text, then English on the same page, switched
+  by two buttons at the top (`.legal-langs`). No Russian version. Footer links in other languages point to
+  `datenschutz#en`. The Datenschutz describes only what is live: a new server feature, a new provider or anything
+  new kept in the browser changes that page in the same commit.
+- **Forms** (`.cf`): fields are dark and inset like the studio's fields, 16px type so iOS does not zoom, the label
+  above the field, "optional" in a dim small note. One primary button; the status line to its right says what
+  happened in plain words (amber for done, red for an error). A hidden trap field (`.cf-trap`) catches bots.

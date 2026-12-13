@@ -97,7 +97,7 @@ export const PICKS4 = [
 ];
 
 // Счётчик прогонов на главной: после истории, которую человек запустил сам (не ссылка и не тур), — анонимный «+1» на наш же сервер (tensorlupa.com/api/run).
-// Отправляется только случайный номер браузера (localStorage), без текста и слов и без адреса страницы (no-referrer). Пересчёты от ползунков не считаются —
+// Не отправляется ничего: ни номера браузера, ни текста и слов, ни адреса страницы (no-referrer). Пересчёты от ползунков не считаются —
 // иначе одно движение дало бы сотню «прогонов». На локальном сервере разработки не отправляется.
 export function countRun() {
   // не считаем локальный сервер разработки, адреса домашней сети (студию смотрят с телефона по Wi-Fi) и
@@ -108,16 +108,11 @@ export function countRun() {
   // Свои устройства и проверки сайта можно исключить из счёта: localStorage.setItem('mq.nocount', '1').
   // Признак webdriver ловит не всё: часть автоматических браузеров его прячет.
   try { if (localStorage.getItem('mq.nocount')) return; } catch { /* без хранилища считаем как обычно */ }
-  // Счётчик не должен мешать истории ни при каких условиях. crypto.randomUUID есть только на https: без него
-  // вызов бросал исключение и обрывал генерацию до показа первого шага.
-  try {
-    const uid = () => (crypto.randomUUID ? crypto.randomUUID().replace(/-/g, '') : Array.from(crypto.getRandomValues(new Uint8Array(16)), (x) => x.toString(16).padStart(2, '0')).join(''));
-    let id = null;
-    try { id = localStorage.getItem('mq.uid'); if (!id) { id = uid(); localStorage.setItem('mq.uid', id); } }
-    catch { id = (countRun.tmp ||= uid()); }   // без хранилища — номер только на эту загрузку
-    fetch('/api/run', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id }), keepalive: true, referrerPolicy: 'no-referrer' }).catch(() => {});
-  } catch (e) { console.warn(e); }
+  // Счётчик не должен мешать истории ни при каких условиях.
+  try { fetch('/api/run', { method: 'POST', keepalive: true, referrerPolicy: 'no-referrer' }).catch(() => {}); } catch (e) { console.warn(e); }
 }
+// До 2026-12 счётчик хранил в браузере случайный номер (mq.uid). Он больше не нужен: стираем его у тех, кто заходил раньше.
+try { localStorage.removeItem('mq.uid'); } catch { /* без хранилища нечего стирать */ }
 
 // вероятности из логитов при температуре T (по всему словарю, как полоса логитов в Лабе)
 export function softmaxT(l, T) {

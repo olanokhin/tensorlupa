@@ -13,6 +13,7 @@ const has = (f) => existsSync(join(DIST, f)) && statSync(join(DIST, f)).size > 0
 const need = (f, why) => { if (!has(f)) errs.push(`missing ${f}${why ? ` (${why})` : ''}`); };
 
 for (const f of ['index.html', 'studio.html', 'flash.html', '404.html', 'ru/index.html', 'ru/studio.html',
+  'impressum.html', 'datenschutz.html', 'contact.html', 'ru/contact.html', 'contact.js',
   'docs/index.html', 'ru/docs/index.html', 'docs/pages.json', 'favicon.svg', 'robots.txt', 'sitemap.xml']) need(f, 'page');
 
 for (const f of ['engine/engine.js', 'engine/engine4.js', 'engine/mqviz.js', 'engine/mq4viz.js']) need(f, 'engine');

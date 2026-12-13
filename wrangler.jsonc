@@ -1,6 +1,6 @@
 // TensorLupa на Cloudflare: статический сайт (Worker со статическими файлами). Файлы собирает scripts/deploy.sh в dist/.
 // /studio отдаёт studio.html (html_handling), запросы к статике бесплатны и без лимита трафика.
-// Серверный код — worker/index.js: счётчик прогонов (/api/run, /api/stats); позже обратная связь, регистрация, репетитор.
+// Серверный код — worker/index.js: счётчик прогонов (/api/run, /api/stats), форма связи (/api/contact); позже регистрация, репетитор.
 {
   "name": "tensorlupa",
   "compatibility_date": "2026-11-01",
@@ -8,6 +8,9 @@
   "assets": { "directory": "./dist", "binding": "ASSETS", "html_handling": "auto-trailing-slash", "not_found_handling": "404-page" },
   "durable_objects": { "bindings": [{ "name": "COUNTER", "class_name": "Counter" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Counter"] }],
+  // форма связи: письмо уходит на подтверждённый в Email Routing адрес. Сам адрес не в репозитории, а в секрете
+  // воркера: wrangler secret put CONTACT_TO. Отправитель form@tensorlupa.com (домен с включённым Email Routing)
+  "send_email": [{ "name": "MAIL" }],
   "workers_dev": true,
   "routes": [
     { "pattern": "tensorlupa.com", "custom_domain": true },

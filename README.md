@@ -59,8 +59,9 @@ design: [How micro-qwen4 was made](https://tensorlupa.com/docs/model/how-micro-q
   replays browser runs in a native build of the same C code: logits agree to about 10⁻⁶ and every token matches.
 - **Everything stays in your browser:** the model (1.14 MB, or 0.68 MB for the 4-bit version) and the engine
   (64 KB) are downloaded once (micro-qwen4-UMoLT: 15.6 MB and 92 KB); the page
-  makes no requests to third-party servers. After each finished story the studio sends one anonymous "+1" to
-  tensorlupa.com itself (a random browser id, no text or words) for the counters on the landing page.
+  makes no requests to third-party servers and sets no cookies. After a story you started yourself the studio sends
+  an empty "+1" to tensorlupa.com itself (no id, no text or words) for the run counter on the landing page.
+  Details: [Datenschutz](https://tensorlupa.com/datenschutz).
 
 ## What you can do
 

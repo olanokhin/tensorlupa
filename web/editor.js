@@ -1222,7 +1222,11 @@ function aboutMenu() {
   pop.innerHTML = `<div class="cc-mod info-card ab-head"><div class="ab-name">TensorLupa</div><div class="ab-tag">${t('about.tagline')}</div><p>${t('about.lead')}</p></div>` +
     `<div class="cc-mod info-card"><p>${t('about.model')}</p></div>` +
     `<div class="cc-mod info-card"><div class="ic-title">${t('about.links')}</div><div class="ab-links">${links}</div></div>` +
-    `<div class="cc-mod info-card ab-foot"><span>${t('about.by')}</span><span>${t('about.free')}</span></div>`;
+    `<div class="cc-mod info-card ab-foot"><span>${t('about.by')}</span><span>${t('about.free')}</span></div>` +
+    // правовые страницы: Impressum и Datenschutz только на немецком и английском, связь на языке студии
+    `<div class="cc-mod info-card ab-foot ab-legal"><a href="/impressum" target="_blank" rel="noopener">${t('foot.imprint')}</a>` +
+    `<a href="/datenschutz#en" target="_blank" rel="noopener">${t('foot.privacy')}</a>` +
+    `<a href="/${lang === 'en' ? '' : lang + '/'}contact" target="_blank" rel="noopener">${t('foot.contact')}</a></div>`;
   const tb = document.createElement('button'); tb.className = 'cc-mod lang-item about-tour'; tb.textContent = t('tour.start');
   const rb = document.createElement('button'); rb.className = 'cc-mod lang-item about-tour'; rb.textContent = t('layout.reset'); rb.title = t('layout.reset.title');
   pop.append(tb, rb);

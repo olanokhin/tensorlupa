@@ -173,7 +173,6 @@ h3 { font-size: 18px; margin-bottom: 8px; }
 /* счётчик — число и подпись, без колец: дуга на круге читалась как «процент заполнения». Цвет — как у данных в студии:
    янтарный — истории, лиловый — люди */
 .ctr { display: flex; align-items: center; gap: 16px; --c: var(--amber); }
-.ctr-users { --c: var(--lilac); }
 .ctr-num { font: 600 clamp(44px, 5.2vw, 64px)/1 var(--mono); font-variant-numeric: tabular-nums; color: var(--c); transition: text-shadow 0.9s ease; }
 .ctr-num.up { text-shadow: 0 0 22px var(--c); transition-duration: 0.12s; }   /* значение выросло, пока страница открыта */
 .ctr-label { font-size: 15px; line-height: 1.4; color: var(--ink-2); max-width: 13em; }
@@ -253,3 +252,45 @@ h3 { font-size: 18px; margin-bottom: 8px; }
 .fc-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
 .fc-actions span { padding: 7px 16px; border-radius: 999px; font-size: 13px; font-weight: 500; background: #e8def8; color: #1d192b; }
 .fc-actions .fc-connect { background: #0b57d0; color: #fff; }
+
+/* ---------------------------------------------------------------- Impressum, Datenschutz, связь (impressum.html, datenschutz.html, contact.html)
+   Колонка текста как у /flash. Юридические страницы: немецкий (обязательный) и английский на одной странице, переключатель вверху */
+.legal { max-width: 760px; margin: 0 auto; padding: 8px 24px 40px; }
+.legal article + article { margin-top: 72px; padding-top: 48px; border-top: 1px solid rgba(255, 255, 255, 0.08); }
+.legal h1 { font-size: clamp(32px, 4.6vw, 44px); line-height: 1.1; letter-spacing: -0.02em; margin-bottom: 18px; max-width: none; }
+.legal h2 { font-size: 20px; line-height: 1.3; margin: 32px 0 10px; }
+.legal p, .legal address, .legal li { color: var(--ink-2); font-size: 16px; line-height: 1.6; font-style: normal; }
+.legal p + p { margin-top: 10px; }
+.legal address { color: var(--ink-1); }
+.legal address + p { margin-top: 10px; }
+.legal a { color: var(--ink-1); text-decoration: underline; text-decoration-color: rgba(236, 238, 242, 0.35); text-underline-offset: 3px; }
+.legal a:hover { text-decoration-color: var(--amber); }
+.legal-lede { font-size: 18px !important; color: var(--ink-1) !important; }
+.legal-note { font-size: 14px !important; color: var(--ink-3) !important; margin: 10px 0 18px; }
+.legal-more { margin-top: 32px !important; }
+.legal-langs { display: flex; gap: 6px; margin-bottom: 28px; }
+.legal-langs a { height: 32px; padding: 0 14px; display: inline-flex; align-items: center; border-radius: var(--r-control); font-size: 14px;
+  text-decoration: none; color: var(--ink-2); background: var(--glass); box-shadow: inset 0 0 0 1px var(--rim); }
+.legal-langs a:hover { color: var(--ink-1); }
+/* подвал: правовые ссылки отдельной строкой под ссылками на профили */
+.foot-legal { font-size: 14px; }
+.foot nav + .foot-legal { flex-basis: 100%; }
+
+/* форма связи */
+.cf { margin-top: 28px; display: grid; gap: 18px; }
+.cf label { display: grid; gap: 6px; font-size: 14px; color: var(--ink-2); }
+.cf label small { color: var(--ink-3); font-size: 13px; }
+.cf input, .cf textarea { width: 100%; font: 16px/1.5 var(--ui); color: var(--ink-1); padding: 10px 12px; border: 0; border-radius: var(--r-control);
+  background: rgba(0, 0, 0, 0.28); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12); }
+.cf textarea { min-height: 180px; resize: vertical; }
+.cf input:focus-visible, .cf textarea:focus-visible { outline: 2px solid var(--amber); outline-offset: 1px; }
+.cf-trap { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }   /* поле-ловушка для ботов */
+.cf-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; }
+.cf .btn-open { cursor: pointer; border: 0; font: 600 16px var(--ui); }
+.cf .btn-open:disabled { opacity: 0.6; cursor: default; }
+.cf-status { font-size: 15px; color: var(--ink-2); }
+.cf-status.ok { color: var(--amber); }
+.cf-status.err { color: #ff8f8f; }
+.cf-note { font-size: 14px !important; color: var(--ink-3) !important; }
+@media (max-width: 720px) { .legal { padding: 4px 16px 32px; } }
+.cf-mail { margin-top: 28px !important; }

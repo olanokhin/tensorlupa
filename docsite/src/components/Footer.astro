@@ -1,0 +1,19 @@
+---
+// Подвал Docs: стандартный подвал Starlight (листалка «назад / дальше») и под ним правовые ссылки, как на главной.
+// Impressum и Datenschutz только на немецком и английском (без /ru/), страница связи на языке Docs.
+import Default from '@astrojs/starlight/components/Footer.astro';
+const ru = Astro.url.pathname.startsWith('/ru/');
+---
+<Default />
+<nav class="tl-legal" aria-label={ru ? 'Правовая информация' : 'Legal'}>
+  <a href="/impressum">Impressum</a>
+  <a href="/datenschutz#en">{ru ? 'Конфиденциальность' : 'Privacy'}</a>
+  <a href={ru ? '/ru/contact' : '/contact'}>{ru ? 'Связаться' : 'Contact'}</a>
+</nav>
+
+<style>
+  .tl-legal { display: flex; flex-wrap: wrap; gap: 0.5rem 1.25rem; margin-top: 2.5rem; padding-top: 1rem;
+    border-top: 1px solid var(--sl-color-hairline); font-size: var(--sl-text-xs); }
+  .tl-legal a { color: var(--sl-color-gray-3); text-decoration: none; }
+  .tl-legal a:hover { color: var(--sl-color-white); text-decoration: underline; }
+</style>

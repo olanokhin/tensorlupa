@@ -1,15 +1,20 @@
 // TensorLupa на Cloudflare: статика отдаётся сама (assets), сюда приходят только /api/*.
-//   POST /api/run    {id}  — студия написала историю: +1 прогон; новый id — +1 человек
-//   GET  /api/stats        — { runs, users } для главной
+//   POST /api/run      — студия написала историю: +1 прогон. Тело не нужно, номер браузера не отправляется
+//   GET  /api/stats    — { runs } для главной
+//   POST /api/contact  — форма связи: письмо автору через привязку send_email (MAIL) на адрес CONTACT_TO
 // Счётчик — один Durable Object: он обрабатывает запросы строго по очереди, поэтому одновременные «+1» не теряются.
-// Личных данных нет: id — случайная строка из localStorage браузера, текст историй и слова не отправляются.
-// Защита от накрутки: не чаще LIMIT прогонов в минуту с одного id и с одного адреса (адрес хранится только в памяти
-// объекта, в виде хеша, и забывается через минуту).
+// Личных данных нет: хранится одно число. Текст историй, слова и адрес страницы не отправляются.
+// Защита от накрутки и спама: лимиты в минуту и в час с одного адреса. Адрес хранится только в памяти объекта,
+// в виде хеша, и забывается вместе с окном лимита. До 2026-12 счётчик хранил случайный номер браузера (mq.uid);
+// таблица с этими номерами удаляется при первом запуске объекта (см. constructor).
 
 import { DurableObject } from 'cloudflare:workers';
+import { EmailMessage } from 'cloudflare:email';
 
-const ID_RE = /^[a-z0-9]{16,40}$/;
-const LIMIT = 60;   // живой человек с кубиком до этого не доходит; ограничение только против скриптов
+const RUN_LIMIT = 60;        // прогонов в минуту с одного адреса: живой человек с кубиком до этого не доходит
+const MAIL_LIMIT = 5;        // писем в час с одного адреса
+const MAIL_DAY = 100;        // писем в сутки всего: чтобы бот с многих адресов не завалил ящик
+const SITES = /^https:\/\/(www\.)?tensorlupa\.com$|^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/;
 
 export default {
   async fetch(request, env) {
@@ -17,47 +22,94 @@ export default {
     if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(request);
     const stub = env.COUNTER.get(env.COUNTER.idFromName('global'));
     if (url.pathname === '/api/stats' && request.method === 'GET') {
-      const r = await stub.stats();
-      return json(r, { 'cache-control': 'public, max-age=30' });
+      return json(await stub.stats(), { 'cache-control': 'public, max-age=30' });
     }
+    const ip = await hash(request.headers.get('cf-connecting-ip') || '');
     if (url.pathname === '/api/run' && request.method === 'POST') {
-      let id = '';
-      try { id = String((await request.json()).id || ''); } catch { /* пустое тело */ }
-      if (!ID_RE.test(id)) return json({ ok: false }, {}, 400);
-      const ip = request.headers.get('cf-connecting-ip') || '';
-      const ok = await stub.run(id, await hash(ip));
+      const ok = await stub.run(ip);
       return json({ ok }, {}, ok ? 200 : 429);
     }
+    if (url.pathname === '/api/contact' && request.method === 'POST') return contact(request, env, stub, ip);
     return json({ error: 'not found' }, {}, 404);
   },
 };
+
+// Форма связи. Ответы: ok, invalid (поле не прошло проверку), limit (слишком часто), off (почта не настроена), fail.
+async function contact(request, env, stub, ip) {
+  const origin = request.headers.get('origin') || '';
+  if (!SITES.test(origin)) return json({ ok: false, error: 'origin' }, {}, 403);
+  let f = {};
+  try { f = await request.json(); } catch { /* пустое тело */ }
+  const s = (v, n) => String(v ?? '').replace(/\r\n?/g, '\n').trim().slice(0, n);
+  const name = s(f.name, 100).replace(/\s+/g, ' '), email = s(f.email, 254), message = s(f.message, 5000);
+  // ловушки для ботов: скрытое поле заполнено или форма отправлена быстрее, чем человек успел бы её прочитать.
+  // Боту отвечаем «ok», чтобы он не подбирал обход
+  if (f.website || !(Number(f.t) >= 3000)) return json({ ok: true });
+  if (!/^[^\s@<>()",;:]+@[^\s@<>()",;:]+\.[^\s@<>()",;:]{2,}$/.test(email) || message.length < 10) return json({ ok: false, error: 'invalid' }, {}, 400);
+  if (!env.MAIL || !env.CONTACT_TO) return json({ ok: false, error: 'off' }, {}, 503);
+  if (!(await stub.mail(ip))) return json({ ok: false, error: 'limit' }, {}, 429);
+  const from = env.CONTACT_FROM || 'form@tensorlupa.com';
+  const lang = /^[a-z]{2}$/.test(f.lang) ? f.lang : '';
+  const body = `${message}\n\n-- \n${name || '(no name)'} <${email}>\n${lang ? `lang: ${lang}\n` : ''}tensorlupa.com/contact\n`;
+  try {
+    await env.MAIL.send(new EmailMessage(from, env.CONTACT_TO, mime({ from, to: env.CONTACT_TO, replyTo: email, name, body })));
+    return json({ ok: true });
+  } catch (e) {
+    console.error('contact:', e && e.message);
+    return json({ ok: false, error: 'fail' }, {}, 502);
+  }
+}
+
+// Письмо в формате MIME: текст в base64, UTF-8. В заголовки идут только проверенные значения без переводов строк,
+// имя отправителя формы только внутри закодированной темы.
+function mime({ from, to, replyTo, name, body }) {
+  const b64 = (str) => { let bin = ''; for (const b of new TextEncoder().encode(str)) bin += String.fromCharCode(b); return btoa(bin); };
+  const lines = b64(body).match(/.{1,76}/g) || [];
+  return [
+    `From: TensorLupa <${from}>`,
+    `To: <${to}>`,
+    `Reply-To: <${replyTo}>`,
+    `Subject: =?UTF-8?B?${b64(`TensorLupa: ${name || replyTo}`)}?=`,
+    `Date: ${new Date().toUTCString().replace('GMT', '+0000')}`,
+    `Message-ID: <${crypto.randomUUID()}@tensorlupa.com>`,
+    'MIME-Version: 1.0',
+    'Content-Type: text/plain; charset=utf-8',
+    'Content-Transfer-Encoding: base64',
+    '',
+    ...lines,
+    '',
+  ].join('\r\n');
+}
 
 export class Counter extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env);
     this.sql = ctx.storage.sql;
-    this.sql.exec(`CREATE TABLE IF NOT EXISTS users (id TEXT PRIMARY KEY, first INTEGER, runs INTEGER);
+    this.sql.exec(`DROP TABLE IF EXISTS users;
                    CREATE TABLE IF NOT EXISTS totals (k TEXT PRIMARY KEY, v INTEGER);
                    INSERT OR IGNORE INTO totals VALUES ('runs', 0);`);
-    this.recent = new Map();                               // ключ → [минута, сколько] — только в памяти
+    this.recent = new Map();                               // ключ → { окно, сколько, когда забыть } — только в памяти
   }
-  limited(key, minute) {
+  // окно лимита: win — номер минуты, часа или суток, ms — его длина. Записи старше своего окна стираются не реже
+  // раза в 10 секунд, поэтому хеш адреса не живёт в памяти дольше окна (и не дольше жизни объекта)
+  limited(key, win, ms, limit) {
+    const now = Date.now();
+    if (now - (this.purged || 0) > 10000) { this.purged = now; for (const [k, v] of this.recent) if (v.exp <= now) this.recent.delete(k); }
     const r = this.recent.get(key);
-    if (!r || r[0] !== minute) { this.recent.set(key, [minute, 1]); return false; }
-    return ++r[1] > LIMIT;
+    if (!r || r.win !== win) { this.recent.set(key, { win, n: 1, exp: (win + 1) * ms }); return false; }
+    return ++r.n > limit;
   }
-  async run(id, ipHash) {
-    const minute = Math.floor(Date.now() / 60000);
-    if (this.recent.size > 5000) for (const [k, v] of this.recent) if (v[0] !== minute) this.recent.delete(k);
-    if (this.limited('u' + id, minute) || this.limited('a' + ipHash, minute)) return false;
-    this.sql.exec(`INSERT INTO users VALUES (?, ?, 1) ON CONFLICT(id) DO UPDATE SET runs = runs + 1`, id, Date.now());
+  async run(ipHash) {
+    if (this.limited('r' + ipHash, Math.floor(Date.now() / 60000), 60000, RUN_LIMIT)) return false;
     this.sql.exec(`UPDATE totals SET v = v + 1 WHERE k = 'runs'`);
     return true;
   }
+  async mail(ipHash) {
+    const H = 3600000, D = 86400000;
+    return !this.limited('m' + ipHash, Math.floor(Date.now() / H), H, MAIL_LIMIT) && !this.limited('mail-day', Math.floor(Date.now() / D), D, MAIL_DAY);
+  }
   async stats() {
-    const runs = this.sql.exec(`SELECT v FROM totals WHERE k = 'runs'`).one().v;
-    const users = this.sql.exec(`SELECT COUNT(*) AS n FROM users`).one().n;
-    return { runs, users };
+    return { runs: this.sql.exec(`SELECT v FROM totals WHERE k = 'runs'`).one().v };
   }
 }
 

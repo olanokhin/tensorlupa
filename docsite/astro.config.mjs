@@ -16,7 +16,7 @@ export default defineConfig({
       locales: { root: { label: 'English', lang: 'en' }, ru: { label: 'Русский', lang: 'ru' } },
       social: [{ icon: 'github', label: 'GitHub', href: 'https://github.com/olanokhin/tensorlupa' }],
       customCss: ['./src/styles/tensorlupa.css'],
-      components: { SocialIcons: './src/components/HeaderLinks.astro', SiteTitle: './src/components/SiteTitle.astro' },
+      components: { SocialIcons: './src/components/HeaderLinks.astro', SiteTitle: './src/components/SiteTitle.astro', Footer: './src/components/Footer.astro' },
       disable404Route: true,   // страница 404 — общая для сайта (web/404.html)
       sidebar: [
         { label: 'Start here', translations: { ru: 'С чего начать' }, items: [{ slug: 'docs', label: 'About the docs', translations: { ru: 'О документации' } }, { slug: 'docs/terms' }] },

@@ -71,8 +71,9 @@ import { LANGS, langUrl } from './i18n.js';
 // Числа набегают от нуля, когда полоса впервые видна; потом страница раз в 30 секунд спрашивает свежие значения
 // и докручивает разницу — счётчик живой, пока страница открыта.
 const nf = new Intl.NumberFormat(L);
-const nums = { runs: document.querySelector('.ctr-num[data-key="runs"]'), users: document.querySelector('.ctr-num[data-key="users"]') };
-const shown = { runs: 0, users: 0 };
+// одно число: сколько историй написано по просьбе посетителей (номера браузеров счётчик не хранит, «людей» не считает)
+const nums = { runs: document.querySelector('.ctr-num[data-key="runs"]') };
+const shown = { runs: 0 };
 let target = null, seen = false;
 function roll(key, to, ms) {
   const from = shown[key], t0 = performance.now(), el = nums[key];
@@ -86,11 +87,11 @@ function roll(key, to, ms) {
 }
 function render(first) {
   if (!target || !seen) return;
-  for (const k of ['runs', 'users']) {
+  for (const k of ['runs']) {
     if (!first && target[k] > shown[k]) { nums[k].classList.add('up'); setTimeout(() => nums[k].classList.remove('up'), 700); }   // вспышка: +1 вживую
     roll(k, target[k], first ? 1800 : 900);
   }
-  for (const k of ['runs', 'users']) document.querySelector(`.ctr-${k} .ctr-label`).textContent = t(`land.ctr.${k}`)(target[k]);
+  for (const k of ['runs']) document.querySelector(`.ctr-${k} .ctr-label`).textContent = t(`land.ctr.${k}`)(target[k]);
 }
 async function load(first) {
   try {
