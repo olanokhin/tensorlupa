@@ -20,6 +20,7 @@ node scripts/glossary.mjs   # таблица терминов и страниц�
 # выкладку (set -e на такие цепочки не действует), и сайт уходил без Docs. Последняя проверка — на тот же случай.
 (cd docsite && ./node_modules/.bin/astro build --silent)
 node scripts/pending-links.mjs docsite/dist
+node scripts/sitemap-lastmod.mjs docsite/dist/sitemap-0.xml   # даты изменения страниц Docs по git
 cp -R docsite/dist/. dist/
 test -f dist/docs/index.html || { echo "deploy: в сборке нет Docs, выкладка остановлена" >&2; exit 1; }
 node scripts/localize.mjs dist   # страницы на каждом языке (/, /studio, /ru/, /ru/studio) с текстами в HTML

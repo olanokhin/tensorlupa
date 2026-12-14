@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- лендинг, студия, /flash и страницы моделей на двух языках; страницы Docs — в /sitemap-index.xml (собирает Astro) -->
+<!-- лендинг, студия, /flash, страницы моделей, связь и поддержка на двух языках; страницы Docs — в /sitemap-index.xml (собирает Astro) -->
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
   <url><loc>https://tensorlupa.com/</loc><changefreq>weekly</changefreq><priority>1.0</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://tensorlupa.com/"/><xhtml:link rel="alternate" hreflang="ru" href="https://tensorlupa.com/ru/"/></url>
@@ -21,6 +21,10 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://tensorlupa.com/models/micro-qwen4-umolt"/><xhtml:link rel="alternate" hreflang="ru" href="https://tensorlupa.com/ru/models/micro-qwen4-umolt"/></url>
   <url><loc>https://tensorlupa.com/ru/models/micro-qwen4-umolt</loc><changefreq>monthly</changefreq><priority>0.6</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://tensorlupa.com/models/micro-qwen4-umolt"/><xhtml:link rel="alternate" hreflang="ru" href="https://tensorlupa.com/ru/models/micro-qwen4-umolt"/></url>
+  <url><loc>https://tensorlupa.com/contact</loc><changefreq>monthly</changefreq><priority>0.3</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://tensorlupa.com/contact"/><xhtml:link rel="alternate" hreflang="ru" href="https://tensorlupa.com/ru/contact"/></url>
+  <url><loc>https://tensorlupa.com/ru/contact</loc><changefreq>monthly</changefreq><priority>0.3</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://tensorlupa.com/contact"/><xhtml:link rel="alternate" hreflang="ru" href="https://tensorlupa.com/ru/contact"/></url>
   <url><loc>https://tensorlupa.com/support</loc><changefreq>monthly</changefreq><priority>0.3</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://tensorlupa.com/support"/><xhtml:link rel="alternate" hreflang="ru" href="https://tensorlupa.com/ru/support"/></url>
   <url><loc>https://tensorlupa.com/ru/support</loc><changefreq>monthly</changefreq><priority>0.3</priority>

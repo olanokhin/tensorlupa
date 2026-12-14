@@ -1,11 +1,12 @@
 ---
-// Подвал Docs: стандартный подвал Starlight (листалка «назад / дальше») и под ним правовые ссылки, как на главной.
+// Подвал Docs: стандартный подвал Starlight (дата правки, листалка «назад / дальше»), под ним автор и правовые ссылки, как на главной.
 // Impressum и Datenschutz только на немецком и английском (без /ru/), страница связи на языке Docs.
 import Default from '@astrojs/starlight/components/Footer.astro';
 const ru = Astro.url.pathname.startsWith('/ru/');
 ---
 <Default />
 <nav class="tl-legal" aria-label={ru ? 'Правовая информация' : 'Legal'}>
+  <a href="https://olanokhin.com/" rel="author">{ru ? 'Автор: Александр Анохин' : 'Made by Alex Anokhin'}</a>
   <a href="/impressum">Impressum</a>
   <a href="/datenschutz#en">{ru ? 'Конфиденциальность' : 'Privacy'}</a>
   <a href={ru ? '/ru/contact' : '/contact'}>{ru ? 'Связаться' : 'Contact'}</a>

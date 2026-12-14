@@ -44,6 +44,22 @@ for (const mf of ['firmware/manifest.json', 'firmware/manifest-q4.json']) {   //
   } else need(mf, '/flash');
 }
 
+// schema.org JSON-LD: every block parses, and the pages that must carry it do (scripts/jsonld.mjs)
+const ldPages = [];
+for (const f of ['index.html', 'ru/index.html', 'models/micro-qwen3.html', 'ru/models/micro-qwen4-umolt.html', 'docs/index.html', 'ru/docs/glossary/attention/index.html']) {
+  if (has(f) && !readFileSync(join(DIST, f), 'utf8').includes('application/ld+json')) errs.push(`${f}: no JSON-LD`);
+}
+(function walkLd(dir) {
+  for (const e of readdirSync(dir, { withFileTypes: true })) {
+    const p = join(dir, e.name);
+    if (e.isDirectory()) { walkLd(p); continue; }
+    if (!e.name.endsWith('.html')) continue;
+    for (const m of readFileSync(p, 'utf8').matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)) {
+      try { JSON.parse(m[1]); ldPages.push(p); } catch (err) { errs.push(`${relative(DIST, p)}: JSON-LD does not parse (${err.message})`); }
+    }
+  }
+})(DIST);
+
 let files = 0, bytes = 0;
 (function walk(dir) {
   for (const e of readdirSync(dir, { withFileTypes: true })) {
@@ -56,4 +72,4 @@ let files = 0, bytes = 0;
 })(DIST);
 
 if (errs.length) { for (const e of errs) console.error('dist: ' + e); console.error(`dist: ${errs.length} problems, stopped`); process.exit(1); }
-console.log(`dist: ${files} files, ${(bytes / 1e6).toFixed(1)} MB, complete (${named.length} model files, weights checked by sha256)`);
+console.log(`dist: ${files} files, ${(bytes / 1e6).toFixed(1)} MB, complete (${named.length} model files, weights checked by sha256; JSON-LD on ${ldPages.length} pages)`);

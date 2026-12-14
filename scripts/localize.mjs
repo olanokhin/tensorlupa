@@ -5,6 +5,7 @@
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 import vm from 'node:vm';
+import * as LD from './jsonld.mjs';
 
 const root = new URL('..', import.meta.url).pathname;
 const out = process.argv[2] || 'dist';
@@ -20,6 +21,15 @@ const PAGES = { 'index.html': { path: '', title: 'meta.land.title', desc: 'meta.
   'support.html': { path: 'support', title: 'meta.support.title', desc: 'meta.support.desc' },
   'models/micro-qwen3.html': { path: 'models/micro-qwen3', title: 'meta.mq3.title', desc: 'meta.mq3.desc' },
   'models/micro-qwen4-umolt.html': { path: 'models/micro-qwen4-umolt', title: 'meta.mq4.title', desc: 'meta.mq4.desc' } };
+// разметка schema.org (scripts/jsonld.mjs): лендинг — сайт и студия, страницы моделей — модель и «хлебные крошки»
+const HOME = { en: 'TensorLupa', ru: 'TensorLupa' };
+const GRAPH = {
+  'index.html': (l, g) => [LD.website(), LD.app(g('meta.land.desc')), LD.PERSON],
+  'models/micro-qwen3.html': (l, g) => [LD.model('micro-qwen3', l, g('meta.mq3.desc')), LD.PERSON,
+    LD.breadcrumbs([[HOME[l], LD.pageUrl(l, '')], ['micro-qwen3', LD.pageUrl(l, 'models/micro-qwen3')]])],
+  'models/micro-qwen4-umolt.html': (l, g) => [LD.model('micro-qwen4-umolt', l, g('meta.mq4.desc')), LD.PERSON,
+    LD.breadcrumbs([[HOME[l], LD.pageUrl(l, '')], ['micro-qwen4-UMoLT', LD.pageUrl(l, 'models/micro-qwen4-umolt')]])],
+};
 // Impressum и Datenschutz сюда не входят: это статичные страницы на немецком и английском, без русской версии
 
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -55,6 +65,8 @@ for (const [file, page] of Object.entries(PAGES)) {
         LANGS.map((x) => `<link rel="alternate" hreflang="${x}" href="${url(x, page.path)}">`).join('\n') +
         `\n<link rel="alternate" hreflang="x-default" href="${url('en', page.path)}">`)
       .replace(/<meta property="og:url" content="[^"]*">/, `<meta property="og:url" content="${url(l, page.path)}">\n<meta property="og:locale" content="${LOCALE[l]}">`);
+    html = html.replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>\n?/g, '');
+    if (GRAPH[file]) html = html.replace('</head>', LD.script(GRAPH[file](l, g)) + '\n</head>');
     const dir = l === 'en' ? out : `${out}/${l}`;
     mkdirSync(dirname(`${dir}/${file}`), { recursive: true });   // models/… лежит в подпапке
     writeFileSync(`${dir}/${file}`, html);
