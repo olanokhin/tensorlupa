@@ -3,17 +3,17 @@ title: Logit lens
 description: Reading what a language model would say in the middle of its layers, shown on real steps of micro-qwen3.
 ---
 
-**In one sentence:** the logit lens decodes the stream in the middle of the model as if it were the end, to see
+**In one sentence:** the logit lens decodes the residual stream in the middle of the model as if it were the last layer, to see
 what the model would say at that point.
 
 ## How it works
 
 Every [token](../token/) travels through the model as a list of 112 numbers, the
 [residual stream](../residual-stream/). Each layer adds its contribution to it. Only after the last layer does the
-model turn the stream into a score for every possible next token, the [logits](../logits/): it normalises the
+model turn the stream into a score for every possible next token, the [logits](../logits/): it normalizes the
 stream and multiplies it by the output table.
 
-The logit lens applies that same last step early. Take the stream after layer 1 or layer 2, normalise it, multiply
+The logit lens applies that same last step early. Take the stream after layer 1 or layer 2, normalize it, multiply
 it by the output table, and read the result as if it were the final answer. Nothing is trained for this; it simply
 reuses the model's own output layer. It works because every layer writes into the same stream that the output
 layer reads at the end.
@@ -33,7 +33,7 @@ the stream would say at each point:
 | after layer 3 | **dragon 97.7%**, princess 0.2%, knight 0.2% |
 
 For two layers the stream holds the most common continuations of "The" in children's stories: "The end", "The
-sun". Only the third layer brings in the context, a dragon was just mentioned, and the answer jumps to "dragon"
+sun". Only the third layer brings in the context (a dragon was just mentioned), and the answer jumps to "dragon"
 at 97.7%. The model wrote "dragon".
 
 ## A second step: what the lens cannot see
@@ -42,7 +42,7 @@ Three tokens earlier the story reached *"…she went to school and saw a"*. The 
 68.1%, cookie 2.2%, little 1.3%, and "dragon" only 0.3%. Yet the model wrote "dragon": in the final candidates it
 had 78% against 22% for "big".
 
-The difference is [logit bias](../logit-bias/). "dragon" was a requested word not used yet, so the studio added
+The difference is [logit bias](../logit-bias/). "dragon" was a keyword not used yet, so the studio added
 6.18 to its score after the model's own output. The lens shows the model alone, before any bias, before
 [temperature](../temperature/) and [top-k](../top-k/), at temperature 1. Comparing the lens after the last layer
 with the final candidates shows exactly how much of a choice came from the model and how much from the rules
@@ -52,8 +52,8 @@ around it.
 
 ![The Model panel with the residual stream plate after layer 2 selected, and the card with its logit lens: sun 32%, end 31%, big 7%](../../../../assets/logit-lens-studio.webp)
 
-In **Lab**, click a glass plate of the residual stream in the 3D **Model** view. The info card in the Model
-panel and the inspector on the right show "logit lens: what the model would say if it stopped here" with the top
+In the Lab, click a glass plate of the residual stream in the 3D view of the **Model** panel. The info card in the Model
+panel and the step card on the right show "logit lens: what the model would say if it stopped here" with the top
 guesses at that point. Click the plates
 one after another to watch the guess form layer by layer, and compare them with the **Logits** panel.
 
@@ -76,8 +76,8 @@ In each, click the plates after layer 1, 2 and 3 and compare the lens with the f
 ## A bit of history
 
 The name comes from a 2020 blog post by the researcher known as nostalgebraist, who decoded the middle layers of
-GPT-2 this way and saw its guesses sharpen layer by layer. The idea relies on the
-[residual stream](../residual-stream/) view of a transformer, described in Anthropic's
+GPT-2 this way and saw its guesses sharpen layer by layer. The idea fits the
+[residual stream](../residual-stream/) view of a transformer, described later in Anthropic's
 [A Mathematical Framework for Transformer Circuits](https://transformer-circuits.pub/2021/framework/index.html)
 (2021), where every layer reads from and writes to one shared stream.
 

@@ -52,7 +52,7 @@ of its attention on the first "Lily", 32 tokens earlier.
 
 ## Weights and contribution
 
-A high weight means a token was looked at, not that much was taken from it. The studio has two views:
+A high weight means a token was looked at, not that a lot was taken from it. The studio has two views:
 **weights** shows where a head looks, and **value-weighted** shows how much each token actually contributes,
 because some values are tiny. See [attention head](../attention-head/) for the details.
 
@@ -64,8 +64,8 @@ Every new token compares itself with all earlier tokens. The 10th token makes 10
 
 The studio shows this in a small chart next to the attention view. In micro-qwen3 the layers outside attention
 do about 1.1 million multiply-adds per token. Attention is a small share at the start of a story; by token 256,
-the longest text the model can read, it is about 27% of the work, and it would overtake the rest at about 1,400
-tokens. In large models with long contexts, attention is where most of the cost goes.
+the longest text the model can read, it is about 27% of the work of that token, and per token it would overtake the
+rest at about 700 tokens. In large models with long contexts, attention is where most of the cost goes.
 
 ## Where it is in the studio
 

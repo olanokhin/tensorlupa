@@ -71,7 +71,7 @@ To add a language: add its code to `LANGS` in the source and fill `word` and `ti
 
 **token**
 
-- en: A token is a piece of text the model reads and writes: a whole word, part of a word or a sign. micro-qwen3 knows 4,096 of them.
+- en: A token is a piece of text the model reads and writes: a whole word, part of a word or a punctuation mark. micro-qwen3 knows 4,096 of them.
 - ru: Token · токен. Кусочек текста, который модель читает и пишет: целое слово, часть слова или знак. micro-qwen3 знает 4096 токенов.
 
 **prompt**
@@ -86,13 +86,13 @@ To add a language: add its code to `LANGS` in the source and fill `word` and `ti
 
 **Gated DeltaNet**
 
-- en: Gated DeltaNet is a layer with a memory of fixed size instead of a cache of all tokens: at every token part of the memory fades (decay) and the new token is written into it (β). Reading it costs the same at token 10 and at token 500.
+- en: Gated DeltaNet is a layer with a memory of fixed size instead of a cache of all tokens: at every token, part of the memory fades (decay) and the new token is written into it (β). Reading it costs the same at token 10 and at token 500.
 - ru: Gated DeltaNet · Gated DeltaNet. Слой с памятью постоянного размера вместо кэша всех токенов: на каждом токене часть памяти гаснет (decay), а новый токен в неё записывается (β). Читать её одинаково дёшево и на 10-м, и на 500-м токене.
 
 **mixture of experts (MoE)**
 
 - en: Instead of one MLP a layer has many smaller ones, the experts. A router scores them for every token and only the best few run; a shared expert runs always. micro-qwen4-UMoLT: 24 experts, 2 per token.
-- ru: Mixture of experts (MoE) · смесь экспертов. Вместо одного MLP в слое много маленьких, эксперты. Роутер оценивает их для каждого токена, и работают только лучшие; общий эксперт работает всегда. У micro-qwen4-UMoLT 24 эксперта, по 2 на токен.
+- ru: Mixture of experts (MoE) · смесь экспертов. Вместо одного MLP в слое много маленьких, их называют экспертами. Роутер оценивает их для каждого токена, и работают только лучшие; общий эксперт работает всегда. У micro-qwen4-UMoLT 24 эксперта, по 2 на токен.
 
 **loop memory**
 
@@ -151,8 +151,8 @@ To add a language: add its code to `LANGS` in the source and fill `word` and `ti
 
 **attention head**
 
-- en: An attention head is one independent way of looking back. Each layer has four heads, and each learns to notice different things.
-- ru: Attention head · голова. Один независимый способ оглядываться назад. В каждом слое четыре головы, и каждая учится замечать своё.
+- en: An attention head is one independent way of looking back. Each attention layer has four heads, and each learns to notice different things.
+- ru: Attention head · голова. Один независимый способ оглядываться назад. В каждом слое attention четыре головы, и каждая учится замечать своё.
 
 **attention weights**
 
@@ -191,13 +191,13 @@ To add a language: add its code to `LANGS` in the source and fill `word` and `ti
 
 **MLP**
 
-- en: The MLP is the second half of each layer: 336 neurons per layer that react to patterns and push certain next words up or down.
-- ru: MLP · многослойный перцептрон. Вторая половина каждого слоя. 336 нейронов на слой реагируют на шаблоны и подталкивают одни следующие слова вверх, другие вниз.
+- en: The MLP is the second half of each layer: neurons that react to patterns and push certain next words up or down (336 per layer in micro-qwen3).
+- ru: MLP · многослойный перцептрон. Вторая половина каждого слоя: нейроны, которые реагируют на шаблоны и подталкивают одни следующие слова вверх, другие вниз (у micro-qwen3 их 336 на слой).
 
 **SwiGLU**
 
 - en: SwiGLU is how the MLP is built: the input is expanded twice, as a signal and as a gate, and the gate decides how much of each signal passes.
-- ru: SwiGLU · MLP с затвором. Устройство MLP: вход разворачивается дважды, как сигнал и как затвор, и затвор решает, сколько каждого сигнала пройдёт.
+- ru: SwiGLU · MLP с затвором. Устройство MLP: вход дважды превращается в более длинный список чисел, в сигнал и в затвор, и затвор решает, сколько каждого сигнала пройдёт.
 
 **logit lens**
 

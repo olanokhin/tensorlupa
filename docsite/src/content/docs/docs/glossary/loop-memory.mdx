@@ -1,6 +1,6 @@
 ---
 title: Loop memory
-description: How micro-qwen4-UMoLT gets the effect of running its layers again in one pass, with a memory every token leaves after layer 3 that layers 2 and 5 read, the passes of training step by step, and a real step where this memory writes the word.
+description: "How micro-qwen4-UMoLT gets the effect of running its layers again in one pass: every token leaves a memory after layer 3, and layers 2 and 5 read it. The passes of training step by step, and a real step where this memory decides the word."
 ---
 
 **In one sentence:** micro-qwen4-UMoLT loops in one pass: after the first three layers each token leaves a memory, and
@@ -17,13 +17,13 @@ micro-qwen4-UMoLT gets a similar effect in one pass. Its 5 layers are split in t
    normalized and kept: 192 numbers, the token's **loop memory**. It is what the first three layers understood
    about this token in its context.
 2. The **decoder**, layers 4 and 5. Layer 5 works like [attention](../attention/), with one difference: it does
-   not look at the ordinary keys and values of earlier tokens. It makes its keys and values from their loop
-   memories, of all tokens so far, the current one included.
+   not look at the ordinary keys and values of earlier tokens. It makes its keys and values from the loop
+   memories of all tokens so far, the current one included.
 
 Two layers read the memory:
 
 - **Layer 2**, the attention inside the encoder. For the earlier tokens it takes keys and values made from their loop
-  memory, and for the current token its own. This is the loop itself: what the encoder understood about the earlier
+  memory, and for the current token, keys and values from its own stream. This is the loop itself: what the encoder understood about the earlier
   tokens comes back into the encoder.
 - **Layer 5**, the decoder. It reads only memories, so it sees not the raw words but what the encoder made of them.
 
@@ -112,14 +112,14 @@ change?
 
 ## In micro-qwen4-UMoLT
 
-- The loops are not part of Qwen: the rest of the model follows Qwen's hybrid design, and the author added U-MoLT on
+- The loops are not part of Qwen: the rest of the model follows Qwen's hybrid design, and we added U-MoLT on
   top of it. Hence the -UMoLT in the model's name.
 - Encoder of 3 layers and decoder of 2, so the loop memory is taken after layer 3. This split is called U-MoLT
   3+2.
 - The loop memory of a token is 192 numbers; layers 2 and 5 read it, each with 4 heads.
 - In training every text goes through the loop twice; in generation one pass per token is enough.
 - On the full training text the loop improved quality by 1.5% (0.4201 against 0.4264 bits per byte). The price:
-  5.8% of the speed on an ESP32-S3 microcontroller (35.7 against 37.9 tokens per second), and training that is 1.9
+  5.8% of the speed on an ESP32-S3 microcontroller (35.7 against 37.9 tokens per second, one core, Wi-Fi off, before QAT), and training that is 1.9
   times slower.
 
 ## A bit of history

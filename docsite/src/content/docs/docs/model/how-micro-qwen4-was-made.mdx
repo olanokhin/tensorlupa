@@ -13,7 +13,7 @@ each with the number that decided it.
 
 Most numbers are **bits per byte (bpb)** on held-out stories: how many bits the model needs, on average, to predict
 each byte of text it has not seen. Lower is better. Unless a fork says otherwise, every option was trained on
-120M tokens of TinyStories V2, which we measured to be enough for the order of the options to stop changing. A
+120M tokens of TinyStories V2, which we measured to be enough for the ranking of the options to stop changing. A
 difference counted when it was above 0.002, the spread we measured between seeds; later every comparison moved to
 three seeds. Numbers from different forks are not comparable: the base kept improving between them.
 
@@ -126,7 +126,7 @@ working at each token.
 <li><span class="tr-name">a shared expert and 32 experts of 128, k 3</span><span class="tr-val">0.4965</span></li>
 </ul>
 
-The model grew to 15 million parameters, while a token still reads only a few of them.
+The model grew to 15 million parameters, while a token still reads only about 3 million of them.
 
 ## Vocabulary
 
@@ -237,11 +237,11 @@ A request the model follows half the time is worse than no request: the user ask
 
 ## Teaching the orders without forgetting the stories
 
-The instruction stage, 120M tokens. The two numbers: how many stories had all requested words, and the quality on
+The instruction stage, 120M tokens. The two numbers: how many stories had all keywords, and the quality on
 ordinary stories, where the base had 0.4201.
 
 <ul class="tr-branches">
-<li><span class="tr-name">orders only</span><span class="tr-val">52.7%</span><span class="tr-note">0.4929: the model forgot much of its stories</span></li>
+<li><span class="tr-name">orders only</span><span class="tr-val">52.7%</span><span class="tr-note">0.4929: the model forgot a lot about plain stories</span></li>
 <li><span class="tr-name">orders, with the plot or the sentence left out half the time</span><span class="tr-val">37.6%</span></li>
 <li><span class="tr-name">orders only in the studio's form: words and four switches</span><span class="tr-val">36.5%</span></li>
 <li class="tr-win"><span class="tr-name">orders, plus 3 windows of plain stories in every 32</span><span class="tr-val">48.6%</span><span class="tr-note">0.4371</span></li>

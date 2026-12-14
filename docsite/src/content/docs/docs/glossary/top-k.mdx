@@ -17,7 +17,7 @@ Top-k cuts the tail off before the draw:
 2. Keep the K best, drop the rest.
 3. Share the 100% among the K that are left, and [sample](../sampling/) from them.
 
-Top-k 1 keeps only the favourite: that is greedy decoding, with no randomness at all. A large K changes almost
+Top-k 1 keeps only the favorite: that is greedy decoding, with no randomness at all. A large K changes almost
 nothing. Top-k works together with [temperature](../temperature/): temperature reshapes the chances, top-k decides
 who takes part.
 
@@ -39,7 +39,7 @@ applies after top-k, drops the weakest of them too. That is why the studio shows
 
 The cut changes the draw and so the story. With the same seed and the other settings at their defaults:
 
-- **top-k 1:** *"…The dragon was very big and had a long tail."* (always the favourite)
+- **top-k 1:** *"…The dragon was very big and had a long tail."* (always the favorite)
 - **top-k 5:** *"…The dragon was big and shiny, and Lily wanted to be friends with it. When she got to school…"*
 - **top-k 40 and top-k 64:** *"…The dragon was big and shiny, and Lily wanted to be friends with it. The dragon was
   scared and didn't know what to do."* (the same story both times)
@@ -52,7 +52,7 @@ the top 5 about 3.4%. Only 3 of the 133 drawn tokens came from beyond the top 5.
 ![The top-k slider in the Sampling card](../../../../assets/top-k-studio.webp)
 
 The **top-k** slider is the second one in the **Sampling** card, in both Guide and Lab. It goes from 1 to 64; the
-default is 40. In the Lab, the logits strip greys out the candidates that fall outside top-k.
+default is 40. In the Lab, the **Logits** panel grays out the candidates that fall outside top-k.
 
 ## Try it
 
@@ -66,7 +66,7 @@ We measured top-k 10, 20, 40 and 64 on 300 stories each (100 orders of three wor
 3 seeds each), with the studio defaults: 8-bit weights, [temperature](../temperature/) 0.6, [min-p](../min-p/)
 0.02 and the [repetition penalty](../repetition-penalty/) on:
 
-| Top-k | Requested words used | Stories with an invented word | Story ends on its own | Diversity |
+| Top-k | Keywords used | Stories with an invented word | Story ends on its own | Diversity |
 | --- | --- | --- | --- | --- |
 | 10 | 99.7% | 3.3% | 82% | 0.731 |
 | 20 | 99.9% | 1.0% | 83% | 0.730 |
@@ -74,7 +74,7 @@ We measured top-k 10, 20, 40 and 64 on 300 stories each (100 orders of three wor
 | 64 | 99.8% | 1.0% | 84% | 0.729 |
 
 From 20 to 64 it barely matters: after [instruction tuning](../instruct/) the real choice at a step is among 3 to
-5 tokens anyway, and min-p already removes the tail that top-k would cut. At top-k 10 more stories had an invented
+5 tokens anyway, and min-p already removes the tail that top-k would cut. With top-k 10, more stories had an invented
 word, 10 against 3 out of 300; that is too few stories to say that a tight top-k does harm, but it clearly does
 not help. Temperature matters much more.
 
@@ -94,7 +94,7 @@ smallest set of tokens that together hold a chosen share of the chance, instead 
 - [Sampling](../sampling/): the draw that top-k limits.
 - [Temperature](../temperature/): reshapes the chances of the candidates that are left.
 - [Seed](../seed/): fixes the random numbers of the draw.
-- [Min-p](../min-p/): cuts the tail relative to the favourite, after top-k.
+- [Min-p](../min-p/): cuts the tail relative to the favorite, after top-k.
 
 ## References
 

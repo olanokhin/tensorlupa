@@ -28,14 +28,14 @@ More rules, each one found by tracing the invented words the penalty used to cau
 - A piece in the middle of a word is never penalized. Spelling a word to the end is the job of the
   [constrained decoding](../fsm/) automaton.
 - The words you asked for are never penalized: the dragon of the story is supposed to come back. When the penalty
-  hit the start of a requested word, the model glued its tail onto another start, as in "playrobe".
+  hit the start of a keyword, the model glued its tail onto another start, as in "playrobe".
 - When a piece with a leading space is penalized (" B"), the same piece without the space ("B") gets the same
   penalty. Otherwise the model glued the word onto the one before it: "HappyBree".
 - The penalty works in both modes, Instruct and Completion.
 
 The list comes from a table of phrase counts built from the training corpus, about 2.3 MB. The studio loads it
-only when you switch the penalty on. A table of counts like this is a Markov chain; used on its own to guess the
-next token, it does about 10 points worse than the model ([How well it guesses the next token](../../model/next-token/)).
+only when the penalty is on. A table of counts like this is a Markov chain; used on its own to guess the
+next token, it guesses the next token right about 10 percentage points less often than the model ([How well it guesses the next token](../../model/next-token/)).
 
 ## A real loop, off and on
 
@@ -70,7 +70,7 @@ Measured on 300 stories (100 orders the model had never seen, 3 seeds each), [te
 counts as looping when more than 10% of its phrases are repeats.
 
 It does not catch a repeat that is not yet a repeated phrase: "very tall and tall" is written once, so it passes.
-Repeats of the requested words are allowed on purpose. It cannot fix loops of meaning either ("The wind made the
+Repeats of the keywords are allowed on purpose. It cannot fix loops of meaning either ("The wind made the
 wind strong").
 
 The penalty is on by default, for both the 8-bit and the 4-bit weights.

@@ -50,7 +50,7 @@ numbers differ a little from the final candidates in the studio, which use [temp
 [top-k](../top-k/).
 
 The stream also grows as layers add to it. Take its length (the size of the 112-number vector) after the embedding
-as 1.0: after the three layers it is 2.0, 2.9 and 4.9 times that. This is why every block reads the stream through
+as 1.0: at this step, after the three layers it is 2.0, 2.9 and 4.9 times that. This is why every block reads the stream through
 [RMSNorm](../rmsnorm/), which brings it back to one scale.
 
 ## Where it is in the studio
@@ -58,10 +58,10 @@ as 1.0: after the three layers it is 2.0, 2.9 and 4.9 times that. This is why ev
 ![The Model panel with the residual stream plate after layer 2 selected, and the card with its logit lens on the right](../../../../assets/residual-stream-studio.webp)
 
 In the **Model** panel the token flows from left to right. The glass plates between the layers are the residual
-stream: 112 cells in a grid of 14 by 8, one cell per number, coloured by its value. The first plate is the
+stream: 112 cells in a grid of 14 by 8, one cell per number, colored by its value. The first plate is the
 embedding. Inside each layer there is one more stream plate: the stream after attention, before the MLP. In Lab
-mode, click a plate: the card at the bottom right of the Model panel and the inspector on the right show its logit
-lens, "what the model would say if it stopped here", and the line above the model marks where in the score the
+mode, click a plate: the card at the bottom right of the Model panel and the step card on the right show its logit
+lens, "what the model would say if it stopped here". The line above the model marks where in the score the
 plate sits.
 
 ## Try it
