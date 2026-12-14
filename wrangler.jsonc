@@ -6,7 +6,10 @@
   "name": "tensorlupa",
   "compatibility_date": "2026-11-01",
   "main": "worker/index.js",
-  "assets": { "directory": "./dist", "binding": "ASSETS", "html_handling": "auto-trailing-slash", "not_found_handling": "404-page" },
+  "assets": { "directory": "./dist", "binding": "ASSETS", "html_handling": "auto-trailing-slash", "not_found_handling": "404-page",
+    // /api/* всегда в воркер: иначе открытие такого адреса в браузере (навигация) получает 404-страницу статики,
+    // не доходя до воркера (так было со страницей статистики после входа через Access)
+    "run_worker_first": ["/api/*"] },
   "durable_objects": { "bindings": [{ "name": "COUNTER", "class_name": "Counter" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Counter"] }],
   // форма связи: письмо уходит на подтверждённый в Email Routing адрес. Сам адрес не в репозитории, а в секрете
