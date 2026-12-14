@@ -3,6 +3,7 @@
 // В браузере язык всё равно определяется адресом, так что страницы и без этого шага работают (локальный сервер).
 //   node scripts/localize.mjs dist
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { dirname } from 'node:path';
 import vm from 'node:vm';
 
 const root = new URL('..', import.meta.url).pathname;
@@ -15,12 +16,17 @@ const LOCALE = { en: 'en_US', ru: 'ru_RU' };
 // страница → путь на сайте и ключи заголовка/описания
 const PAGES = { 'index.html': { path: '', title: 'meta.land.title', desc: 'meta.land.desc' }, 'studio.html': { path: 'studio', title: 'meta.studio.title', desc: 'meta.studio.desc' },
   'flash.html': { path: 'flash', title: 'meta.flash.title', desc: 'meta.flash.desc' },
-  'contact.html': { path: 'contact', title: 'meta.contact.title', desc: 'meta.contact.desc' } };
+  'contact.html': { path: 'contact', title: 'meta.contact.title', desc: 'meta.contact.desc' },
+  'models/micro-qwen3.html': { path: 'models/micro-qwen3', title: 'meta.mq3.title', desc: 'meta.mq3.desc' } };
 // Impressum и Datenschutz сюда не входят: это статичные страницы на немецком и английском, без русской версии
 
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const attr = (s) => esc(s).replace(/"/g, '&quot;');
 const url = (l, path) => SITE + (l === 'en' ? '' : l + '/') + path;
+// [[id|слово]] в текстах главной и страниц моделей: термин глоссария, ссылка на статью Docs (как делает страница в браузере)
+const SLUG = Object.fromEntries(ctx.window.MQ_GLOSSARY.terms.filter((x) => x.slug).map((x) => [x.id, x.slug]));
+const terms = (s, l) => s.replace(/\[\[(\w+)\|([^\]]+)\]\]/g, (m, id, w) =>
+  SLUG[id] ? `<a class="term" data-term="${id}" href="/${l === 'en' ? '' : l + '/'}docs/glossary/${SLUG[id]}/">${w}</a>` : w);
 
 for (const [file, page] of Object.entries(PAGES)) {
   const src = readFileSync(`${root}web/${file}`, 'utf8');
@@ -28,7 +34,7 @@ for (const [file, page] of Object.entries(PAGES)) {
     const g = (k) => { const v = D[l][k] ?? D.en[k]; return typeof v === 'string' ? v : null; };
     let html = src, n = 0;
     html = html.replace(/(<([a-z0-9]+)\b[^>]*\sdata-i18n="([^"]+)"[^>]*>)(<\/\2>)/g, (m, open, tag, key, close) => {
-      const v = g(key); if (v == null) return m; n++; return open + esc(v) + close;
+      const v = g(key); if (v == null) return m; n++; return open + terms(esc(v), l) + close;
     });
     for (const [data, name] of [['data-i18n-title', 'title'], ['data-i18n-ph', 'placeholder']]) {
       html = html.replace(new RegExp(`<[a-z0-9]+\\b[^>]*\\s${data}="([^"]+)"[^>]*>`, 'g'), (m, key) => {
@@ -38,7 +44,7 @@ for (const [file, page] of Object.entries(PAGES)) {
     }
     const pre = l === 'en' ? '' : l + '/';
     html = html.replace(/<html lang="[^"]*">/, `<html lang="${l}">`)
-      .replace(/(<a\b[^>]*\shref=")(\.\/|studio|flash|contact|docs\/)("[^>]*\sdata-local)/g, (m, a, href, b) => a + pre + (href === './' ? '' : href) + b)
+      .replace(/(<a\b[^>]*\shref=")(\.\/|studio|flash|contact|docs\/|models\/)([^"]*)("[^>]*\sdata-local)/g, (m, a, href, rest, b) => a + pre + (href === './' ? '' : href) + rest + b)
       .replace(/<title>[^<]*<\/title>/, `<title>${esc(g(page.title))}</title>`)
       .replace(/<meta name="description" content="[^"]*">/, `<meta name="description" content="${attr(g(page.desc))}">`)
       .replace(/<meta property="og:title" content="[^"]*">/, `<meta property="og:title" content="${attr(g(page.title))}">`)
@@ -48,7 +54,7 @@ for (const [file, page] of Object.entries(PAGES)) {
         `\n<link rel="alternate" hreflang="x-default" href="${url('en', page.path)}">`)
       .replace(/<meta property="og:url" content="[^"]*">/, `<meta property="og:url" content="${url(l, page.path)}">\n<meta property="og:locale" content="${LOCALE[l]}">`);
     const dir = l === 'en' ? out : `${out}/${l}`;
-    mkdirSync(dir, { recursive: true });
+    mkdirSync(dirname(`${dir}/${file}`), { recursive: true });   // models/… лежит в подпапке
     writeFileSync(`${dir}/${file}`, html);
     console.log(`${dir}/${file}: ${n} текстов`);
   }

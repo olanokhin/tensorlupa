@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- лендинг и студия на двух языках; страницы Docs — в /sitemap-index.xml (собирает Astro) -->
+<!-- лендинг, студия, /flash и страницы моделей на двух языках; страницы Docs — в /sitemap-index.xml (собирает Astro) -->
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
   <url><loc>https://tensorlupa.com/</loc><changefreq>weekly</changefreq><priority>1.0</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://tensorlupa.com/"/><xhtml:link rel="alternate" hreflang="ru" href="https://tensorlupa.com/ru/"/></url>
@@ -13,4 +13,8 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://tensorlupa.com/flash"/><xhtml:link rel="alternate" hreflang="ru" href="https://tensorlupa.com/ru/flash"/></url>
   <url><loc>https://tensorlupa.com/ru/flash</loc><changefreq>monthly</changefreq><priority>0.5</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://tensorlupa.com/flash"/><xhtml:link rel="alternate" hreflang="ru" href="https://tensorlupa.com/ru/flash"/></url>
+  <url><loc>https://tensorlupa.com/models/micro-qwen3</loc><changefreq>monthly</changefreq><priority>0.7</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://tensorlupa.com/models/micro-qwen3"/><xhtml:link rel="alternate" hreflang="ru" href="https://tensorlupa.com/ru/models/micro-qwen3"/></url>
+  <url><loc>https://tensorlupa.com/ru/models/micro-qwen3</loc><changefreq>monthly</changefreq><priority>0.6</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://tensorlupa.com/models/micro-qwen3"/><xhtml:link rel="alternate" hreflang="ru" href="https://tensorlupa.com/ru/models/micro-qwen3"/></url>
 </urlset>

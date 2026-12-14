@@ -48,7 +48,7 @@ section { padding: 56px 0; }
 
 /* ---------------------------------------------------------------- первый экран */
 .hero { display: grid; grid-template-columns: 5fr 6fr; gap: 56px; align-items: center; padding-top: 40px; }
-h1 { font-size: clamp(40px, 5.2vw, 64px); line-height: 1.04; letter-spacing: -0.03em; max-width: 11ch; }
+h1 { font-size: clamp(36px, 4.4vw, 56px); line-height: 1.06; letter-spacing: -0.03em; max-width: 15ch; }   /* заголовок главной в одно предложение: 3 строки, не 4 */
 .lede { margin-top: 22px; font-size: 19px; color: var(--ink-2); max-width: 34em; }
 .cta { margin-top: 32px; display: flex; flex-wrap: wrap; align-items: center; gap: 14px 20px; }
 .cta-note { font-size: 14px; color: var(--ink-3); max-width: 24em; }
@@ -68,7 +68,7 @@ h1 { font-size: clamp(40px, 5.2vw, 64px); line-height: 1.04; letter-spacing: -0.
 .trace-text { margin-top: 12px; min-height: 7.2em; font: 18px/1.8 var(--mono); white-space: pre-wrap; word-break: break-word; }
 .tok { border-radius: 4px; transition: background 0.12s; }
 .done .tok { cursor: pointer; }
-.done .tok:hover { background: rgba(255, 255, 255, 0.08); }
+.done .tok:not(.on):hover { background: rgba(255, 255, 255, 0.08); }   /* выбранный токен под мышью остаётся янтарным: иначе тёмный текст на сером не виден */
 .tok.on { background: rgba(242, 179, 61, 0.9); color: #1c1d22; }
 .caret { display: inline-block; width: 0.55em; height: 1.1em; margin-left: 1px; vertical-align: -0.18em; background: var(--amber); animation: blink 1s steps(1) infinite; }
 @keyframes blink { 50% { opacity: 0; } }
@@ -89,26 +89,10 @@ h1 { font-size: clamp(40px, 5.2vw, 64px); line-height: 1.04; letter-spacing: -0.
   box-shadow: inset 0 0 0 1px var(--rim), 0 30px 80px rgba(0, 0, 0, 0.45); }
 .film-cap { margin-top: 14px; font-size: 15px; color: var(--ink-3); max-width: 60em; }
 
-/* ---------------------------------------------------------------- что можно увидеть */
+/* ---------------------------------------------------------------- текстовые разделы и низ */
 h2 { font-size: clamp(26px, 3vw, 34px); line-height: 1.15; }
-.see-grid { margin-top: 28px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 36px; }
 h3 { font-size: 18px; margin-bottom: 8px; }
-.see-grid p, .chain-steps p { color: var(--ink-2); font-size: 16px; }
-
-/* ---------------------------------------------------------------- цепочка: настоящая последовательность, поэтому — путь */
-.chain-lede { margin-top: 12px; color: var(--ink-2); max-width: 40em; }
-.chain-steps { list-style: none; margin: 36px 0 0; padding: 0; display: grid; grid-template-columns: repeat(5, 1fr); gap: 20px; position: relative; }
-.chain-steps::before { content: ""; position: absolute; left: 6px; right: 6px; top: 6px; height: 1px; background: linear-gradient(90deg, rgba(255, 255, 255, 0.18), rgba(242, 179, 61, 0.6)); }
-.chain-steps li { position: relative; padding-top: 28px; }
-.chain-steps li::before { content: ""; position: absolute; left: 0; top: 0; width: 13px; height: 13px; border-radius: 50%; background: var(--bg); box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.4); }
-.chain-steps li.here::before { background: var(--amber); box-shadow: 0 0 0 4px rgba(242, 179, 61, 0.18); }
-.cs-n { display: block; font: 600 14px var(--mono); color: var(--ink-1); margin-bottom: 10px; }
-.here .cs-n { color: var(--amber); }
-.chain-steps h3 { font-size: 16px; margin-bottom: 4px; }
-.chain-steps p { font-size: 15px; }
-
-/* ---------------------------------------------------------------- ожидания и низ */
-.expect p, .repro p { margin-top: 16px; color: var(--ink-2); max-width: 40em; font-size: 18px; }
+.repro p { margin-top: 16px; color: var(--ink-2); max-width: 40em; font-size: 18px; }
 .repro { display: flex; flex-direction: column; align-items: flex-start; }
 .repro .btn-small { margin-top: 20px; white-space: nowrap; }
 .cta-end { margin-top: 32px; }
@@ -122,12 +106,6 @@ h3 { font-size: 18px; margin-bottom: 8px; }
 @media (max-width: 960px) {
   .hero { grid-template-columns: 1fr; gap: 36px; }
   h1 { max-width: 14ch; }
-  .see-grid { grid-template-columns: 1fr; gap: 24px; }
-  .chain-steps { grid-template-columns: 1fr; gap: 0; }
-  .chain-steps::before { left: 6px; right: auto; top: 8px; bottom: 8px; width: 1px; height: auto; background: linear-gradient(180deg, rgba(255, 255, 255, 0.18), rgba(242, 179, 61, 0.6)); }
-  .chain-steps li { padding: 0 0 24px 32px; }
-  .chain-steps li::before { top: 4px; }
-  .cs-n { margin-bottom: 4px; }
 }
 
 /* ---------------------------------------------------------------- телефон: студия не открывается, даём ссылку для компьютера */
@@ -187,16 +165,7 @@ h3 { font-size: 18px; margin-bottom: 8px; }
 .nf { grid-template-columns: 1fr; min-height: 60vh; }
 .nf-code { font: 600 22px var(--mono); color: var(--amber); margin-bottom: 18px; }
 
-/* история micro-qwen3 в шесть шагов — вертикальная линия на любой ширине (в шесть колонок текст слишком узкий);
-   кнопки студии под шагами 5 и 6 */
-.chain-steps.chain-6 { grid-template-columns: 1fr; gap: 0; max-width: 40em; }
-.chain-steps.chain-6::before { left: 6px; right: auto; top: 8px; bottom: 8px; width: 1px; height: auto; background: linear-gradient(180deg, rgba(255, 255, 255, 0.18), rgba(242, 179, 61, 0.6)); }
-.chain-6 li { padding: 0 0 26px 32px; display: flex; flex-direction: column; align-items: flex-start; }
-.chain-6 li::before { top: 4px; }
-.chain-6 .cs-n { margin-bottom: 4px; }
-.chain-6 .btn-small { margin-top: 14px; white-space: nowrap; }
-
-/* ссылки на веса и репозиторий платы под шагами истории */
+/* ссылки-стрелки: наружу ↗, внутри сайта → */
 .chain-link { margin-top: 12px; font-size: 15px; font-weight: 600; color: var(--amber); text-decoration: none; }
 .chain-link:hover { text-decoration: underline; }
 .chain-link::after { content: ' ↗'; font-weight: 400; opacity: 0.8; }
@@ -204,10 +173,10 @@ h3 { font-size: 18px; margin-bottom: 8px; }
 /* ---------------------------------------------------------------- страница прошивки платы (flash.html) */
 .flash { max-width: 760px; }
 .flash-hero { padding-bottom: 8px; }
-.flash-back { margin-bottom: 20px; font-size: 15px; }
-.flash-back a { color: var(--ink-2); text-decoration: none; }
-.flash-back a::before { content: '← '; }
-.flash-back a:hover { color: var(--ink-1); }
+.flash-back, .page-back { margin-bottom: 20px; font-size: 15px; }
+.flash-back a, .page-back a { color: var(--ink-2); text-decoration: none; }
+.flash-back a::before, .page-back a::before { content: '← '; }
+.flash-back a:hover, .page-back a:hover { color: var(--ink-1); }
 .flash h1 { font-size: clamp(32px, 4.6vw, 48px); line-height: 1.1; letter-spacing: -0.02em; }
 .flash .lede { margin-top: 16px; }
 .flash-warn { margin-top: 20px; padding: 12px 16px; border-radius: 12px; font-size: 15px; color: var(--ink-1);
@@ -294,3 +263,84 @@ h3 { font-size: 18px; margin-bottom: 8px; }
 .cf-note { font-size: 14px !important; color: var(--ink-3) !important; }
 @media (max-width: 720px) { .legal { padding: 4px 16px 32px; } }
 .cf-mail { margin-top: 28px !important; }
+
+/* ---------------------------------------------------------------- главная: две модели, три пути, автор
+   Карточки моделей и пути: стекло, как у трассы, без своей тени; одна основная кнопка на странице остаётся белой */
+.section-lede { margin-top: 12px; color: var(--ink-2); max-width: 40em; font-size: 18px; }
+.trace-again { display: inline-block; margin-top: 14px; }
+.film-link { display: block; border-radius: var(--r-surface); }
+.terms-note { margin-top: 10px; font-size: 15px; color: var(--ink-2); max-width: 46em; }
+.path { padding: 22px 24px; border-radius: var(--r-surface); background: var(--glass); box-shadow: inset 0 0 0 1px var(--rim);
+  display: flex; flex-direction: column; align-items: flex-start; }
+.path p { color: var(--ink-2); font-size: 16px; flex: 1; }
+.path-grid { margin-top: 28px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+.path .btn-small { margin-top: 18px; white-space: nowrap; }
+/* значок пути: линейный, янтарный, как лупа в логотипе; строка «Нужно» оценивает усилие одним взглядом */
+.path-ico { width: 36px; height: 36px; margin-bottom: 14px; fill: none; stroke: var(--amber); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.path-ico .dot { fill: var(--amber); stroke: none; }
+.path-need { flex: 0 !important; margin-top: 16px; font-size: 13.5px !important; font-weight: 500; color: var(--ink-3) !important; }
+.path-need + .btn-small { margin-top: 12px; }
+.author-text { color: var(--ink-1); font-size: 18px; max-width: 40em; }
+.author-links { margin-top: 12px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 18px; color: var(--ink-2); font-size: 15px; }
+.author-links .chain-link { margin-top: 0; }
+
+/* ---------------------------------------------------------------- страница модели (models/micro-qwen3.html)
+   Те же разделы, что на главной; характеристики таблицей, устройство цепочкой блоков, решения списком */
+.model-page h1 { max-width: none; font-family: var(--mono); letter-spacing: -0.02em; font-size: clamp(36px, 4.6vw, 56px); }
+.spec-table { margin-top: 24px; border-collapse: collapse; width: 100%; max-width: 760px; font-size: 16px; }
+.spec-table th, .spec-table td { text-align: left; vertical-align: top; padding: 10px 0; border-bottom: 1px solid rgba(255, 255, 255, 0.08); }
+.spec-table th { width: 34%; padding-right: 20px; font-weight: 500; color: var(--ink-3); }
+.spec-table td { color: var(--ink-1); }
+.arch-flow { margin-top: 24px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.af-node { padding: 6px 12px; border-radius: var(--r-chip); font: 14px var(--mono); color: var(--ink-1); background: var(--glass); box-shadow: inset 0 0 0 1px var(--rim); }
+.af-key { box-shadow: inset 0 0 0 1px rgba(169, 140, 240, 0.6); }
+.af-out { color: #1c1d22; background: rgba(242, 179, 61, 0.9); box-shadow: none; }
+.af-arrow { color: var(--ink-3); font-size: 14px; }
+.af-layer { position: relative; display: inline-flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 14px 14px 26px; border-radius: var(--r-control);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.18); }
+.af-times { position: absolute; right: 12px; bottom: 5px; font: 600 12px var(--mono); color: var(--amber); }
+.arch .chain-link, .dec .chain-link { display: inline-block; margin-top: 20px; }
+.dec-list { margin: 24px 0 0; padding: 0; list-style: none; display: grid; gap: 16px; max-width: 46em; }
+.dec-list li { padding-left: 18px; border-left: 2px solid rgba(242, 179, 61, 0.55); color: var(--ink-2); font-size: 17px; }
+.dec-list strong { color: var(--ink-1); font-weight: 600; }
+.res-list { margin: 20px 0 0; padding: 0; list-style: none; display: grid; gap: 4px; }
+.res-list .chain-link { display: inline-block; margin-top: 6px; }
+.repro + .repro { padding-top: 0; }
+@media (max-width: 960px) {
+  .path-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 699px) {
+  .path { padding: 18px 16px; }
+  .spec-table th { width: 40%; }
+}
+
+/* ---------------------------------------------------------------- термины глоссария на страницах сайта: как в студии
+   пунктир под словом, подсказка из глоссария со ссылкой «Подробнее в Docs» (.gloss-more, тот же вид, что в студии) */
+a.term { color: inherit; text-decoration: underline dotted rgba(236, 238, 242, 0.55); text-decoration-thickness: 1px; text-underline-offset: 3px; }
+a.term:hover { text-decoration-color: var(--amber); }
+.gloss-tip { position: fixed; z-index: 200; max-width: 300px; padding: 10px 12px; border-radius: var(--r-control);
+  font: 13px/19px var(--ui); color: var(--ink-1);
+  background: rgba(30, 32, 38, 0.82); -webkit-backdrop-filter: blur(16px) saturate(170%); backdrop-filter: blur(16px) saturate(170%);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.4), inset 0 0 0 0.5px rgba(255, 255, 255, 0.14); }
+.gloss-tip[hidden] { display: none; }
+.gloss-more { display: block; margin-top: 8px; font-weight: 600; color: #f2b33d; text-decoration: none; }
+.gloss-more:hover { text-decoration: underline; }
+
+/* ---------------------------------------------------------------- главная: две модели карточками рядом, как тарифы
+   строки внутри карточек выровнены между собой (subgrid), кнопка внизу; на телефоне карточки одна под другой */
+.plan-cards { margin-top: 28px; display: grid; grid-template-columns: repeat(2, 1fr); grid-template-rows: repeat(6, auto); gap: 0 20px; }
+.plan { grid-row: span 6; display: grid; grid-template-rows: subgrid; row-gap: 0;
+  padding: 28px 28px 26px; border-radius: var(--r-surface); background: var(--glass); box-shadow: inset 0 0 0 1px var(--rim); }
+.plan h3 { font: 600 20px var(--mono); color: var(--ink-1); }
+.plan-size { margin: 8px 0 18px; font-size: 30px; font-weight: 650; letter-spacing: -0.02em; color: var(--amber); }
+.plan-row { padding: 14px 0; border-top: 1px solid rgba(255, 255, 255, 0.08); font-size: 15.5px; line-height: 1.5; color: var(--ink-2); }
+.plan-k { display: block; margin-bottom: 4px; font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-3); }
+.plan-cta { margin-top: 10px; padding-top: 18px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; align-self: end; }
+.plan-cta .chain-link { margin-top: 0; }
+@media (max-width: 759px) {
+  .plan-cards { grid-template-columns: 1fr; grid-template-rows: none; gap: 16px; }
+  .plan { grid-row: auto; display: flex; flex-direction: column; padding: 22px 18px 20px; }
+  .plan-size { font-size: 26px; }
+  .plan-cta { align-self: stretch; }   /* в колонке flex «end» прижимал кнопки вправо */
+  .plan-cta .btn-open { width: 100%; }
+}

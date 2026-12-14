@@ -5,14 +5,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <base href="/">
-<title>TensorLupa: a magnifying glass for neural networks</title>
+<title>TensorLupa: look inside a neural network while it writes</title>
 <meta name="author" content="Alex Anokhin">
 <link rel="canonical" href="https://tensorlupa.com/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="TensorLupa">
 <meta property="og:url" content="https://tensorlupa.com/">
-<meta property="og:title" content="TensorLupa: a magnifying glass for neural networks">
-<meta property="og:description" content="A real language model runs in your browser. See every word it weighs and picks, where its attention looks, and what flows through each layer.">
+<meta property="og:title" content="TensorLupa: look inside a neural network while it writes">
+<meta property="og:description" content="A real language model right in your browser. Give it three words, it writes a story, and you see every step of its work. Free, no sign-up.">
 <meta property="og:image" content="https://tensorlupa.com/media/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -24,7 +24,7 @@
   "@type": "WebApplication",
   "name": "TensorLupa",
   "url": "https://tensorlupa.com/",
-  "description": "A magnifying glass for neural networks. A real language model runs in your browser, and you see the words it weighs, the one it picks and where its attention looks.",
+  "description": "Look inside a neural network while it writes. A real language model runs in your browser: give it three words, it writes a story, and you see every step of its work.",
   "applicationCategory": "EducationalApplication",
   "operatingSystem": "Any modern browser on a computer or a phone",
   "browserRequirements": "Requires JavaScript and WebAssembly",
@@ -43,7 +43,7 @@
   }
 }
 </script>
-<meta name="description" content="TensorLupa runs a real language model in your browser and shows every step of its work: which words it weighed, which one it picked, and where it was looking.">
+<meta name="description" content="A real language model right in your browser. Give it three words, it writes a story, and you see every step of its work. Free, no sign-up.">
 <meta name="color-scheme" content="dark">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="media/apple-touch-icon.png">
@@ -58,6 +58,7 @@
 <link rel="stylesheet" href="landing.css">
 <script src="i18n/en.js"></script>
 <script src="i18n/ru.js"></script>
+<script src="i18n/glossary.js"></script>
 </head>
 <body>
 <header class="bar">
@@ -75,11 +76,12 @@
 <main>
   <section class="hero">
     <div class="hero-text">
-      <h1 data-i18n="land.h1"></h1>
-      <p class="lede" data-i18n="land.lede"></p>
+      <h1 data-i18n="home.h1"></h1>
+      <p class="lede" data-i18n="home.lede"></p>
       <div class="cta">
-        <a class="btn-open" href="studio" data-local data-i18n="land.open"></a>
-        <p class="cta-note" data-i18n="land.free"></p>
+        <a class="btn-open" href="studio?w=dragon,cookie,school&amp;seed=1111&amp;q=8" data-local data-i18n="home.try"></a>
+        <a class="btn-ghost" href="studio" data-local data-i18n="home.open"></a>
+        <p class="cta-note" data-i18n="home.free"></p>
       </div>
     </div>
 
@@ -91,6 +93,7 @@
         <ol class="tc-list" id="tc-list"></ol>
       </div>
       <p class="trace-hint" id="trace-hint" data-i18n="land.trace.hint"></p>
+      <a class="chain-link chain-in trace-again" href="studio?w=dragon,cookie,school&amp;seed=1111&amp;q=8" data-local data-i18n="home.repeat"></a>
     </figure>
   </section>
 
@@ -99,62 +102,68 @@
   </section>
 
   <section class="film">
-    <video src="media/demo.mp4" poster="media/demo-poster.jpg" muted loop playsinline preload="none" id="film"></video>
-    <p class="film-cap" data-i18n="land.video.cap"></p>
+    <a class="film-link" href="studio" data-local><video src="media/demo.mp4" poster="media/demo-poster.jpg" muted loop playsinline preload="none" id="film"></video></a>
+    <p class="film-cap" data-i18n="home.video.cap"></p>
+    <p class="terms-note" data-i18n="home.terms"></p>
   </section>
 
-  <section class="see">
-    <h2 data-i18n="land.see.h"></h2>
-    <div class="see-grid">
-      <div><h3 data-i18n="land.see.1.h"></h3><p data-i18n="land.see.1"></p></div>
-      <div><h3 data-i18n="land.see.2.h"></h3><p data-i18n="land.see.2"></p></div>
-      <div><h3 data-i18n="land.see.3.h"></h3><p data-i18n="land.see.3"></p></div>
+  <section class="models">
+    <h2 data-i18n="home.models.h"></h2>
+    <p class="section-lede" data-i18n="home.models.lede"></p>
+    <div class="plan-cards">
+      <article class="plan">
+        <h3>micro-qwen3</h3>
+        <p class="plan-size" data-i18n="home.mq3.size"></p>
+        <div class="plan-row"><span class="plan-k" data-i18n="home.cmp.inside"></span><span data-i18n="home.mq3.inside"></span></div>
+        <div class="plan-row"><span class="plan-k" data-i18n="home.cmp.studio"></span><span data-i18n="home.mq3.q"></span></div>
+        <div class="plan-row"><span class="plan-k" data-i18n="home.cmp.order"></span><span data-i18n="home.mq3.order"></span></div>
+        <div class="plan-cta"><a class="btn-open" href="studio?w=dragon,cookie,school&amp;seed=1111&amp;q=8" data-local data-i18n="home.card.try"></a><a class="chain-link chain-in" href="models/micro-qwen3" data-local data-i18n="home.card.more"></a></div>
+      </article>
+      <article class="plan">
+        <h3>micro-qwen4-UMoLT</h3>
+        <p class="plan-size" data-i18n="home.mq4.size"></p>
+        <div class="plan-row"><span class="plan-k" data-i18n="home.cmp.inside"></span><span data-i18n="home.mq4.inside"></span></div>
+        <div class="plan-row"><span class="plan-k" data-i18n="home.cmp.studio"></span><span data-i18n="home.mq4.q"></span></div>
+        <div class="plan-row"><span class="plan-k" data-i18n="home.cmp.order"></span><span data-i18n="home.mq4.order"></span></div>
+        <div class="plan-cta"><a class="btn-open" href="studio?w=dragon,cookie,school&amp;seed=278&amp;m=q4" data-local data-i18n="home.card.try"></a><a class="chain-link chain-in" href="docs/model/micro-qwen4-umolt/" data-local data-i18n="home.card.more"></a></div>
+      </article>
     </div>
   </section>
 
-  <section class="inst">
-    <h2 data-i18n="land.inst.h"></h2>
-    <p class="inst-lede" data-i18n="land.inst"></p>
-    <p class="inst-cap" data-i18n="land.inst.cap"></p>
-    <ol class="inst-steps">
-      <li><span class="is-n" data-i18n="land.inst.1.n"></span><span class="is-bar"><i style="width:5.7%"></i></span><span data-i18n="land.inst.1"></span></li>
-      <li><span class="is-n" data-i18n="land.inst.2.n"></span><span class="is-bar"><i style="width:64%"></i></span><span data-i18n="land.inst.2"></span></li>
-      <li class="best"><span class="is-n" data-i18n="land.inst.3.n"></span><span class="is-bar"><i style="width:100%"></i></span><span data-i18n="land.inst.3"></span></li>
-    </ol>
+  <section class="paths">
+    <h2 data-i18n="home.paths.h"></h2>
+    <div class="path-grid">
+      <div class="path">
+        <svg class="path-ico" viewBox="0 0 32 32" aria-hidden="true"><rect x="3.5" y="6" width="25" height="20" rx="3"/><path d="M3.5 11.5h25"/><circle cx="7.5" cy="8.8" r=".9" class="dot"/><circle cx="10.5" cy="8.8" r=".9" class="dot"/><path d="M10 17.5l3 2.5-3 2.5M16 22.5h6"/></svg>
+        <h3 data-i18n="home.p1.h"></h3>
+        <p data-i18n="home.p1"></p>
+        <p class="path-need" data-i18n="home.p1.need"></p>
+        <a class="btn-ghost btn-small" href="studio" data-local data-i18n="home.open"></a>
+      </div>
+      <div class="path">
+        <svg class="path-ico" viewBox="0 0 32 32" aria-hidden="true"><path d="M5 5v22h22"/><path d="M8 9c2.5 7 5 10 8.5 11.5S23 22 26 22.5"/><circle cx="8" cy="9" r="1.2" class="dot"/><circle cx="26" cy="22.5" r="1.2" class="dot"/></svg>
+        <h3 data-i18n="home.p2.h"></h3>
+        <p data-i18n="home.p2"></p>
+        <p class="path-need" data-i18n="home.p2.need"></p>
+        <a class="btn-ghost btn-small" href="https://colab.research.google.com/github/olanokhin/micro-qwen3-esp32/blob/main/training/colab/train_micro_qwen3.ipynb" target="_blank" rel="noopener" data-i18n="home.p2.btn"></a>
+      </div>
+      <div class="path">
+        <svg class="path-ico" viewBox="0 0 32 32" aria-hidden="true"><rect x="8.5" y="8.5" width="15" height="15" rx="2"/><rect x="12.5" y="12.5" width="7" height="7" rx="1"/><path d="M12 4.5v4M16 4.5v4M20 4.5v4M12 23.5v4M16 23.5v4M20 23.5v4M4.5 12h4M4.5 16h4M4.5 20h4M23.5 12h4M23.5 16h4M23.5 20h4"/></svg>
+        <h3 data-i18n="home.p3.h"></h3>
+        <p data-i18n="home.p3"></p>
+        <p class="path-need" data-i18n="home.p3.need"></p>
+        <a class="btn-ghost btn-small" href="flash" data-local data-i18n="home.p3.btn"></a>
+      </div>
+    </div>
   </section>
 
-  <section class="chain">
-    <h2 data-i18n="land.ver.h"></h2>
-    <p class="chain-lede" data-i18n="land.ver.lede"></p>
-    <ol class="chain-steps chain-6">
-      <li><span class="cs-n" data-i18n="land.ver.1.n"></span><h3 data-i18n="land.ver.1.h"></h3><p data-i18n="land.ver.1"></p></li>
-      <li><span class="cs-n" data-i18n="land.ver.2.n"></span><h3 data-i18n="land.ver.2.h"></h3><p data-i18n="land.ver.2"></p></li>
-      <li><span class="cs-n" data-i18n="land.ver.3.n"></span><h3 data-i18n="land.ver.3.h"></h3><p data-i18n="land.ver.3"></p>
-        <a class="chain-link" href="https://huggingface.co/datasets/roneneldan/TinyStories" target="_blank" rel="noopener" data-i18n="land.ver.3.link"></a></li>
-      <li><span class="cs-n" data-i18n="land.ver.4.n"></span><h3 data-i18n="land.ver.4.h"></h3><p data-i18n="land.ver.4"></p>
-        <a class="chain-link" href="https://huggingface.co/datasets/roneneldan/TinyStoriesInstruct" target="_blank" rel="noopener" data-i18n="land.ver.4.data"></a>
-        <a class="chain-link" href="https://huggingface.co/olanokhin/micro-qwen3" target="_blank" rel="noopener" data-i18n="land.ver.4.link"></a></li>
-      <li class="here"><span class="cs-n" data-i18n="land.ver.5.n"></span><h3 data-i18n="land.ver.5.h"></h3><p data-i18n="land.ver.5"></p>
-        <a class="btn-open btn-small" href="studio?q=8" data-local data-i18n="land.ver.5.open"></a></li>
-      <li><span class="cs-n" data-i18n="land.ver.6.n"></span><h3 data-i18n="land.ver.6.h"></h3><p data-i18n="land.ver.6"></p>
-        <a class="btn-ghost btn-small" href="studio?q=4" data-local data-i18n="land.ver.6.open"></a>
-        <a class="chain-link chain-in" href="flash" data-local data-i18n="land.ver.6.flash"></a>
-        <a class="chain-link" href="https://github.com/olanokhin/micro-qwen3-esp32" target="_blank" rel="noopener" data-i18n="land.ver.6.link"></a></li>
-    </ol>
-  </section>
-
-  <section class="repro">
-    <h2 data-i18n="land.repro.h"></h2>
-    <p data-i18n="land.repro"></p>
-    <a class="btn-ghost btn-small" href="https://colab.research.google.com/github/olanokhin/micro-qwen3-esp32/blob/main/training/colab/train_micro_qwen3.ipynb" target="_blank" rel="noopener" data-i18n="land.repro.open"></a>
-    <a class="chain-link" href="https://github.com/olanokhin/micro-qwen3-esp32/tree/main/training/colab" target="_blank" rel="noopener" data-i18n="land.repro.link"></a>
-  </section>
-
-  <section class="expect">
-    <h2 data-i18n="land.expect.h"></h2>
-    <p data-i18n="land.expect"></p>
+  <section class="author">
+    <p class="author-text" data-i18n="home.author"></p>
+    <p class="author-links"><span data-i18n="home.made"></span>
+      <a class="chain-link chain-in" href="docs/model/how-it-was-made/" data-local>micro-qwen3</a>
+      <a class="chain-link chain-in" href="docs/model/how-micro-qwen4-was-made/" data-local>micro-qwen4-UMoLT</a></p>
     <div class="cta cta-end">
-      <a class="btn-open" href="studio" data-local data-i18n="land.open"></a>
+      <a class="btn-open" href="studio?w=dragon,cookie,school&amp;seed=1111&amp;q=8" data-local data-i18n="home.try"></a>
     </div>
   </section>
 </main>
@@ -164,7 +173,7 @@
   <nav>
     <a href="https://github.com/olanokhin/tensorlupa" rel="noopener">GitHub</a>
     <a href="https://www.linkedin.com/in/olanokhin/" rel="noopener">LinkedIn</a>
-    <a href="https://huggingface.co/olanokhin/micro-qwen3" rel="noopener">Hugging Face</a>
+    <a href="https://huggingface.co/olanokhin" rel="noopener">Hugging Face</a>
     <a href="https://olanokhin.com" rel="noopener">olanokhin.com</a>
   </nav>
   <nav class="foot-legal">
@@ -185,7 +194,11 @@
   function g(k) { var v = d[k] !== undefined ? d[k] : en[k]; return typeof v === 'string' ? v : k; }
   document.documentElement.lang = window.MQ_LANG;
   document.title = g('land.title');
-  document.querySelectorAll('[data-i18n]').forEach(function (e) { e.textContent = g(e.dataset.i18n); });
+  // [[id|слово]] в тексте: термин глоссария, подчёркнут как в студии и ведёт на свою статью в Docs (подсказка в landing.js)
+  var SLUG = {}; ((window.MQ_GLOSSARY || {}).terms || []).forEach(function (x) { if (x.slug) SLUG[x.id] = x.slug; });
+  function terms(s) { return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\[\[(\w+)\|([^\]]+)\]\]/g, function (m, id, w) {
+    return SLUG[id] ? '<a class="term" data-term="' + id + '" href="/' + window.MQ_PREFIX + 'docs/glossary/' + SLUG[id] + '/">' + w + '</a>' : w; }); }
+  document.querySelectorAll('[data-i18n]').forEach(function (e) { var v = g(e.dataset.i18n); if (v.indexOf('[[') >= 0) e.innerHTML = terms(v); else e.textContent = v; });
   document.querySelectorAll('[data-i18n-title]').forEach(function (e) { e.title = g(e.dataset.i18nTitle); });
 })();
 </script>

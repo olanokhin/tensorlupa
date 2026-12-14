@@ -229,7 +229,7 @@ loaded there at all.
 
 ## Site pages
 
-Pages outside the studio (home, `/flash`, `/contact`, `/impressum`, `/datenschutz`, 404) share `landing.css`: the
+Pages outside the studio (home, `/models/…`, `/flash`, `/contact`, `/impressum`, `/datenschutz`, 404) share `landing.css`: the
 same dark background, glass and type as the studio, with one wide text column.
 
 - **Footer:** every page ends with the same footer. The first row is the author line and the profile links; the
@@ -242,3 +242,21 @@ same dark background, glass and type as the studio, with one wide text column.
 - **Forms** (`.cf`): fields are dark and inset like the studio's fields, 16px type so iOS does not zoom, the label
   above the field, "optional" in a dim small note. One primary button; the status line to its right says what
   happened in plain words (amber for done, red for an error). A hidden trap field (`.cf-trap`) catches bots.
+- **Home** answers one question per section: what this is (first screen), what it looks like (the live trace,
+  the video), which model (`.plan-cards`: the two models as cards side by side, like pricing plans, rows aligned with subgrid, stacked on a phone, in plain words, the technical terms underlined; no board speed here, it lives on the model pages, where it is not read as a ranking), which way in (`.path-grid`: studio, Colab, board), who made it
+  (`.author`). One white primary button per screen, always the same target action ("Try it with your own
+  words": the studio with a ready order); everything else is `.btn-ghost` or an arrow link (`.chain-link`, `↗`
+  outside the site, `→` inside). Details of a model live on its page, not on the home page.
+- **Terms on site pages:** in a text key, `[[id|word]]` marks a glossary term (`id` from `glossary.js`). The page
+  renders it as `a.term`: dotted underline as in the studio, a link to `/docs/glossary/<slug>/`; with a mouse the
+  glossary tooltip and `.gloss-more` show first, on a phone a tap opens the article. `localize.mjs` renders the same
+  link into the prebuilt HTML. Two or three terms per screen at most.
+- **Where to start** (`.path-grid`): three ways into the project as cards. Each has a line icon (`.path-ico`,
+  amber stroke 1.6, like the logo) and a "You need:" line (`.path-need`) above the button, so the effort reads at a
+  glance. No time estimates: they depend on hardware and would not hold.
+- **Model pages** (`/models/<id>`, `.model-page`): one template for every model. First screen as on the home
+  page (name in the mono font, one sentence, the live trace, "Try it in the studio" and "Put it on a board"),
+  then: what it can do (bars, `.inst-steps`), at a glance (`.spec-table`), how it is built (`.arch-flow`: chips
+  in a row, the repeated layer in a frame with `× N`, the output chip amber), key decisions (`.dec-list`, final
+  results only), on a microcontroller, train your own, resources (`.res-list`), author. The path to the result
+  stays in the "How it was made" pages of Docs; the model page links there.

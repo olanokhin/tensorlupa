@@ -1,4 +1,4 @@
-// Главная: живая трасса на первом экране, ссылка для телефона, переключатель языка.
+// Главная и страница micro-qwen3: живая трасса на первом экране, переключатель языка; на главной ещё видео и счётчик.
 // Трасса — настоящая: первые 40 токенов истории seed 1111 (dragon, cookie, school), записанные движком студии на 8-битной версии с правилами по умолчанию (штраф за повторы, min-p 0.02),
 // и на каждом шаге четыре самых вероятных кандидата. Модель здесь не загружается — страница лёгкая и для телефона.
 
@@ -50,9 +50,37 @@ const pick = (e) => { const s = e.target.closest('.tok'); if (s && !typing) choo
 box.addEventListener('mouseover', pick); box.addEventListener('click', pick); box.addEventListener('focusin', pick);
 if (matchMedia('(hover: none)').matches) $('trace-hint').textContent = t('land.trace.tap');
 
+// ---------------------------------------------------------------- термины: как в студии (DESIGN.md, Terms и Links to Docs)
+// Подчёркнутый термин ведёт на статью Docs. С мышью при наведении сначала видно объяснение в одну фразу из глоссария
+// и «Подробнее в Docs»; на телефоне касание сразу открывает статью.
+if (matchMedia('(hover: hover)').matches) {
+  const tip = document.createElement('div'); tip.className = 'gloss-tip'; tip.hidden = true; document.body.appendChild(tip);
+  let timer = 0, grace = 0, cur = null;
+  const hide = () => { clearTimeout(timer); clearTimeout(grace); tip.hidden = true; cur = null; };
+  document.addEventListener('pointerover', (e) => {
+    if (tip.contains(e.target)) { clearTimeout(grace); return; }
+    const el = e.target.closest('a.term');
+    if (el === cur) { clearTimeout(grace); return; }
+    if (!el) { if (!tip.hidden) { clearTimeout(grace); grace = setTimeout(hide, 300); } else hide(); return; }
+    hide();
+    const text = t('gl.' + el.dataset.term);
+    if (text === 'gl.' + el.dataset.term) return;
+    cur = el;
+    timer = setTimeout(() => {
+      tip.textContent = text;
+      const a = document.createElement('a'); a.className = 'gloss-more'; a.href = el.href; a.textContent = t('gl.more'); tip.appendChild(a);
+      tip.hidden = false;
+      const r = el.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight;
+      tip.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2)) + 'px';
+      tip.style.top = (r.bottom + 8 + h < innerHeight ? r.bottom + 8 : r.top - h - 8) + 'px';
+    }, 250);
+  });
+  addEventListener('scroll', hide, true);
+}
+
 // ---------------------------------------------------------------- видео: играет, только когда на экране
 const film = $('film');
-new IntersectionObserver(([e]) => { if (e.isIntersecting) { film.preload = 'auto'; film.play().catch(() => {}); } else film.pause(); }, { threshold: 0.35 }).observe(film);
+if (film) new IntersectionObserver(([e]) => { if (e.isIntersecting) { film.preload = 'auto'; film.play().catch(() => {}); } else film.pause(); }, { threshold: 0.35 }).observe(film);
 
 // ---------------------------------------------------------------- язык: глобус и список языков (тот же перечень, что в студии)
 // Выбор ведёт на эту же страницу в другом языке: / ↔ /ru/. Новый язык — словарь в i18n/ и строка в LANGS (i18n.js).
@@ -72,7 +100,7 @@ import { LANGS, langUrl } from './i18n.js';
 // и докручивает разницу — счётчик живой, пока страница открыта.
 const nf = new Intl.NumberFormat(L);
 // одно число: сколько историй написано по просьбе посетителей (номера браузеров счётчик не хранит, «людей» не считает)
-const nums = { runs: document.querySelector('.ctr-num[data-key="runs"]') };
+const nums = { runs: document.querySelector('.ctr-num[data-key="runs"]') };   // null на странице модели: счётчик там не запускается
 const shown = { runs: 0 };
 let target = null, seen = false;
 function roll(key, to, ms) {
@@ -100,6 +128,9 @@ async function load(first) {
     target = st; $('counters').hidden = false; render(first);
   } catch { /* без сервера (локальная разработка) — полосы нет */ }
 }
-new IntersectionObserver(([e], o) => { if (e.isIntersecting) { seen = true; render(true); o.disconnect(); } }, { threshold: 0.4 }).observe($('counters'));
-load(true);
-setInterval(() => { if (!document.hidden) load(false); }, 30000);
+// счётчик только на главной; на странице модели его нет
+if ($('counters')) {
+  new IntersectionObserver(([e], o) => { if (e.isIntersecting) { seen = true; render(true); o.disconnect(); } }, { threshold: 0.4 }).observe($('counters'));
+  load(true);
+  setInterval(() => { if (!document.hidden) load(false); }, 30000);
+}
