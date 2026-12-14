@@ -1,11 +1,13 @@
 ---
-title: micro-qwen4-UMoLT
+title: micro-qwen4-UMoLT architecture
 description: The architecture card of micro-qwen4-UMoLT, the second model of the studio. A Qwen3.8-Flash-Next hybrid shrunk to 15 million parameters, without its n-gram layer and with U-MoLT loops that Qwen does not have.
 ---
 
 **In one sentence:** micro-qwen4-UMoLT is our version of the hybrid architecture of Qwen3.8-Flash-Next, shrunk to 15
 million parameters, with one part of Qwen taken out (the n-gram layer) and one part that Qwen does not have put in (the
 U-MoLT loops).
+
+This page is about how the model is built. What it can do, how to try it and how to put it on a board: [the micro-qwen4-UMoLT page](/models/micro-qwen4-umolt).
 
 The original is [Qwen3.8-Flash-Next](https://huggingface.co/Qwen/Qwen3.8-Flash-Next). Its code is in the Hugging
 Face transformers library as the experimental Qwen4, hence the 4 in our name. The loops come from a separate
