@@ -10,6 +10,15 @@ const T = {
   ru: { docs: 'Документация', set: 'Словарь TensorLupa' },
 };
 
+// пары [вопрос, ответ] из раздела вопросов в исходном тексте страницы; разметка markdown снята, ссылки остаются словами
+function faq(body?: string): [string, string][] {
+  const sec = (body || '').split(/^## /m).find((s) => /^(Questions|Вопросы)\s*\n/.test(s));
+  if (!sec) return [];
+  const plain = (s: string) => s.replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/\*\*|`/g, '').replace(/\s+/g, ' ').trim();
+  return sec.split(/\n\s*\n/).slice(1).map((p) => p.trim().match(/^\*\*([^*]+\?)\*\*\s+([\s\S]+)$/))
+    .filter((m): m is RegExpMatchArray => !!m).map((m) => [plain(m[1]), plain(m[2])]);
+}
+
 export const onRequest = defineRouteMiddleware((context) => {
   const route = context.locals.starlightRoute;
   const { entry, siteTitle, head, lastUpdated } = route;
@@ -53,6 +62,12 @@ export const onRequest = defineRouteMiddleware((context) => {
   }
 
   const nodes = [page, LD.breadcrumbs(crumbs), LD.website(), LD.PERSON];
+  // раздел «## Questions» / «## Вопросы» страницы (абзацы «**Вопрос?** Ответ.») — ещё и FAQPage: тот же текст, что виден
+  const qa = faq(entry.body);
+  if (qa.length >= 2) nodes.push({
+    '@type': 'FAQPage', '@id': url + '#faq', url, inLanguage: lang, isPartOf: { '@id': url + '#page' },
+    mainEntity: qa.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })),
+  });
   if (path.startsWith('docs/glossary/') || path === 'docs/terms/') nodes.push(set);
   const json = LD.script(nodes).replace(/^<script[^>]*>|<\/script>$/g, '');
   head.push({ tag: 'script', attrs: { type: 'application/ld+json' }, content: json });

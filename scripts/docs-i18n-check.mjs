@@ -30,7 +30,7 @@ for (const f of files) {
     if (count(en, re) !== count(tr, re)) out.push(`${name}: ${count(en, re)} в оригинале, ${count(tr, re)} в переводе`);
   if (/—/.test(tr)) out.push('есть длинное тире');
   for (const m of tr.matchAll(/\]\(([^)]*\.webp)\)/g)) if (!m[1].includes(`/assets/${lang}/`)) out.push(`картинка не из assets/${lang}/: ${m[1]}`);
-  if (!/^---\ntitle: .+\ndescription: .+\n---/.test(tr)) out.push('нет заголовка title/description');
+  if (!/^---\ntitle: .+\ndescription: .+\n(?:[\s\S]*?\n)?---/.test(tr))   // после них могут идти другие поля (head) out.push('нет заголовка title/description');
   for (const m of tr.slice(0, tr.indexOf('\n---', 4)).matchAll(/^(title|description): (.*)$/gm))       // двоеточие в YAML без кавычек ломает сборку
     if (!/^["']/.test(m[2]) && /: /.test(m[2])) out.push(`${m[1]}: двоеточие с пробелом без кавычек, возьмите значение в кавычки`);
   if (out.length) { bad++; console.log(`✗ ${f}\n   - ${out.join('\n   - ')}`); } else console.log(`✓ ${f}`);
