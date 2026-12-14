@@ -27,3 +27,4 @@ node scripts/localize.mjs dist   # страницы на каждом языке
 node scripts/check-dist.mjs dist # комплект: страницы, Docs, движки, все веса с sha256; без него выкладка останавливается
 [ "$1" = build ] && { echo "deploy: dist/ собран и проверен, ничего не опубликовано"; exit 0; }
 ${WRANGLER:-wrangler} deploy
+node scripts/indexnow.mjs dist || true   # Bing, Yandex: новые и изменённые страницы; сбой не отменяет уже сделанную выкладку

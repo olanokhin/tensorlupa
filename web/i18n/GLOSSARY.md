@@ -20,6 +20,7 @@ To add a language: add its code to `LANGS` in the source and fill `word` and `ti
 | --- | --- | --- | --- | --- | --- | --- |
 | language model | translate |  | языковая модель | языковая модель | language-model |  |
 | token | calque |  | токен | токен | token |  |
+| context window | calque |  | контекстное окно | контекст | context-window |  |
 | prompt | calque |  | промпт | промпт | prompt |  |
 | special token | translate |  | служебный токен | служебный токен | special-tokens |  |
 | Gated DeltaNet | keep |  | Gated DeltaNet | Gated DeltaNet | gated-deltanet | Yang et al. 2024, Gated Delta Networks; Qwen3-Next |
@@ -38,7 +39,7 @@ To add a language: add its code to `LANGS` in the source and fill `word` and `ti
 | attention head | translate |  | голова | голова attention | attention-head |  |
 | attention weights | translate |  | веса | веса attention | attention-head |  |
 | value-weighted | translate |  | с учётом value | с учётом value | attention-head | norm-based attribution, Kobayashi et al., 2020 |
-| KV cache | keep |  | кэш ключей и значений | KV-кэш | grouped-query-attention |  |
+| KV cache | keep |  | кэш ключей и значений | KV-кэш | kv-cache |  |
 | GQA | keep |  | attention с общими ключами | GQA | grouped-query-attention | grouped-query attention, Ainslie et al., 2023 |
 | QK-norm | keep |  | нормировка запросов и ключей | QK-norm | qk-norm |  |
 | RoPE | keep |  | поворотное кодирование позиции | RoPE | rope | rotary position embedding, Su et al., 2021 |
@@ -73,6 +74,11 @@ To add a language: add its code to `LANGS` in the source and fill `word` and `ti
 
 - en: A token is a piece of text the model reads and writes: a whole word, part of a word or a punctuation mark. micro-qwen3 knows 4,096 of them.
 - ru: Token · токен. Кусочек текста, который модель читает и пишет: целое слово, часть слова или знак. micro-qwen3 знает 4096 токенов.
+
+**context window**
+
+- en: The context window is the most text the model can read at once, prompt and answer together. In micro-qwen3 it is 256 tokens.
+- ru: Context window · контекстное окно. Самый длинный текст, который модель может прочитать за раз, запрос и ответ вместе. В micro-qwen3 это 256 токенов.
 
 **prompt**
 

@@ -1,6 +1,6 @@
 ---
 title: Instruct
-description: How an instruction-tuned model learns to follow a request, with micro-qwen3's own before and after numbers.
+description: What an instruct model is, how it differs from a base model, and how instruction tuning taught micro-qwen3 to follow requests, with its own before and after numbers.
 ---
 
 **In one sentence:** an instruct model is a base model trained a little more on requests and answers, so it does
@@ -68,6 +68,17 @@ prompt for you; you can see it at the top of **Prompt & completion**.
 
 The first link wraps the request in chat markers; the second sends it as plain text. Same model, same words, very
 different stories.
+
+## Questions
+
+**What is the difference between an instruct model and a base model?** A base model continues text; an instruct
+model answers a request. It is the same kind of network, trained a little more on requests and answers.
+
+**Is ChatGPT an instruct model?** ChatGPT grew out of InstructGPT, which was tuned on requests and answers and then
+on people's preferences between answers.
+
+**How much does it help a tiny model?** In micro-qwen3 the share of keywords that made it into the story went from
+5.7% to 64%.
 
 ## A bit of history
 

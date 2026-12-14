@@ -1,6 +1,6 @@
 ---
 title: Logit lens
-description: Reading what a language model would say in the middle of its layers, shown on real steps of micro-qwen3.
+description: What the logit lens is and how it reads what a language model would say in the middle of its layers, shown on real steps of micro-qwen3.
 ---
 
 **In one sentence:** the logit lens decodes the residual stream in the middle of the model as if it were the last layer, to see
@@ -72,6 +72,17 @@ In each, click the plates after layer 1, 2 and 3 and compare the lens with the f
   not yet seen anything else.
 - In a small model the middle layers often guess common phrases first, and the last layer fixes them with the
   context. Large models show the same pattern over dozens of layers.
+
+## Questions
+
+**What is the logit lens used for?** To see at which layer the answer appears and how the model's guess changes
+from layer to layer.
+
+**Does it need training?** No. It reuses the model's own output layer. A later variant, the tuned lens, trains a
+small extra layer for each point it reads.
+
+**Why does the lens right after the embedding read the current token back?** Because at that point the stream holds
+only the token itself, and nothing from the context yet.
 
 ## A bit of history
 

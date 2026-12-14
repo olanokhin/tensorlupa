@@ -1,0 +1,72 @@
+---
+title: KV cache
+description: What the KV cache is in a language model, why it makes writing fast, how it grows with every token, and its exact size in micro-qwen3.
+---
+
+**In one sentence:** the KV cache is the memory where a language model keeps the key and the value of every earlier
+token, so that at each new step it computes them only for the newest token instead of for the whole text again.
+
+## Why a model needs it
+
+A language model writes one [token](../token/) at a time. At every step [attention](../attention/) compares the new
+token with all earlier ones: their keys say what each token is about, their values say what it passes on. Without
+a cache the model would compute the keys and values of the whole text again at every step, and writing token 200
+would repeat the work of the first 199.
+
+The keys and values of an earlier token never change once it is written. So the model computes them once, puts them
+in the cache and only reads them later. Each step then adds one row per layer and reads all the rows.
+
+## What it costs
+
+The cache saves computation and spends memory. It grows by one row per token in every attention layer, so its size
+is set by three things: the number of layers, the number of key-value sets per layer, and the length of the text.
+
+This is why so many changes to attention are really changes to the cache.
+[Grouped-query attention](../grouped-query-attention/) lets several heads share one set of keys and values, so
+there are fewer sets to keep. A layer such as [Gated DeltaNet](../gated-deltanet/) keeps a memory of fixed size and
+no cache at all. In large models with long contexts the cache can take more memory than the weights.
+
+## The size in micro-qwen3
+
+| | micro-qwen3 |
+| --- | --- |
+| Attention layers | 3 |
+| Sets of keys and values per layer | 2, of 64 numbers each |
+| Numbers added per token, per layer | 128 + 128 |
+| Numbers added per token, all layers | 768 |
+| Whole cache, 256 tokens | 196,608 numbers |
+
+Without grouped-query attention the same cache would hold 393,216 numbers. On the ESP32-S3 microcontroller the
+whole cache sits in the fast internal memory, next to the code: that is one of the reasons the board writes as fast
+as it does ([how it was made](../../model/how-it-was-made/)).
+
+## Where it is in the studio
+
+In the Lab, the **Attention** panel has a row above the strips: that row is the KV cache, one cell per earlier
+token. It gets one cell longer with every step. Click a cell to see which heads look at that token now.
+
+<a class="try-link" href="/studio?w=dragon,cookie,school&seed=1111&s=66&q=8&mode=lab" target="_blank" rel="noopener">Open this step in the studio</a>
+
+Step forward and back and watch the row grow and shrink.
+
+## In micro-qwen4-UMoLT
+
+Only its two attention layers keep a cache, with one key-value set each. Its three Gated DeltaNet layers keep a
+memory of the same size at token 10 and at token 500 instead.
+
+## Questions
+
+**Does the KV cache change what the model writes?** No. It stores numbers the model would compute anyway, so a
+story with and without the cache is the same token for token. Only the speed differs.
+
+**Why is it called KV?** K is for keys, V for values. Queries are not cached: only the newest token asks a
+question, and it asks it once.
+
+**Why do long contexts need so much memory?** The cache grows with every token, in every layer. Double the length
+of the text and the cache doubles too.
+
+## Related
+
+- [Attention](../attention/): queries, keys and values.
+- [Grouped-query attention](../grouped-query-attention/): fewer key-value sets, a smaller cache.
+- [Context window](../context-window/): how many tokens the model can read at once.

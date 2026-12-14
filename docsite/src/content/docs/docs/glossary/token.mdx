@@ -1,6 +1,6 @@
 ---
 title: Token
-description: What tokens are, how micro-qwen3 cuts text into them, and why a rare word takes several pieces.
+description: What a token is in AI, how the tokenizer of micro-qwen3 cuts text into tokens, and why a rare word takes several pieces.
 ---
 
 **In one sentence:** a token is a piece of text the model reads and writes: a whole word, part of a word or a
@@ -16,7 +16,7 @@ The vocabulary is learned from the training text before the model itself is trai
 together get merged into one token, again and again, until the list reaches its size. This method is called
 byte pair encoding (BPE).
 
-## How micro-qwen3 cuts text
+## The tokenizer: how micro-qwen3 cuts text
 
 These are real cuts made by the model's tokenizer. Each bracket is one token; a space belongs to the token that
 follows it.
@@ -53,6 +53,17 @@ Step through the story and watch how short words and punctuation each take a ste
 - A few tokens are special and never appear as text: `<|im_start|>` and `<|im_end|>` mark the parts of a chat,
   and `<|endoftext|>` ends a text. You can see them in the [prompt](../prompt/).
 - Large models use the same idea with much bigger vocabularies; the smallest Qwen3 ([Qwen3-0.6B-Base](https://huggingface.co/Qwen/Qwen3-0.6B-Base)) has about 150,000 tokens.
+
+## Questions
+
+**What is a token in AI?** The unit a language model reads and writes. Chat assistants count their limits and their
+prices in tokens for the same reason: the model's work and memory grow with every token, not with every word.
+
+**What is a tokenizer?** The program that cuts text into tokens and glues tokens back into text. Its vocabulary is
+fixed before the model is trained, and the model can only ever write tokens from that list.
+
+**How many tokens fit into the model at once?** As many as its [context window](../context-window/) holds: 256 in
+micro-qwen3, prompt and story together.
 
 ## A bit of history
 

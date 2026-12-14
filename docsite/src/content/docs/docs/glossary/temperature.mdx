@@ -1,6 +1,6 @@
 ---
 title: Temperature
-description: How temperature changes the model's choice of the next token, shown on a real step of micro-qwen3.
+description: What temperature is in an LLM, how it changes the model's choice of the next token, and what temperature 0 means, shown on a real step of micro-qwen3.
 ---
 
 **In one sentence:** temperature sets how bold the choice is. Low temperature almost always takes the most
@@ -70,6 +70,20 @@ every seventh story. Going down to 0.5 buys nothing and makes the stories more a
 Repetition used to be part of this choice: without the repetition penalty, 22% of stories loop at 0.5, 13% at 0.6
 and none at 1.0. With the penalty on, loops stay at 0 to 1% at every temperature, so the choice now rests on
 invented words and diversity.
+
+## Questions
+
+**What is temperature in an LLM?** The number the scores of all tokens are divided by before they become chances.
+Below 1 it sharpens the choice, above 1 it flattens it.
+
+**What does temperature 0 mean?** Dividing by zero is impossible, so programs read temperature 0 as "always take
+the most likely token". This is called greedy decoding, and the same prompt then always gives the same text.
+
+**Does a high temperature make the model more creative?** It makes rare tokens more likely, so the text surprises
+more and breaks more often. The model does not learn anything new from it.
+
+**What temperature is best?** It depends on the model and the task. For micro-qwen3 it is 0.6, the highest at
+which invented words stay rare.
 
 ## A bit of history
 

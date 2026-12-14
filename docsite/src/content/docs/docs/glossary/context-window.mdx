@@ -1,0 +1,64 @@
+---
+title: Context window
+description: What the context window of a language model is, what happens when a text does not fit, and why micro-qwen3 reads 256 tokens while large models read hundreds of thousands.
+---
+
+**In one sentence:** the context window is the most text a language model can read at once, counted in
+[tokens](../token/): the prompt and everything the model has written so far have to fit into it together.
+
+## What fits in it
+
+A language model does not remember a conversation the way a person does. At every step it reads the whole text
+again, from the first token to the last, and writes the next token. The context window is how long that text may
+be. What is outside it, the model has never seen.
+
+In micro-qwen3 the window is 256 tokens. A three-word order of the studio takes 29 of them, which leaves room for
+about 226 tokens of story. That is why the [max new tokens](../max-new-tokens/) slider stops at 220.
+
+## Why it is limited
+
+Every token of the window costs something at every step:
+
+- [attention](../attention/) compares the new token with every token of the window, so the work grows with its
+  length. In micro-qwen3, by token 256 attention is about 27% of the work of that token;
+- the [KV cache](../kv-cache/) keeps a row for every token of the window, in every layer, so the memory grows too;
+- the model has to be trained on texts of that length, or it will not know what to do with them.
+
+A children's story fits into 256 tokens. A window of 512 gave micro-qwen3 0.8% better quality and cost 29% of its
+speed, so the window stayed short.
+
+## Small and large windows
+
+| Model | Context window |
+| --- | --- |
+| micro-qwen3 | 256 tokens |
+| micro-qwen4-UMoLT | 512 tokens |
+| Qwen3, the original of micro-qwen3 | 32K tokens |
+| Qwen3.8-Flash-Next, the original of micro-qwen4-UMoLT | 262,144 tokens |
+
+Large models read whole books in one window. The idea is the same: everything the model takes into account has to
+be inside it.
+
+## Where it is in the studio
+
+In the Lab, the small chart next to the **Attention** panel shows the cost of attention token by token, up to the end of the
+context. The story stops before the window is full: the studio never asks the model to read more than it can.
+
+<a class="try-link" href="/studio?w=dragon,cookie,school&seed=1111&s=66&q=8&mode=lab" target="_blank" rel="noopener">Open this step in the studio</a>
+
+## Questions
+
+**Is the context window the same as memory?** It is the only memory of the text the model has. What is not in the
+window does not exist for the model at this step.
+
+**What happens to a text longer than the window?** The model cannot read it whole. Programs around large models cut
+it, summarize it or pick the parts that matter. The model itself only sees what fits.
+
+**Why does a chat assistant forget the start of a long conversation?** Because the conversation no longer fits into
+its window, and the oldest part is left out.
+
+## Related
+
+- [Token](../token/): what the window is counted in.
+- [KV cache](../kv-cache/): the memory that grows with every token of the window.
+- [Max new tokens](../max-new-tokens/): the limit on the answer inside the window.

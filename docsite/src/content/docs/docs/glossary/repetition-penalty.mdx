@@ -1,6 +1,6 @@
 ---
 title: Repetition penalty
-description: Why a tiny language model gets stuck in loops, and how the studio's repetition penalty uses the training stories to tell a loop from a natural repeat.
+description: What a repetition penalty does in a language model, why a tiny model gets stuck in loops, and how the studio's penalty uses the training stories to tell a loop from a natural repeat.
 ---
 
 **In one sentence:** the repetition penalty lowers the score of a token that would repeat a phrase already in the
@@ -97,6 +97,17 @@ that would continue a phrase repeated within the last 32 tokens lost 1 to 8 poin
 why the board keeps it. In the studio it sometimes made things worse: forbidding the usual next piece of a hard
 word pushed the model into invented words such as "warnerer" or "luxuxuury". The corpus-aware penalty leaves word
 pieces alone and lets natural phrases repeat.
+
+## Questions
+
+**Why do language models repeat themselves?** A repeat is often the most likely next step, and once it is
+written it becomes even more likely. Always taking the most likely token makes this worse.
+
+**How is this different from the usual repetition penalty?** The usual one, from CTRL and `repetition_penalty` in
+Hugging Face, lowers the score of every token that has already appeared. The studio's penalty acts only on repeated
+four-token phrases and lets the natural phrases of the training stories repeat.
+
+**Does it change a story that has no loop?** No. If no four-token phrase would repeat, no score changes.
 
 ## A bit of history
 

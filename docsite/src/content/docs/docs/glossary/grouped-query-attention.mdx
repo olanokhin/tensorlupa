@@ -1,6 +1,6 @@
 ---
 title: Grouped-query attention (GQA)
-description: How Qwen3 lets several attention heads share one set of keys and values, what it saves in the KV cache, and the exact sizes in micro-qwen3.
+description: What grouped-query attention (GQA) is, how it differs from multi-head attention, what it saves in the KV cache, and the exact sizes in micro-qwen3.
 ---
 
 **In one sentence:** in grouped-query attention several heads ask their own questions but share one set of keys
@@ -9,7 +9,7 @@ and values, which makes the memory of past tokens smaller.
 ## The problem it solves
 
 For every earlier [token](../token/) the model keeps its keys and values, so that it does not have to compute them
-again at each step. This store is the KV cache, and it grows with every token of the story. In ordinary attention
+again at each step. This store is the [KV cache](../kv-cache/), and it grows with every token of the story. In ordinary attention
 each [head](../attention-head/) has its own keys and values, so the cache holds one set per head, per layer, per
 token. On a microcontroller, and on a large model with a long context, this is the memory that runs out first.
 
@@ -47,6 +47,19 @@ token.
 - The cache is half the size it would be with ordinary attention.
 - The same scheme as in Qwen3, at a smaller scale.
 
+## Questions
+
+**What is the difference between GQA and multi-head attention?** In multi-head attention every head has its
+own keys and values. In GQA the heads of a group share them, and only the queries stay per head. micro-qwen3 has
+4 heads and 2 sets of keys and values.
+
+**And multi-query attention?** In multi-query attention all heads share a single set. GQA sits between the two.
+The attention layers of [micro-qwen4-UMoLT](../../model/micro-qwen4-umolt/) have one key-value head, so they are
+multi-query.
+
+**Which models use GQA?** Qwen3, Llama 3 and Mistral, among many other open models. The GQA paper found quality
+close to ordinary attention at a speed close to multi-query attention.
+
 ## A bit of history
 
 Grouped-query attention was described by [Ainslie and colleagues in 2023](https://arxiv.org/abs/2305.13245) as
@@ -57,4 +70,5 @@ set.
 
 - [Attention](../attention/): queries, keys and values.
 - [Attention head](../attention-head/): what one head does.
+- [KV cache](../kv-cache/): the memory GQA makes smaller.
 - [QK-norm](../qk-norm/): the next step after queries and keys are made.

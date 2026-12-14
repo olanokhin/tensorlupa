@@ -1,6 +1,6 @@
 ---
 title: SwiGLU
-description: How the MLP of Qwen3 is built, with a signal, a gate and their product, and how many of the 336 neurons of micro-qwen3 fire at a real step.
+description: What SwiGLU is, how its gate differs from ReLU, and how many of the 336 neurons of micro-qwen3 fire at a real step.
 ---
 
 **In one sentence:** SwiGLU is the way the [MLP](../mlp/) of each layer is built: the input is expanded twice,
@@ -51,6 +51,18 @@ step of the MLP.
 - 112 numbers in, 336 neurons, 112 numbers out, in each of 3 layers.
 - Three sets of weights per layer: gate, signal and the way back, 112 × 336 each.
 - The same construction as in Qwen3.
+
+## Questions
+
+**What does SwiGLU stand for?** Swish, the smooth switch also called SiLU, plus GLU, a gated linear unit.
+
+**How is it different from ReLU?** A ReLU neuron has one input and passes it only if it is positive. A SwiGLU
+neuron is the product of two inputs: a gate that decides whether it fires and a signal that sets how strongly.
+
+**Why 336 neurons?** 336 is 3 times the 112 numbers of the stream. Qwen3 keeps the same ratio: 1,024 and 3,072
+in Qwen3-0.6B.
+
+**Which models use it?** Qwen, Llama, Mistral and most open language models of recent years.
 
 ## A bit of history
 

@@ -30,6 +30,7 @@ export default defineConfig({
           items: [
             { slug: 'docs/glossary/language-model' },
             { slug: 'docs/glossary/token' },
+            { slug: 'docs/glossary/context-window' },
             { slug: 'docs/glossary/prompt' },
             { slug: 'docs/glossary/special-tokens' },
             { slug: 'docs/glossary/completion' },
@@ -60,6 +61,7 @@ export default defineConfig({
           items: [
             { slug: 'docs/glossary/rmsnorm' },
             { slug: 'docs/glossary/grouped-query-attention' },
+            { slug: 'docs/glossary/kv-cache' },
             { slug: 'docs/glossary/qk-norm' },
             { slug: 'docs/glossary/rope' },
             { slug: 'docs/glossary/swiglu' },
