@@ -21,7 +21,7 @@ export default defineConfig({
       routeMiddleware: './src/starlightRouteData.ts',   // JSON-LD, заголовок, og:locale (scripts/jsonld.mjs)
       disable404Route: true,   // страница 404 — общая для сайта (web/404.html)
       sidebar: [
-        { label: 'Start here', translations: { ru: 'С чего начать' }, items: [{ slug: 'docs', label: 'About the docs', translations: { ru: 'О документации' } }, { slug: 'docs/how-a-language-model-works' }, { slug: 'docs/terms' }] },
+        { label: 'Start here', translations: { ru: 'С чего начать' }, items: [{ slug: 'docs', label: 'About the docs', translations: { ru: 'О документации' } }, { slug: 'docs/how-a-language-model-works' }, { slug: 'docs/llm-visualization-tools' }, { slug: 'docs/terms' }] },
         // адреса страниц плоские и стабильные (/docs/glossary/<термин>/ — на них ссылаются подсказки студии),
         // а меню делится на «Основы» (порядок обучения) и «Настройки»
         { label: 'The models', translations: { ru: 'Модели' }, items: [{ slug: 'docs/model/micro-qwen3' }, { slug: 'docs/model/how-it-was-made' }, { slug: 'docs/model/next-token' }, { slug: 'docs/model/micro-qwen4-umolt' }, { slug: 'docs/model/how-micro-qwen4-was-made' }] },

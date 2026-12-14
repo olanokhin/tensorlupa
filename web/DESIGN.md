@@ -281,6 +281,8 @@ same dark background, glass and type as the studio, with one wide text column.
   In the studio: one square glass button with the cup (same colour as the other toolbar icons) next to Share (desktop and phone), opens `/support` in a
   new tab so the story is not interrupted; no reminders or prompts. The cup icon is the same drawing everywhere
   (cup, handle, saucer, two lines of steam). GitHub Sponsors lives in the repositories (`FUNDING.yml`).
+- **Comparison tables in Docs** (`.compare`, docsite CSS): wrap a wide markdown table in `<div class="compare">`;
+  smaller text, tight cells, the first column (row names) in bold. Used on "LLM visualization tools compared".
 - **Model pages** (`/models/<id>`, `.model-page`): one template for every model. First screen as on the home
   page (name in the mono font, one sentence, the live trace, "Try it in the studio" and "Put it on a board"),
   then: what it can do (bars, `.inst-steps`), at a glance (`.spec-table`), how it is built (`.arch-flow`: chips
