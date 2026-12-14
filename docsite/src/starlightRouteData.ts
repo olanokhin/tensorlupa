@@ -63,6 +63,13 @@ export const onRequest = defineRouteMiddleware((context) => {
 
   const nodes = [page, LD.breadcrumbs(crumbs), LD.website(), LD.PERSON];
   // раздел «## Questions» / «## Вопросы» страницы (абзацы «**Вопрос?** Ответ.») — ещё и FAQPage: тот же текст, что виден
+  // запись студии в статье (<figure class="doc-video"><video … data-upload data-duration><figcaption>) — VideoObject
+  const vm = (entry.body || '').match(/<video\s[^>]*src="([^"]+)"[^>]*poster="([^"]+)"[^>]*data-upload="([^"]+)"[^>]*data-duration="([^"]+)"[^>]*><\/video><figcaption>([^<]+)<\/figcaption>/);
+  if (vm) {
+    const abs = (u: string) => new URL(u, url).href;
+    nodes.push({ '@type': 'VideoObject', '@id': url + '#video', name: d.title, description: vm[5], thumbnailUrl: abs(vm[2]),
+      contentUrl: abs(vm[1]), uploadDate: vm[3], duration: vm[4], inLanguage: lang, isPartOf: { '@id': url + '#page' } });
+  }
   const qa = faq(entry.body);
   if (qa.length >= 2) nodes.push({
     '@type': 'FAQPage', '@id': url + '#faq', url, inLanguage: lang, isPartOf: { '@id': url + '#page' },
