@@ -41,10 +41,10 @@ function readLink() {
   if (q.has('q') && !q.has('seed')) S.bits = q.get('q') === '4' ? 4 : 8;   // «открыть 4-битную версию» с лендинга
   if (q.has('m')) S.q4 = q.get('m') === 'q4';      // m=q4 — micro-qwen4; ссылка с q и без m — micro-qwen3
   else if (q.has('q') || q.has('seed')) S.q4 = false;   // ссылки из Docs и старые ссылки — на micro-qwen3
-  // ссылка, называющая модель, без m=local — на опубликованную; m=local — своя (micro-qwen3 по устройству), даже если в
-  // адресе остался след micro-qwen4
+  // ссылка, называющая модель, без m=local — на опубликованную; m=local — своя, и её устройство (micro-qwen3 или
+  // micro-qwen4) берётся из самого файла, а не из ссылки
   if (q.has('m') || q.has('q') || q.has('seed')) S.local = S.local && q.get('m') === 'local';
-  if (S.local) { S.q4 = false; S.bits = localMeta().bits; }
+  if (S.local) { S.q4 = localQ4(); S.bits = localMeta().bits; }
   // режим, слова и начало истории — и без seed: так приходит переключение модели (слова, начало и Гайд/Лаборатория
   // переносятся, эксперимент нет) и ссылки с лендинга
   if (q.get('mode') === 'lab' || q.get('mode') === 'guide') { S.mode = q.get('mode'); S.modeFromLink = true; }   // только на эту загрузку
@@ -52,7 +52,7 @@ function readLink() {
   else if (q.has('w')) $('words').value = q.get('w');
   if (!q.has('seed')) return null;
   // у своей модели штраф за повторы по умолчанию выключен (DEF_P), ссылка хранит отличия от этих умолчаний
-  const D = S.local ? { ...linkDefaults(q), loopPenalty: false } : S.q4 ? DEF4 : linkDefaults(q);
+  const D = S.q4 ? DEF4 : S.local ? { ...linkDefaults(q), loopPenalty: false } : linkDefaults(q);
   for (const [key, short] of Object.entries(QK)) {
     if (!q.has(short)) { P[key] = D[key]; continue; }
     const v = q.get(short);
@@ -60,8 +60,8 @@ function readLink() {
   }
   P.seed = Math.max(1, Math.min(99999, Number(q.get('seed')) || 1));
   S.bits = S.local ? localMeta().bits : q.get('q') === '8' ? 8 : 4;   // ссылка без q — со времён, когда в студии была только 4-битная версия
-  if (S.local) S.q4 = false;
-  if (S.q4) { S.bits = 8; S.feats = Number(q.get('f')) || 0; S.sentence = q.get('sent') || ''; }
+  if (S.local) S.q4 = localQ4();
+  if (S.q4) { if (!S.local) S.bits = 8; S.feats = Number(q.get('f')) || 0; S.sentence = q.get('sent') || ''; }
   return { step: q.has('s') ? Number(q.get('s')) : -1, view: q.get('v') };
 }
 function writeLink() {
@@ -74,8 +74,8 @@ function writeLink() {
   q.set('s', S.cur);
   if (!S.q4) q.set('q', S.bits);
   if (S.local) q.set('m', 'local');   // своя модель: ссылка откроет её только в этом браузере
-  else if (S.q4) {                     // micro-qwen4: фичи заказа и фраза — тоже часть эксперимента
-    q.set('m', 'q4');
+  else if (S.q4) q.set('m', 'q4');
+  if (S.q4) {                          // micro-qwen4: фичи заказа и фраза — тоже часть эксперимента
     if ($('mode').value === 'order' && S.feats) q.set('f', S.feats);
     if ($('mode').value === 'order' && S.sentence) q.set('sent', S.sentence);
   }
@@ -88,6 +88,7 @@ try { S.bits = localStorage.getItem('mq.bits') === '4' ? 4 : 8; } catch { S.bits
 try { S.q4 = localStorage.getItem('mq.model') === 'q4'; } catch { S.q4 = false; }
 S.feats = 0; S.sentence = '';       // micro-qwen4: фичи заказа (биты FEATURE) и фраза
 S.local = localActive();   // своя модель с компьютера (localmodel.js)
+const localQ4 = () => localMeta()?.arch === 'qwen4';   // своя модель — micro-qwen4-UMoLT: все её окна, как у опубликованной
 // ---------------------------------------------------------------- воронка (track.js)
 // Как открыли студию: со страницы сайта (referrer того же сайта: главная, Docs, страницы моделей), по присланной
 // ссылке с настройками или с нуля. Адрес страницы не отправляется, решаем здесь же.
@@ -110,12 +111,12 @@ trackClicks('studio');
     if (tab && S.split) { const v = S.split.panes[+tab.dataset.i]?.el.id.replace('view-', ''); if (v) track('s_view', { v }); }
   }, true);
   document.addEventListener('input', (e) => { if (e.target.closest('#side input[type=range]')) ex('slider'); else if (e.target.closest('#t-range')) ex('scrub'); }, true); }
-if (S.local) { S.bits = localMeta().bits; S.q4 = false; }
-if (S.q4) S.bits = 8;
+if (S.local) { S.bits = localMeta().bits; S.q4 = localQ4(); }
+if (S.q4 && !S.local) S.bits = 8;
 // умолчания настроек: у своей модели штраф за повторы выключен — таблица 4-грамм корпуса записана номерами токенов
 // словаря опубликованной модели, с другим словарём она штрафовала бы случайные токены
 // То же у micro-qwen4: у неё свой словарь. Ответ у неё длиннее (замеры micro-qwen4 — до 320 токенов).
-const DEF_P = () => (S.local ? { ...DEF, loopPenalty: false } : S.q4 ? DEF4 : DEF);
+const DEF_P = () => (S.q4 ? DEF4 : S.local ? { ...DEF, loopPenalty: false } : DEF);
 const LINK = readLink();
 track('s_open', { via: S.openVia, model: EVM() });
 // штраф за повторы с учётом корпуса и min-p 0.02 включены по умолчанию у обеих версий (замер в micro-qwen3,
@@ -143,7 +144,8 @@ function setMode(m, persist = true) {
 }
 // модели студии: опубликованные версии (MODELS) и своя, загруженная с компьютера
 const MODEL = () => {
-  if (S.local) { const m = localMeta(); return { id: m.name, bits: m.bits, params: m.params, file: null, local: true }; }
+  // своя: без habits — привычки экспертов замерены на опубликованных весах, к чужим они не относятся
+  if (S.local) { const m = localMeta(); return { id: m.name, arch: m.arch, bits: m.bits, params: m.params, file: null, local: true }; }
   if (S.q4) return MODELS.find((m) => m.arch === 'qwen4');
   return MODELS3.find((m) => m.bits === S.bits) || MODELS3[0];
 };
@@ -207,7 +209,7 @@ async function boot() {
   }
   $('story-text').innerHTML = `<div class="empty-hint">${t('empty.story')}</div>`;
   // своя модель с другим словарём: таблица 4-грамм штрафовала бы чужие токены — переключателя нет, штраф выключен
-  if (S.local && vocabKey(S.engine.tokenText) !== Q3_VOCAB) {
+  if (S.local && !S.q4 && vocabKey(S.engine.tokenText) !== Q3_VOCAB) {
     P.loopPenalty = false;
     document.querySelector('#side .ctl-toggle [data-term="loopPenalty"]')?.closest('.ctl').remove();
   }
@@ -242,6 +244,7 @@ async function boot() {
     S.loop = new LoopView($('loop-canvas'), S.engine);
     S.experts.onStep = S.memory.onStep = S.loop.onStep = (k) => { stop(); setCur(k); };
     // что каждый эксперт обычно берёт: замер на историях из датасета (scripts/expert-habits.mjs), только для этой модели
+    S.experts.noHabits = !MODEL().habits;   // своя модель: замера нет, в карточке так и сказано, а не «загружается»
     if (MODEL().habits) fetch(MODEL().habits).then((r) => (r.ok ? r.json() : null)).then((j) => { if (j) S.experts.setHabits(j); }).catch(() => {});
     // щелчок по строке схемы открывает подробности: эксперты, память, петлю или этот слой во «Внимании»
     S.model.onOpen = (what, l) => {
@@ -1112,22 +1115,22 @@ function modelMenu() {
   const meta = localMeta();
   if (meta) {
     const b = document.createElement('button'); b.type = 'button'; b.className = 'cc-mod lang-item mode-item' + (cur.local ? ' on' : '');
-    b.innerHTML = `<span class="mi-t"><b></b><small>${t('model.local.d', { bits: meta.bits, mb: mbText(meta.size) })}</small></span>${CHECK}`;
+    b.innerHTML = `<span class="mi-t"><b></b><small>${t('model.local.d', { m: meta.arch === 'qwen4' ? 'micro-qwen4-UMoLT' : 'micro-qwen3', bits: meta.bits, mb: mbText(meta.size) })}</small></span>${CHECK}`;
     b.querySelector('b').textContent = meta.name;
     b.addEventListener('click', () => {
       m.open(false);
       if (cur.local) return;
       setLocalActive(true); track('s_local');
-      // из micro-qwen4 — как смена модели: эксперимент не переносится, слова или начало и режим — да
+      // другое устройство — как смена модели: эксперимент не переносится, слова или начало и режим — да
       const q = new URLSearchParams(location.search);
-      if (S.q4) for (const k of [...q.keys()]) q.delete(k);
+      if (!!S.q4 !== (meta.arch === 'qwen4')) for (const k of [...q.keys()]) q.delete(k);
       textToLink(q);
       q.set('q', meta.bits); q.set('m', 'local');
       reopen(q);
     });
     items.push(b);
   }
-  const file = document.createElement('input'); file.type = 'file'; file.accept = '.bin'; file.hidden = true;
+  const file = document.createElement('input'); file.type = 'file'; file.accept = '.bin,.mq4w'; file.hidden = true;
   const load = document.createElement('button'); load.type = 'button'; load.className = 'cc-mod lang-item mode-item';
   load.innerHTML = `<span class="mi-t"><b>${t('model.load')}</b><small>${t('model.load.d')}</small></span>`;
   load.addEventListener('click', () => { m.open(false); file.click(); });
@@ -1137,17 +1140,17 @@ function modelMenu() {
     const st = $('status'); st.hidden = false; st.classList.remove('fail'); st.textContent = t('model.load.busy', { name: f.name });
     try {
       const bytes = new Uint8Array(await f.arrayBuffer());
-      readHeader(bytes);
-      await loadEngine(bytes);              // откроет ли его движок: та же проверка, что при загрузке студии
-      const h = await saveLocal(f.name.replace(/\.bin$/i, ''), bytes);
+      const q4 = readHeader(bytes).arch === 'qwen4';
+      await (q4 ? loadEngine4 : loadEngine)(bytes);   // откроет ли его движок: та же проверка, что при загрузке студии
+      const h = await saveLocal(f.name.replace(/\.(bin|mq4w)$/i, ''), bytes);
       setLocalActive(true); track('s_local');
       const q = new URLSearchParams(location.search);
-      if (S.q4) for (const k of [...q.keys()]) q.delete(k);
+      if (!!S.q4 !== q4) for (const k of [...q.keys()]) q.delete(k);
       textToLink(q);
       q.set('q', h.bits); q.set('m', 'local');
       reopen(q);
     } catch (e) {
-      st.textContent = t('model.load.fail', { msg: e.message === 'not-mqw3' || e.message === 'version' ? t('model.load.' + e.message) : e.message });
+      st.textContent = t('model.load.fail', { msg: e.message === 'not-model' || e.message === 'version' ? t('model.load.' + e.message) : e.message });
       st.classList.add('fail');
     }
   });
@@ -1155,8 +1158,9 @@ function modelMenu() {
   const card = document.createElement('div'); card.className = 'cc-mod info-card';
   const fill = () => {
     if (cur.local) {
-      const lines = [t('model.local.file', { name: cur.id }), t('model.params', { n: cur.params }),
-        t('model.local.size', { bits: cur.bits, mb: mbText(S.modelBytes || meta.size) }), t('model.local.pen')];
+      const q4 = cur.arch === 'qwen4';
+      const lines = [t('model.local.file', { name: cur.id }), ...(q4 ? [t('model.local.q4')] : []), ...(cur.params ? [t('model.params', { n: cur.params })] : []),
+        t('model.local.size', { bits: cur.bits, mb: mbText(S.modelBytes || meta.size) }), t(q4 ? 'model.local.habits' : 'model.local.pen')];
       card.innerHTML = `<div class="ic-title">${t('model.current')}</div><ul>${lines.map(() => '<li></li>').join('')}</ul>`;
       card.querySelectorAll('li').forEach((li, i) => { li.textContent = lines[i]; });
       return;

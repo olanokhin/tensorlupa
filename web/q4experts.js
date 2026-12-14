@@ -13,7 +13,7 @@ import { partLogit } from './contrib.js';
 const rms = (v) => { let s = 0; for (const x of v) s += x * x; return Math.sqrt(s / v.length); };
 
 export class ExpertsView extends Q4Canvas {
-  constructor(canvas, engine) { super(canvas, engine); this.sel = -1; this.focus = -1; this.habits = null; this.onStep = null; }
+  constructor(canvas, engine) { super(canvas, engine); this.sel = -1; this.focus = -1; this.habits = null; this.noHabits = false; this.onStep = null; }   // noHabits: own weights, no measurement
 
   // highlight one layer (from the Model tab)
   setLayer(l) { this.sel = l; this.focus = -1; this.draw(); }
@@ -163,7 +163,7 @@ export class ExpertsView extends Q4Canvas {
         const n = this.habits.stories;
         this.pills(g, h.top.slice(0, 6).map((x) => ({ ...x, tip: tx('q4e.tip.habit', { tok: show(this.e.tokenText[x.tok]), a: Math.round(100 * x.c / x.r), r: x.r, b: Math.round(100 * x.c / (h.share * this.habits.tokens * K)), e: e + 1, n }) })),
           xT, yC + 27, wT, 18, (x) => `rgba(${AMB},${(0.12 + 0.5 * x.c / x.r).toFixed(3)})`);
-      } else { g.fillStyle = f.dim; g.font = '10.5px ' + f.sans; g.textAlign = 'left'; g.fillText(this.fit(g, tx(h ? 'q4e.takesNone' : 'q4e.takesWait'), wT), xT, yC + 36); }
+      } else { g.fillStyle = f.dim; g.font = '10.5px ' + f.sans; g.textAlign = 'left'; g.fillText(this.fit(g, tx(h ? 'q4e.takesNone' : this.noHabits ? 'q4e.takesOwn' : 'q4e.takesWait'), wT), xT, yC + 36); }
       const ps = this.pushes(s, l, k, 4);
       this.pills(g, ps.map((x) => ({ ...x, tip: tx('q4e.tip.push', { tok: show(this.e.tokenText[x.tok]), v: sgn(x.v), e: e + 1 }) })),
         xT, yC + 51, wT, 18, (x) => (x.tok === s.output ? 'rgba(242,179,61,0.55)' : 'rgba(255,255,255,0.07)'));
