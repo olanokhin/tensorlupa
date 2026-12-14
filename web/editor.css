@@ -1625,3 +1625,6 @@ body[data-mode="guide"] .attn-steps, body[data-mode="guide"] .attn-card { displa
 .attn-compact .attn-steps { padding-top: 1px; padding-bottom: 2px; }
 .attn-compact .attn-card .attn-card-hint { display: none; }   /* не помещается: подсказка про щелчок уступает содержанию */
 .attn-tiny .attn-steps { display: none; }
+
+/* «Поддержать»: ссылка в виде квадратной кнопки панели (то же стекло, что у кубика и языка), чашка янтарная */
+#top a.support-btn { text-decoration: none; }

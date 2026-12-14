@@ -255,3 +255,8 @@ html.m #app { display: none; }
 .m-q4-note p { margin: 0; }
 .m-q4-acts { display: flex; flex-direction: column; gap: var(--s2); }
 .m-q4-acts button { height: var(--ctl-h); padding: 0 var(--s3); font: var(--ctl-font); }
+
+/* «Поддержать» в верхней панели телефона: ссылка выглядит как соседние значки */
+a.m-icon { display: inline-grid; place-items: center; text-decoration: none; flex: none; height: var(--ctl-h); border-radius: 10px;
+  background: linear-gradient(rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.05)); -webkit-backdrop-filter: blur(12px) saturate(1.7); backdrop-filter: blur(12px) saturate(1.7);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35), 0 4px 12px rgba(0, 0, 0, 0.18); }   /* то же стекло, что у кнопок рядом */

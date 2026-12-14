@@ -30,6 +30,12 @@ p { margin: 0; }
 .bar-links { display: flex; align-items: center; gap: 18px; font-size: 14px; }
 .bar-links a { color: var(--ink-2); text-decoration: none; }
 .bar-links a:hover { color: var(--ink-1); }
+/* пункты шапки одного вида: серый значок 18px и слово, как у глобуса языка; на телефоне только значки.
+   Акцентный цвет в шапке ни у кого: янтарь остаётся для данных и действий на странице. Вход потом будет единственной кнопкой. */
+.bar-ico { display: inline-flex; align-items: center; gap: 6px; }
+.bar-ico svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.bar-ico[aria-current] { color: var(--ink-1) !important; }
+@media (max-width: 519px) { .bar-ico span { display: none; } }
 .lang-wrap { position: relative; }
 .lang-btn { display: inline-flex; align-items: center; gap: 6px; font: 500 13px var(--ui); color: var(--ink-2); background: none; border: 0; padding: 4px 0; cursor: pointer; }
 .lang-btn svg { width: 18px; height: 18px; }
@@ -344,3 +350,13 @@ a.term:hover { text-decoration-color: var(--amber); }
   .plan-cta { align-self: stretch; }   /* в колонке flex «end» прижимал кнопки вправо */
   .plan-cta .btn-open { width: 100%; }
 }
+
+/* ---------------------------------------------------------------- /support: одна кнопка на Ko-fi, чашка как значок пути */
+.support-ico { width: 48px; height: 48px; margin: 8px 0 14px; fill: none; stroke: var(--amber); stroke-width: 1.1; stroke-linecap: round; stroke-linejoin: round; }
+.support .cta { margin-top: 24px; }
+.support a.btn-open { color: #1b1c20; text-decoration: none; }   /* .legal a красит ссылки светлым: кнопка сливалась с фоном */
+.support a.chain-link { text-decoration: none; }
+.support-how { margin-top: 14px; font-size: 14.5px; color: var(--ink-3); }
+.support h2 { margin-top: 44px; }
+.support .author-links { margin-top: 14px; display: flex; flex-wrap: wrap; gap: 10px 22px; }
+.support .author-links .chain-link { margin-top: 0; }

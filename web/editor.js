@@ -998,6 +998,9 @@ function glossary() {
   });
   document.addEventListener('pointerdown', (e) => { if (!tip.contains(e.target)) hide(); }); addEventListener('scroll', hide, true);
 }
+// «Поддержать» в панели: чашка ведёт на /support этого языка в новой вкладке, история не прерывается. Без всплывашек и напоминаний.
+{ const sb = document.getElementById('support-btn');
+  if (sb) { sb.href = `/${lang === 'en' ? '' : lang + '/'}support`; sb.title = t('foot.support'); sb.setAttribute('aria-label', t('foot.support')); } }
 setMode(S.mode, !S.modeFromLink);   // режим из ссылки не перезаписывает сохранённый выбор получателя
 // огоньки «Generate»: скорость меняется плавно, без перезапуска анимации (иначе угол прыгает)
 function genSpeed() {

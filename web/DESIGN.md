@@ -254,6 +254,15 @@ same dark background, glass and type as the studio, with one wide text column.
 - **Where to start** (`.path-grid`): three ways into the project as cards. Each has a line icon (`.path-ico`,
   amber stroke 1.6, like the logo) and a "You need:" line (`.path-need`) above the button, so the effort reads at a
   glance. No time estimates: they depend on hardware and would not hold.
+- **Support** (`/support`): one button to the Ko-fi page as a plain link (no widget, no third-party script or
+  cookie on our pages), monthly support named in the text, never preselected. In the header of every site page: Docs (book), Support (cup),
+  language (globe), all one kind: grey 18px line icon and a word (`.bar-ico`), icons only on a phone, no accent colour
+  in the header. Sign-in will go rightmost as the only button. No GitHub in the site header:
+  it is in the footer. Also in every footer and as one quiet link in the author block; never in the body of the first
+  screen. The header script is `nav.js`, shared by all site pages.
+  In the studio: one square glass button with the cup (same colour as the other toolbar icons) next to Share (desktop and phone), opens `/support` in a
+  new tab so the story is not interrupted; no reminders or prompts. The cup icon is the same drawing everywhere
+  (cup, handle, saucer, two lines of steam). GitHub Sponsors lives in the repositories (`FUNDING.yml`).
 - **Model pages** (`/models/<id>`, `.model-page`): one template for every model. First screen as on the home
   page (name in the mono font, one sentence, the live trace, "Try it in the studio" and "Put it on a board"),
   then: what it can do (bars, `.inst-steps`), at a glance (`.spec-table`), how it is built (`.arch-flow`: chips

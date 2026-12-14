@@ -9,6 +9,7 @@ const ru = Astro.url.pathname.startsWith('/ru/');
   <a href="/impressum">Impressum</a>
   <a href="/datenschutz#en">{ru ? 'Конфиденциальность' : 'Privacy'}</a>
   <a href={ru ? '/ru/contact' : '/contact'}>{ru ? 'Связаться' : 'Contact'}</a>
+  <a href={ru ? '/ru/support' : '/support'}>{ru ? 'Поддержать' : 'Support'}</a>
 </nav>
 
 <style>
