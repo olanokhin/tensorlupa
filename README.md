@@ -1,5 +1,7 @@
 # TensorLupa
 
+[![Open TensorLupa](https://img.shields.io/badge/TensorLupa-open_in_browser-f2b33d)](https://tensorlupa.com) [![License: Apache 2.0](https://img.shields.io/badge/license-Apache_2.0-blue)](LICENSE) [![Ko-fi](https://img.shields.io/badge/Ko--fi-buy_me_a_coffee-ff5e5b?logo=ko-fi&logoColor=white)](https://ko-fi.com/olanokhin)
+
 **A magnifying glass for neural networks.** A real language model runs in your browser, and you watch it work:
 the story it writes token by token, the candidates it chose between, where its attention looks, and what flows
 through each layer. Scrub back to any token, move a slider and the story rewrites itself on the spot.
