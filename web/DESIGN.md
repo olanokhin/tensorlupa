@@ -257,6 +257,12 @@ same dark background, glass and type as the studio, with one wide text column.
   by default, one column, thin rim lines between items, no glass cards. The texts live in the dictionaries
   (`home.faq.qN`, `home.faq.aN`), and `localize.mjs` builds the page's FAQPage markup from the same strings, so the
   markup never says more than the page.
+- **Author** (`/author`, `.author-page`): who made TensorLupa, why, what the author works on. The one page whose white
+  button is not the studio but the free 15-minute call (the same booking link as on olanokhin.com); next to it, in the same row,
+  three square glass buttons with grey icons and a tooltip (`.ap-soc`, the height of the button): LinkedIn, GitHub,
+  olanokhin.com. No second text button and no coffee here: the cup is in the header. First screen: photo left (`.ap-photo`, 180px, above the text on a phone), name, role
+  in amber, lede, call. Every author line on the site links here: the name in the home `.author` block
+  (`.author-name`), the name in the footer of every site page and the author link in the Docs footer.
 - **Where to start** (`.path-grid`): three ways into the project as cards. Each has a line icon (`.path-ico`,
   amber stroke 1.6, like the logo) and a "You need:" line (`.path-need`) above the button, so the effort reads at a
   glance. No time estimates: they depend on hardware and would not hold.

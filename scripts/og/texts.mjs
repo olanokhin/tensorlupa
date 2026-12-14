@@ -57,6 +57,7 @@ function pageCards(D) {
         rows: specs.map((n) => [g(`${k}.spec.${n}.k`), g(`${k}.spec.${n}.v`)]) });
     }
     out.push({ key: 'support', lang: l, kind: 'plain', brand: 'TensorLupa', title: g('meta.support.title'), sub: g('meta.support.desc'), url: `tensorlupa.com/${l === 'en' ? '' : 'ru/'}support` });
+    out.push({ key: 'author', lang: l, kind: 'plain', brand: 'TensorLupa', title: g('meta.author.title'), sub: g('meta.author.desc'), url: `tensorlupa.com/${l === 'en' ? '' : 'ru/'}author` });
     out.push({ key: 'contact', lang: l, kind: 'plain', brand: 'TensorLupa', title: g('meta.contact.title').split(' · ')[0], sub: g('meta.contact.desc'), url: `tensorlupa.com/${l === 'en' ? '' : 'ru/'}contact` });
   }
   return out;

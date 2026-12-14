@@ -29,4 +29,8 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://tensorlupa.com/support"/><xhtml:link rel="alternate" hreflang="ru" href="https://tensorlupa.com/ru/support"/></url>
   <url><loc>https://tensorlupa.com/ru/support</loc><changefreq>monthly</changefreq><priority>0.3</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://tensorlupa.com/support"/><xhtml:link rel="alternate" hreflang="ru" href="https://tensorlupa.com/ru/support"/></url>
+  <url><loc>https://tensorlupa.com/author</loc><changefreq>monthly</changefreq><priority>0.5</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://tensorlupa.com/author"/><xhtml:link rel="alternate" hreflang="ru" href="https://tensorlupa.com/ru/author"/></url>
+  <url><loc>https://tensorlupa.com/ru/author</loc><changefreq>monthly</changefreq><priority>0.5</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://tensorlupa.com/author"/><xhtml:link rel="alternate" hreflang="ru" href="https://tensorlupa.com/ru/author"/></url>
 </urlset>

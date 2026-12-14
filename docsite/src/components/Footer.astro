@@ -6,7 +6,7 @@ const ru = Astro.url.pathname.startsWith('/ru/');
 ---
 <Default />
 <nav class="tl-legal" aria-label={ru ? 'Правовая информация' : 'Legal'}>
-  <a href="https://olanokhin.com/" rel="author">{ru ? 'Автор: Александр Анохин' : 'Made by Alex Anokhin'}</a>
+  <a href={ru ? '/ru/author' : '/author'} rel="author">{ru ? 'Автор: Александр Анохин' : 'Made by Alex Anokhin'}</a>
   <a href="/impressum">Impressum</a>
   <a href="/datenschutz#en">{ru ? 'Конфиденциальность' : 'Privacy'}</a>
   <a href={ru ? '/ru/contact' : '/contact'}>{ru ? 'Связаться' : 'Contact'}</a>

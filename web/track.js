@@ -37,6 +37,9 @@ export function target(href) {
   if (h === 'github.com') return p.startsWith('/sponsors') ? 'sponsors' : 'github';
   if (h === 'huggingface.co') return 'hf';
   if (h === 'colab.research.google.com') return 'colab';
+  if (h === 'calendar.google.com') return 'call';           // запись на 15-минутный звонок
+  if (h === 'olanokhin.com') return 'olanokhin';
+  if (h === 'linkedin.com') return 'linkedin';
   if (u.origin !== location.origin) return '';
   if (p.startsWith('/studio')) return u.searchParams.get('m') === 'q4' ? 'studio-q4' : 'studio';
   if (p.startsWith('/models/micro-qwen3')) return 'model-q3';
@@ -45,6 +48,7 @@ export function target(href) {
   if (p.startsWith('/support')) return 'support';
   if (p.startsWith('/flash')) return 'flash';
   if (p.startsWith('/contact')) return 'contact';
+  if (p.startsWith('/author')) return 'author';
   return '';
 }
 
@@ -60,6 +64,8 @@ function area(a) {
   if (plan) return /qwen4/i.test(plan.textContent) ? 'plan-q4' : 'plan-q3';
   if (a.closest('.path')) return 'path';
   if (a.closest('.author')) return 'author';
+  if (a.closest('.faq')) return 'faq';
+  if (a.closest('.ap-hero')) return a.classList.contains('btn-open') ? 'hero-main' : 'hero-alt';
   if (a.closest('.hero')) return a.classList.contains('btn-open') ? 'hero-main' : a.classList.contains('btn-ghost') ? 'hero-alt' : 'hero';
   if (a.classList.contains('try-link')) return 'try';
   return 'body';

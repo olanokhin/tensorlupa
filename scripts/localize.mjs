@@ -20,11 +20,14 @@ const PAGES = { 'index.html': { path: '', title: 'meta.land.title', desc: 'meta.
   'flash.html': { path: 'flash', title: 'meta.flash.title', desc: 'meta.flash.desc' },
   'contact.html': { path: 'contact', title: 'meta.contact.title', desc: 'meta.contact.desc' },
   'support.html': { path: 'support', title: 'meta.support.title', desc: 'meta.support.desc' },
+  'author.html': { path: 'author', title: 'meta.author.title', desc: 'meta.author.desc' },
   'models/micro-qwen3.html': { path: 'models/micro-qwen3', title: 'meta.mq3.title', desc: 'meta.mq3.desc' },
   'models/micro-qwen4-umolt.html': { path: 'models/micro-qwen4-umolt', title: 'meta.mq4.title', desc: 'meta.mq4.desc' } };
 // разметка schema.org (scripts/jsonld.mjs): лендинг — сайт и студия, страницы моделей — модель и «хлебные крошки»
 const HOME = { en: 'TensorLupa', ru: 'TensorLupa' };
 const GRAPH = {
+  'author.html': (l, g) => [{ '@type': 'ProfilePage', '@id': url(l, 'author') + '#page', url: url(l, 'author'), name: g('meta.author.title'),
+    inLanguage: l, mainEntity: { '@id': LD.PERSON['@id'] } }, { ...LD.PERSON, image: SITE + 'media/author.jpg', jobTitle: 'Applied AI Engineer' }],
   'index.html': (l, g) => [LD.website(), LD.app(g('meta.land.desc')), LD.PERSON, faqPage(l, g)],
   'models/micro-qwen3.html': (l, g) => [LD.model('micro-qwen3', l, g('meta.mq3.desc')), LD.PERSON,
     LD.breadcrumbs([[HOME[l], LD.pageUrl(l, '')], ['micro-qwen3', LD.pageUrl(l, 'models/micro-qwen3')]])],

@@ -305,6 +305,33 @@ h3 { font-size: 18px; margin-bottom: 8px; }
 .author-text { color: var(--ink-1); font-size: 18px; max-width: 40em; }
 .author-links { margin-top: 12px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 18px; color: var(--ink-2); font-size: 15px; }
 .author-links .chain-link { margin-top: 0; }
+.author-name { color: var(--ink-1); text-decoration: underline; text-decoration-color: rgba(236, 238, 242, 0.35); text-underline-offset: 4px; }
+.author-name:hover { text-decoration-color: var(--amber); }
+
+/* ---------------------------------------------------------------- об авторе (author.html)
+   Колонка как у правовых страниц; первый экран: фото слева, имя, роль, звонок; на телефоне фото над текстом */
+.ap-hero { display: grid; grid-template-columns: 180px 1fr; gap: 28px; align-items: start; margin-top: 8px; }
+.ap-photo { width: 180px; height: auto; border-radius: var(--r-surface); box-shadow: inset 0 0 0 1px var(--rim); }
+.ap-hero h1 { margin-bottom: 6px; }
+.ap-role { color: var(--amber) !important; font-weight: 500; margin-bottom: 14px; }
+.ap-hero .cta { margin-top: 20px; }
+.author-page h2 { margin-top: 44px; }
+.ap-work { margin: 12px 0 0; padding-left: 20px; }
+.ap-work li + li { margin-top: 8px; }
+.author-page .author-links { margin-top: 16px; }
+.author-page .author-links a { text-decoration: none; }
+.author-page a.btn-open { color: #1b1c20; text-decoration: none; }   /* .legal a красит ссылки текста, не кнопки */
+.author-page a.btn-ghost { color: var(--ink-1); text-decoration: none; }
+.author-page .cta { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.ap-socs { display: inline-flex; gap: 10px; }
+/* рядом со звонком: LinkedIn, GitHub, olanokhin.com квадратными стеклянными кнопками высотой с кнопку, значки серые */
+.ap-soc { width: 44px; height: 44px; display: inline-grid; place-items: center; border-radius: 12px;
+  background: var(--glass); box-shadow: inset 0 0 0 1px var(--rim); color: var(--ink-2); transition: color 0.15s, box-shadow 0.15s; }
+.ap-soc svg { width: 19px; height: 19px; fill: currentColor; }
+.ap-soc-line svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; }
+.ap-soc:hover { color: var(--ink-1); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.3); }
+.ap-soc:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
+@media (max-width: 640px) { .ap-hero { grid-template-columns: 1fr; } .ap-photo { width: 140px; } }
 
 /* ---------------------------------------------------------------- страница модели (models/micro-qwen3.html)
    Те же разделы, что на главной; характеристики таблицей, устройство цепочкой блоков, решения списком */
