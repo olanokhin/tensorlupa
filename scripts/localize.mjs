@@ -6,6 +6,7 @@ import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 import vm from 'node:vm';
 import * as LD from './jsonld.mjs';
+import { ogImage } from './og/paths.mjs';
 
 const root = new URL('..', import.meta.url).pathname;
 const out = process.argv[2] || 'dist';
@@ -65,6 +66,9 @@ for (const [file, page] of Object.entries(PAGES)) {
         LANGS.map((x) => `<link rel="alternate" hreflang="${x}" href="${url(x, page.path)}">`).join('\n') +
         `\n<link rel="alternate" hreflang="x-default" href="${url('en', page.path)}">`)
       .replace(/<meta property="og:url" content="[^"]*">/, `<meta property="og:url" content="${url(l, page.path)}">\n<meta property="og:locale" content="${LOCALE[l]}">`);
+    // своя карточка для ссылки у каждой страницы и языка (scripts/og/cards.mjs)
+    html = html.replace(/<meta property="og:image" content="[^"]*">/, `<meta property="og:image" content="${ogImage(l, page.path)}">`)
+      .replace(/<meta property="og:image:alt" content="[^"]*">/, `<meta property="og:image:alt" content="${attr(g(page.title))}">`);
     html = html.replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>\n?/g, '');
     if (GRAPH[file]) html = html.replace('</head>', LD.script(GRAPH[file](l, g)) + '\n</head>');
     const dir = l === 'en' ? out : `${out}/${l}`;

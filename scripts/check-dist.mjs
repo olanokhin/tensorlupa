@@ -45,7 +45,7 @@ for (const mf of ['firmware/manifest.json', 'firmware/manifest-q4.json']) {   //
 }
 
 // schema.org JSON-LD: every block parses, and the pages that must carry it do (scripts/jsonld.mjs)
-const ldPages = [];
+const ldPages = [], htmlFiles = [];
 for (const f of ['index.html', 'ru/index.html', 'models/micro-qwen3.html', 'ru/models/micro-qwen4-umolt.html', 'docs/index.html', 'ru/docs/glossary/attention/index.html']) {
   if (has(f) && !readFileSync(join(DIST, f), 'utf8').includes('application/ld+json')) errs.push(`${f}: no JSON-LD`);
 }
@@ -54,11 +54,29 @@ for (const f of ['index.html', 'ru/index.html', 'models/micro-qwen3.html', 'ru/m
     const p = join(dir, e.name);
     if (e.isDirectory()) { walkLd(p); continue; }
     if (!e.name.endsWith('.html')) continue;
+    htmlFiles.push(p);
     for (const m of readFileSync(p, 'utf8').matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)) {
       try { JSON.parse(m[1]); ldPages.push(p); } catch (err) { errs.push(`${relative(DIST, p)}: JSON-LD does not parse (${err.message})`); }
     }
   }
 })(DIST);
+
+// share cards (scripts/og/cards.mjs): each one exists, is 1200×630 and was drawn from the current text; every page's
+// og:image is a file of the bundle
+const { allCards, cardHash } = await import('./og/texts.mjs');
+const ogMan = has('media/og/manifest.json') ? JSON.parse(readFileSync(join(DIST, 'media/og/manifest.json'), 'utf8')) : {};
+let stale = 0;
+for (const c of allCards()) {
+  if (!has(c.file)) { errs.push(`missing ${c.file} (node scripts/og/cards.mjs)`); continue; }
+  const png = readFileSync(join(DIST, c.file));
+  if (png.readUInt32BE(16) !== 1200 || png.readUInt32BE(20) !== 630) errs.push(`${c.file} is not 1200×630`);
+  if (ogMan[c.file] !== cardHash(c)) stale++;
+}
+if (stale) errs.push(`${stale} share cards are older than their text: node scripts/og/cards.mjs, then commit web/media/og`);
+for (const p of htmlFiles) {
+  const m = readFileSync(p, 'utf8').match(/<meta property="og:image" content="https:\/\/tensorlupa\.com\/([^"]+)"/);
+  if (m && !has(m[1])) errs.push(`${relative(DIST, p)}: og:image ${m[1]} is not in the bundle`);
+}
 
 let files = 0, bytes = 0;
 (function walk(dir) {

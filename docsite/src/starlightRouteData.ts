@@ -1,12 +1,13 @@
 // Docs head, page by page: schema.org JSON-LD (the same graph and @id as the landing, scripts/jsonld.mjs),
-// a title without the site name twice, og:locale as en_US / ru_RU, and the size and alt of the shared og:image.
+// a title without the site name twice, og:locale as en_US / ru_RU, and the page's own share card.
 import { defineRouteMiddleware } from '@astrojs/starlight/route-data';
 import * as LD from '../../scripts/jsonld.mjs';
+import { ogImage } from '../../scripts/og/paths.mjs';
 
 const LOCALE: Record<string, string> = { en: 'en_US', ru: 'ru_RU' };
 const T = {
-  en: { docs: 'Docs', set: 'TensorLupa glossary', alt: 'TensorLupa: a sentence written by the model, with the candidates it chose between' },
-  ru: { docs: 'Документация', set: 'Словарь TensorLupa', alt: 'TensorLupa: предложение, написанное моделью, и варианты, из которых она выбирала' },
+  en: { docs: 'Docs', set: 'TensorLupa glossary' },
+  ru: { docs: 'Документация', set: 'Словарь TensorLupa' },
 };
 
 export const onRequest = defineRouteMiddleware((context) => {
@@ -19,14 +20,16 @@ export const onRequest = defineRouteMiddleware((context) => {
   const title = head.find((h) => h.tag === 'title');
   if (title && d.title === siteTitle) title.content = siteTitle;   // «TensorLupa Docs | TensorLupa Docs» on /docs/
   for (const h of head) if (h.tag === 'meta' && h.attrs?.property === 'og:locale') h.attrs.content = LOCALE[lang];
+  // entry.id: docs/glossary/attention, ru/docs/glossary/attention, docs (the index)
+  const path = entry.id.replace(/^ru\//, '').replace(/\/?$/, '/');   // docs/glossary/attention/
+
+  // the page's own share card (scripts/og/cards.mjs): its title and one-sentence definition
+  for (const h of head) if (h.tag === 'meta' && h.attrs?.property === 'og:image') h.attrs.content = ogImage(lang, path);
   head.push(
     { tag: 'meta', attrs: { property: 'og:image:width', content: '1200' } },
     { tag: 'meta', attrs: { property: 'og:image:height', content: '630' } },
-    { tag: 'meta', attrs: { property: 'og:image:alt', content: t.alt } },
+    { tag: 'meta', attrs: { property: 'og:image:alt', content: d.title } },
   );
-
-  // entry.id: docs/glossary/attention, ru/docs/glossary/attention, docs (the index)
-  const path = entry.id.replace(/^ru\//, '').replace(/\/?$/, '/');   // docs/glossary/attention/
   const url = LD.pageUrl(lang, path);
   const crumbs: [string, string][] = [['TensorLupa', LD.pageUrl(lang, '')], [t.docs, LD.pageUrl(lang, 'docs/')]];
   if (path !== 'docs/') crumbs.push([d.title, url]);
