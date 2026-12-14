@@ -1,6 +1,6 @@
 // Structured data (schema.org JSON-LD) of the site: one graph with fixed @id for the author, the site, the studio and
 // both models, so search engines and AI assistants can tell they are one person and one project.
-// Used by scripts/localize.mjs (landing, model pages) and docsite/src/starlightRouteData.ts (Docs).
+// Used by scripts/localize.mjs (landing, model pages, the tools comparison) and docsite/src/starlightRouteData.ts (Docs).
 // The author is described in full on olanokhin.com; here only a reference with the same @id.
 
 export const SITE = 'https://tensorlupa.com';
@@ -59,6 +59,22 @@ export function model(id, lang, description) {
     codeRepository: m.repo, sameAs: [m.hf], license: LICENSE, programmingLanguage: m.languages,
     runtimePlatform: ['ESP32-S3 microcontroller', 'Web browser (WebAssembly)'], isBasedOn: DATASETS,
     subjectOf: m.docs.map((d) => pageUrl(lang, d)), author: ref(ID.person), isPartOf: ref(ID.app),
+  };
+}
+
+// /llm-visualization-tools: the page and the four tools it compares, in the order of its table (names and addresses only)
+export const TOOLS = [
+  ['TensorLupa', `${SITE}/studio`],
+  ['Transformer Explainer', 'https://poloclub.github.io/transformer-explainer/'],
+  ['LLM Visualization', 'https://bbycroft.net/llm'],
+  ['dentro.de/ai', 'https://dentro.de/ai/visualizations/next-word-prediction/'],
+];
+export function toolsPage(lang, name, description) {
+  const url = pageUrl(lang, 'llm-visualization-tools');
+  return {
+    '@type': 'WebPage', '@id': `${url}#page`, url, name, description, inLanguage: lang, dateModified: '2026-12-14',
+    author: ref(ID.person), isPartOf: ref(ID.website), about: ref(ID.app),
+    mainEntity: { '@type': 'ItemList', itemListElement: TOOLS.map(([n, u], i) => ({ '@type': 'ListItem', position: i + 1, name: n, url: u })) },
   };
 }
 

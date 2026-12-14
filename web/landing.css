@@ -427,3 +427,55 @@ html[data-m="q3"] [data-only="q4"], html[data-m="q4"] [data-only="q3"], html[dat
 .af-note { margin-top: 12px; font-size: 14px; color: var(--ink-3); max-width: 44em; }
 .h1-long { font-size: clamp(30px, 3.6vw, 46px) !important; }   /* длинное имя модели: одной строкой, не «micro-qwen4- / UMoLT» */
 @media (min-width: 520px) { .h1-long { white-space: nowrap; } }
+
+/* ---------------------------------------------------------------- сравнение инструментов (llm-visualization-tools.html)
+   Колонка шире правовой, чтобы таблица в шесть столбцов поместилась. Инструменты строками, свойства да/нет столбцами:
+   знак ✓ ✗ ◐ виден глазу, слово (.vh) читают поисковики и экранные читалки, пояснение мелко под знаком.
+   На телефоне строка становится карточкой: подпись столбца приходит из data-label, только CSS */
+.tools-page { max-width: 880px; }
+.tools-page h2 { margin-top: 44px; }
+.vh { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.tools-why { margin: 0; padding-left: 18px; border-left: 2px solid rgba(242, 179, 61, 0.55); }
+.tools-why p { color: var(--ink-1); }
+.tools-page p.tools-by { margin-top: 10px; font-size: 15px; color: var(--ink-3); }
+.tools-table { margin-top: 18px; width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 15px; }
+.tools-table th, .tools-table td { padding: 12px 8px; border-bottom: 1px solid rgba(255, 255, 255, 0.08); vertical-align: top; text-align: center; }
+.tools-table thead th { padding-top: 0; font-size: 13px; font-weight: 500; line-height: 1.35; color: var(--ink-3); vertical-align: bottom; }
+.tools-table th:first-child { width: 26%; padding-left: 0; text-align: left; }
+.tools-table tbody th { font-size: 16px; font-weight: 600; }
+.tools-page .tools-table tbody th a { color: var(--ink-1); text-decoration: none; }
+.tools-page .tools-table tbody th a:hover { text-decoration: underline; text-decoration-color: var(--amber); }
+.tools-table tbody th a[target]::after { content: ' ↗'; font-weight: 400; color: var(--ink-3); }
+.mk { display: block; font-size: 18px; line-height: 24px; }
+.mk-yes { color: var(--ink-1); }
+.mk-no { color: var(--ink-3); }
+.mk-part { color: var(--ink-2); font-size: 15px; }
+.tools-page .tc-note { display: block; margin-top: 2px; font-size: 12.5px; line-height: 1.35; color: var(--ink-3); }
+.tools-page a.tc-note { color: var(--ink-2); }
+.tool-cards { margin-top: 20px; display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+.tool-card { padding: 20px 22px 8px; border-radius: var(--r-surface); background: var(--glass); box-shadow: inset 0 0 0 1px var(--rim); }
+.tool-card h3 { font-size: 18px; margin-bottom: 8px; }
+.tools-page .tool-card h3 a { color: var(--ink-1); text-decoration: none; }
+.tools-page .tool-card h3 a:hover { text-decoration: underline; text-decoration-color: var(--amber); }
+.tool-card h3 a[target]::after { content: ' ↗'; font-weight: 400; color: var(--ink-3); }
+.tools-page .tool-best { margin-bottom: 14px; font-size: 15.5px; }
+.tools-page .tool-card .plan-row { margin: 0; font-size: 14.5px; }
+.tools-page .tool-card .plan-row + .plan-row { margin-top: 0; }
+.tools-fair-h { margin: 28px 0 8px; font-size: 17px; }
+.tools-other { margin: 12px 0 0; padding-left: 20px; }
+.tools-other li + li { margin-top: 8px; }
+.tools-page a.btn-open { color: #1b1c20; text-decoration: none; }   /* .legal a красит ссылки текста, не кнопки */
+.tools-page .author-links a { text-decoration: none; }
+@media (max-width: 760px) { .tool-cards { grid-template-columns: 1fr; } }
+@media (max-width: 640px) {
+  .tools-table, .tools-table tbody, .tools-table tr, .tools-table th, .tools-table td { display: block; width: auto !important; }
+  .tools-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .tools-table tr { margin-bottom: 12px; padding: 4px 16px; border-radius: var(--r-surface); background: var(--glass); box-shadow: inset 0 0 0 1px var(--rim); }
+  .tools-table tbody th { padding: 12px 0 10px; font-size: 17px; }
+  .tools-table td { display: grid; grid-template-columns: 1fr auto; grid-template-areas: "label mark" "note note"; column-gap: 12px;
+    padding: 9px 0; text-align: left; }
+  .tools-table td:last-child { border-bottom: 0; }
+  .tools-table td::before { content: attr(data-label); grid-area: label; font-size: 15px; color: var(--ink-2); }
+  .tools-table .mk { grid-area: mark; }
+  .tools-page .tools-table .tc-note { grid-area: note; margin-top: 0; font-size: 13.5px; }
+}

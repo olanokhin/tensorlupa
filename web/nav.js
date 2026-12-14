@@ -21,7 +21,7 @@ if (sup) { sup.title = t('foot.support'); sup.setAttribute('aria-label', t('foot
 // Воронка (track.js): какая это страница, событие «открыли» и все переходы по ссылкам
 const path = location.pathname.replace(/^\/ru(?=\/|$)/, '') || '/';
 export const PAGE = path === '/' ? 'home' : path.startsWith('/models/micro-qwen3') ? 'mq3' : path.startsWith('/models/micro-qwen4') ? 'mq4'
-  : path.startsWith('/flash') ? 'flash' : path.startsWith('/support') ? 'support' : path.startsWith('/contact') ? 'contact' : path.startsWith('/author') ? 'author' : 'other';
+  : path.startsWith('/flash') ? 'flash' : path.startsWith('/support') ? 'support' : path.startsWith('/contact') ? 'contact' : path.startsWith('/author') ? 'author' : path.startsWith('/llm-visualization-tools') ? 'tools' : 'other';
 track('view', { page: PAGE });
 trackClicks(PAGE);
 

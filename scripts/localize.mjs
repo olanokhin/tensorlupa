@@ -21,6 +21,7 @@ const PAGES = { 'index.html': { path: '', title: 'meta.land.title', desc: 'meta.
   'contact.html': { path: 'contact', title: 'meta.contact.title', desc: 'meta.contact.desc' },
   'support.html': { path: 'support', title: 'meta.support.title', desc: 'meta.support.desc' },
   'author.html': { path: 'author', title: 'meta.author.title', desc: 'meta.author.desc' },
+  'llm-visualization-tools.html': { path: 'llm-visualization-tools', title: 'meta.tools.title', desc: 'meta.tools.desc' },
   'models/micro-qwen3.html': { path: 'models/micro-qwen3', title: 'meta.mq3.title', desc: 'meta.mq3.desc' },
   'models/micro-qwen4-umolt.html': { path: 'models/micro-qwen4-umolt', title: 'meta.mq4.title', desc: 'meta.mq4.desc' } };
 // разметка schema.org (scripts/jsonld.mjs): лендинг — сайт и студия, страницы моделей — модель и «хлебные крошки»
@@ -28,6 +29,8 @@ const HOME = { en: 'TensorLupa', ru: 'TensorLupa' };
 const GRAPH = {
   'author.html': (l, g) => [{ '@type': 'ProfilePage', '@id': url(l, 'author') + '#page', url: url(l, 'author'), name: g('meta.author.title'),
     inLanguage: l, mainEntity: { '@id': LD.PERSON['@id'] } }, { ...LD.PERSON, image: SITE + 'media/author.jpg', jobTitle: 'Applied AI Engineer' }],
+  'llm-visualization-tools.html': (l, g) => [LD.toolsPage(l, g('meta.tools.title'), g('meta.tools.desc')), LD.PERSON,
+    LD.breadcrumbs([[HOME[l], LD.pageUrl(l, '')], [g('tools.h1'), LD.pageUrl(l, 'llm-visualization-tools')]])],
   'index.html': (l, g) => [LD.website(), LD.app(g('meta.land.desc')), LD.PERSON, faqPage(l, g)],
   'models/micro-qwen3.html': (l, g) => [LD.model('micro-qwen3', l, g('meta.mq3.desc')), LD.PERSON,
     LD.breadcrumbs([[HOME[l], LD.pageUrl(l, '')], ['micro-qwen3', LD.pageUrl(l, 'models/micro-qwen3')]])],
@@ -60,7 +63,7 @@ for (const [file, page] of Object.entries(PAGES)) {
     html = html.replace(/(<([a-z0-9]+)\b[^>]*\sdata-i18n="([^"]+)"[^>]*>)(<\/\2>)/g, (m, open, tag, key, close) => {
       const v = g(key); if (v == null) return m; n++; return open + terms(esc(v), l) + close;
     });
-    for (const [data, name] of [['data-i18n-title', 'title'], ['data-i18n-ph', 'placeholder']]) {
+    for (const [data, name] of [['data-i18n-title', 'title'], ['data-i18n-ph', 'placeholder'], ['data-i18n-label', 'data-label']]) {
       html = html.replace(new RegExp(`<[a-z0-9]+\\b[^>]*\\s${data}="([^"]+)"[^>]*>`, 'g'), (m, key) => {
         const v = g(key); if (v == null || new RegExp(`\\s${name}=`).test(m)) return m;
         n++; return m.replace(`${data}="${key}"`, `${data}="${key}" ${name}="${attr(v)}"`);
@@ -68,7 +71,7 @@ for (const [file, page] of Object.entries(PAGES)) {
     }
     const pre = l === 'en' ? '' : l + '/';
     html = html.replace(/<html lang="[^"]*">/, `<html lang="${l}">`)
-      .replace(/(<a\b[^>]*\shref=")(\.\/|studio|flash|contact|support|docs\/|models\/)([^"]*)("[^>]*\sdata-local)/g, (m, a, href, rest, b) => a + pre + (href === './' ? '' : href) + rest + b)
+      .replace(/(<a\b[^>]*\shref=")(\.\/|studio|flash|contact|support|author|llm-visualization-tools|docs\/|models\/)([^"]*)("[^>]*\sdata-local)/g, (m, a, href, rest, b) => a + pre + (href === './' ? '' : href) + rest + b)
       .replace(/<title>[^<]*<\/title>/, `<title>${esc(g(page.title))}</title>`)
       .replace(/<meta name="description" content="[^"]*">/, `<meta name="description" content="${attr(g(page.desc))}">`)
       .replace(/<meta property="og:title" content="[^"]*">/, `<meta property="og:title" content="${attr(g(page.title))}">`)

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- лендинг, студия, /flash, страницы моделей, связь и поддержка на двух языках; страницы Docs — в /sitemap-index.xml (собирает Astro) -->
+<!-- лендинг, студия, /flash, страницы моделей, связь, поддержка, автор и сравнение инструментов на двух языках; страницы Docs — в /sitemap-index.xml (собирает Astro) -->
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
   <url><loc>https://tensorlupa.com/</loc><changefreq>weekly</changefreq><priority>1.0</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://tensorlupa.com/"/><xhtml:link rel="alternate" hreflang="ru" href="https://tensorlupa.com/ru/"/></url>
@@ -33,4 +33,8 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://tensorlupa.com/author"/><xhtml:link rel="alternate" hreflang="ru" href="https://tensorlupa.com/ru/author"/></url>
   <url><loc>https://tensorlupa.com/ru/author</loc><changefreq>monthly</changefreq><priority>0.5</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://tensorlupa.com/author"/><xhtml:link rel="alternate" hreflang="ru" href="https://tensorlupa.com/ru/author"/></url>
+  <url><loc>https://tensorlupa.com/llm-visualization-tools</loc><changefreq>monthly</changefreq><priority>0.6</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://tensorlupa.com/llm-visualization-tools"/><xhtml:link rel="alternate" hreflang="ru" href="https://tensorlupa.com/ru/llm-visualization-tools"/></url>
+  <url><loc>https://tensorlupa.com/ru/llm-visualization-tools</loc><changefreq>monthly</changefreq><priority>0.6</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://tensorlupa.com/llm-visualization-tools"/><xhtml:link rel="alternate" hreflang="ru" href="https://tensorlupa.com/ru/llm-visualization-tools"/></url>
 </urlset>

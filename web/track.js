@@ -49,6 +49,7 @@ export function target(href) {
   if (p.startsWith('/flash')) return 'flash';
   if (p.startsWith('/contact')) return 'contact';
   if (p.startsWith('/author')) return 'author';
+  if (p.startsWith('/llm-visualization-tools')) return 'tools';
   return '';
 }
 

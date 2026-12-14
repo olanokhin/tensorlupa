@@ -1,0 +1,7 @@
+# 301 redirects of Cloudflare static assets (wrangler.jsonc: assets). This file is not served; scripts/check-dist.mjs
+# checks that every target exists in dist/. Both spellings of a source, with and without the trailing slash.
+# LLM visualization tools compared moved from Docs to a site page on 2026-12-14
+/docs/llm-visualization-tools/ /llm-visualization-tools 301
+/docs/llm-visualization-tools /llm-visualization-tools 301
+/ru/docs/llm-visualization-tools/ /ru/llm-visualization-tools 301
+/ru/docs/llm-visualization-tools /ru/llm-visualization-tools 301

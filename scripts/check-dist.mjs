@@ -14,8 +14,19 @@ const need = (f, why) => { if (!has(f)) errs.push(`missing ${f}${why ? ` (${why}
 
 for (const f of ['index.html', 'studio.html', 'flash.html', '404.html', 'ru/index.html', 'ru/studio.html',
   'impressum.html', 'datenschutz.html', 'contact.html', 'ru/contact.html', 'contact.js', 'track.js', 'nav.js', 'support.html', 'ru/support.html', 'author.html', 'ru/author.html', 'media/author.jpg',
+  'llm-visualization-tools.html', 'ru/llm-visualization-tools.html',
   'models/micro-qwen3.html', 'ru/models/micro-qwen3.html', 'models/micro-qwen4-umolt.html', 'ru/models/micro-qwen4-umolt.html',
   'docs/index.html', 'ru/docs/index.html', 'docs/pages.json', 'favicon.svg', 'robots.txt', 'sitemap.xml']) need(f, 'page');
+
+// _redirects (Cloudflare static assets): every target is a page in dist/, and no source is still a page there
+need('_redirects', 'redirects');
+if (has('_redirects')) for (const line of readFileSync(join(DIST, '_redirects'), 'utf8').split('\n')) {
+  const [from, to] = line.trim().split(/\s+/);
+  if (!from || from.startsWith('#')) continue;
+  const page = (p) => [p.replace(/\/$/, '') + '.html', p.replace(/\/?$/, '/index.html')].map((f) => f.replace(/^\//, ''));
+  if (!page(to).some(has)) errs.push(`_redirects: ${from} goes to ${to}, which is not in dist`);
+  if (page(from).some(has)) errs.push(`_redirects: ${from} is still a page in dist`);
+}
 
 for (const f of ['engine/engine.js', 'engine/engine4.js', 'engine/mqviz.js', 'engine/mq4viz.js']) need(f, 'engine');
 for (const f of ['engine/mqviz.wasm', 'engine/mq4viz.wasm']) {

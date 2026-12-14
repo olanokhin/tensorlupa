@@ -29,6 +29,7 @@ const COPY = {
     flash: ['Put the model on a microcontroller', 'Flash micro-qwen3 or micro-qwen4-UMoLT onto an ESP32-S3 from your browser. The board writes stories offline.'],
     flashNeed: 'ESP32-S3 N16R8 · a USB data cable · Chrome or Edge',
     home: ['A magnifying glass for neural networks', 'A real language model runs in your browser.\nSee every word it weighs and picks.'],
+    compare: ['Comparison', 'TensorLupa, Transformer Explainer, LLM Visualization and dentro.de/ai side by side: does the model really run, can you give it your own text, can you go back to any token.'],
     model: 'Model', docs: 'Docs', glossary: 'Glossary', models: 'The models',
   },
   ru: {
@@ -36,6 +37,7 @@ const COPY = {
     flash: ['Модель на микроконтроллере', 'Прошейте micro-qwen3 или micro-qwen4-UMoLT на ESP32-S3 прямо из браузера. Плата пишет истории без интернета.'],
     flashNeed: 'ESP32-S3 N16R8 · USB-кабель с передачей данных · Chrome или Edge',
     home: ['Лупа для нейросетей', 'Настоящая языковая модель работает в браузере.\nВидно каждое слово, которое она взвешивает и выбирает.'],
+    compare: ['Сравнение', 'TensorLupa, Transformer Explainer, LLM Visualization и dentro.de/ai рядом: работает ли модель на самом деле, можно ли дать ей свой текст и вернуться к любому токену.'],
     model: 'Модель', docs: 'Документация', glossary: 'Словарь', models: 'Модели',
   },
 };
@@ -58,6 +60,8 @@ function pageCards(D) {
     }
     out.push({ key: 'support', lang: l, kind: 'plain', brand: 'TensorLupa', title: g('meta.support.title'), sub: g('meta.support.desc'), url: `tensorlupa.com/${l === 'en' ? '' : 'ru/'}support` });
     out.push({ key: 'author', lang: l, kind: 'plain', brand: 'TensorLupa', title: g('meta.author.title'), sub: g('meta.author.desc'), url: `tensorlupa.com/${l === 'en' ? '' : 'ru/'}author` });
+    // the comparison: the wide text layout of a Docs card (the address of the page does not fit the narrow column)
+    out.push({ key: 'llm-visualization-tools', lang: l, kind: 'docs', brand: 'TensorLupa', kicker: c.compare[0], title: g('tools.h1'), sub: c.compare[1], url: `tensorlupa.com/${l === 'en' ? '' : 'ru/'}llm-visualization-tools` });
     out.push({ key: 'contact', lang: l, kind: 'plain', brand: 'TensorLupa', title: g('meta.contact.title').split(' · ')[0], sub: g('meta.contact.desc'), url: `tensorlupa.com/${l === 'en' ? '' : 'ru/'}contact` });
   }
   return out;
