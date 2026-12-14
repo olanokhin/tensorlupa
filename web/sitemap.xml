@@ -17,6 +17,10 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://tensorlupa.com/models/micro-qwen3"/><xhtml:link rel="alternate" hreflang="ru" href="https://tensorlupa.com/ru/models/micro-qwen3"/></url>
   <url><loc>https://tensorlupa.com/ru/models/micro-qwen3</loc><changefreq>monthly</changefreq><priority>0.6</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://tensorlupa.com/models/micro-qwen3"/><xhtml:link rel="alternate" hreflang="ru" href="https://tensorlupa.com/ru/models/micro-qwen3"/></url>
+  <url><loc>https://tensorlupa.com/models/micro-qwen4-umolt</loc><changefreq>monthly</changefreq><priority>0.7</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://tensorlupa.com/models/micro-qwen4-umolt"/><xhtml:link rel="alternate" hreflang="ru" href="https://tensorlupa.com/ru/models/micro-qwen4-umolt"/></url>
+  <url><loc>https://tensorlupa.com/ru/models/micro-qwen4-umolt</loc><changefreq>monthly</changefreq><priority>0.6</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://tensorlupa.com/models/micro-qwen4-umolt"/><xhtml:link rel="alternate" hreflang="ru" href="https://tensorlupa.com/ru/models/micro-qwen4-umolt"/></url>
   <url><loc>https://tensorlupa.com/support</loc><changefreq>monthly</changefreq><priority>0.3</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://tensorlupa.com/support"/><xhtml:link rel="alternate" hreflang="ru" href="https://tensorlupa.com/ru/support"/></url>
   <url><loc>https://tensorlupa.com/ru/support</loc><changefreq>monthly</changefreq><priority>0.3</priority>

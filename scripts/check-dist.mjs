@@ -14,7 +14,7 @@ const need = (f, why) => { if (!has(f)) errs.push(`missing ${f}${why ? ` (${why}
 
 for (const f of ['index.html', 'studio.html', 'flash.html', '404.html', 'ru/index.html', 'ru/studio.html',
   'impressum.html', 'datenschutz.html', 'contact.html', 'ru/contact.html', 'contact.js', 'support.html', 'ru/support.html',
-  'models/micro-qwen3.html', 'ru/models/micro-qwen3.html',
+  'models/micro-qwen3.html', 'ru/models/micro-qwen3.html', 'models/micro-qwen4-umolt.html', 'ru/models/micro-qwen4-umolt.html',
   'docs/index.html', 'ru/docs/index.html', 'docs/pages.json', 'favicon.svg', 'robots.txt', 'sitemap.xml']) need(f, 'page');
 
 for (const f of ['engine/engine.js', 'engine/engine4.js', 'engine/mqviz.js', 'engine/mq4viz.js']) need(f, 'engine');
@@ -37,10 +37,12 @@ for (const m of JSON.parse(readFileSync(join(ROOT, 'models.json'), 'utf8')).mode
 }
 
 // the firmware that /flash offers
-if (has('firmware/manifest.json')) {
-  const man = JSON.parse(readFileSync(join(DIST, 'firmware/manifest.json'), 'utf8'));
-  for (const b of man.builds) for (const p of b.parts) need(`firmware/${p.path}`, 'firmware manifest');
-} else need('firmware/manifest.json', '/flash');
+for (const mf of ['firmware/manifest.json', 'firmware/manifest-q4.json']) {   // micro-qwen3 и micro-qwen4-UMoLT
+  if (has(mf)) {
+    const man = JSON.parse(readFileSync(join(DIST, mf), 'utf8'));
+    for (const b of man.builds) for (const p of b.parts) need(`firmware/${p.path}`, mf);
+  } else need(mf, '/flash');
+}
 
 let files = 0, bytes = 0;
 (function walk(dir) {

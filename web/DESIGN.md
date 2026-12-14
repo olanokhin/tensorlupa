@@ -269,3 +269,6 @@ same dark background, glass and type as the studio, with one wide text column.
   in a row, the repeated layer in a frame with `× N`, the output chip amber), key decisions (`.dec-list`, final
   results only), on a microcontroller, train your own, resources (`.res-list`), author. The path to the result
   stays in the "How it was made" pages of Docs; the model page links there.
+- /flash model chooser: two glass cards as a radiogroup (`.flash-models`, `.flash-model`), amber outline on the chosen one;
+  the choice lives in the URL (`?m=q4`), one ESP Web Tools manifest per model (`firmware/manifest.json`,
+  `firmware/manifest-q4.json`). Texts that differ by model are dictionary pairs: `key` and `key.q4`.

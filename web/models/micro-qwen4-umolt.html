@@ -1,0 +1,188 @@
+<!doctype html>
+<!-- TensorLupa — Copyright 2026 Alex Anokhin — Apache License 2.0 (LICENSE, NOTICE) -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<base href="/">
+<title>micro-qwen4-UMoLT: a hybrid language model of 15 million parameters · TensorLupa</title>
+<meta name="author" content="Alex Anokhin">
+<link rel="canonical" href="https://tensorlupa.com/models/micro-qwen4-umolt">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="TensorLupa">
+<meta property="og:url" content="https://tensorlupa.com/models/micro-qwen4-umolt">
+<meta property="og:title" content="micro-qwen4-UMoLT: a hybrid language model of 15 million parameters · TensorLupa">
+<meta property="og:description" content="A hybrid model of 15M parameters: Gated DeltaNet memory, attention, a mixture of experts and loops. It writes short stories to an order of three words and switches, in your browser and on an ESP32-S3.">
+<meta property="og:image" content="https://tensorlupa.com/media/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="description" content="A hybrid model of 15M parameters: Gated DeltaNet memory, attention, a mixture of experts and loops. It writes short stories to an order of three words and switches, in your browser and on an ESP32-S3.">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="media/apple-touch-icon.png">
+<link rel="stylesheet" href="landing.css">
+<script src="i18n/en.js"></script>
+<script src="i18n/ru.js"></script>
+<script src="i18n/glossary.js"></script>
+</head>
+<body>
+<header class="bar">
+  <a class="logo" href="./" data-local><img class="logo-mark" src="media/logo.svg" alt="" width="26" height="26">TensorLupa</a>
+  <nav class="bar-links">
+    <a class="bar-ico" href="docs/" data-local><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 5.6C8.6 4.5 6.6 4 3.8 4.1v10.6c2.8-.1 4.8.4 6.2 1.5 1.4-1.1 3.4-1.6 6.2-1.5V4.1c-2.8-.1-4.8.4-6.2 1.5zM10 5.6v10.6"/></svg><span>Docs</span></a>
+    <a class="bar-ico bar-support" href="support" data-local><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 8h10.5v3.5A4.5 4.5 0 0 1 10 16H8.5A4.5 4.5 0 0 1 4 11.5z"/><path d="M14.5 9.3h.9a2.1 2.1 0 0 1 0 4.2h-1.3"/><path d="M7.5 1.6c-.8.8.8 1.5 0 2.3s.8 1.5 0 2.3M11 1.6c-.8.8.8 1.5 0 2.3s.8 1.5 0 2.3M2.8 18.2h14.4"/></svg><span data-i18n="foot.support"></span></a>
+    <div class="lang-wrap">
+      <button id="lang" class="lang-btn" type="button" aria-haspopup="true" aria-expanded="false" data-i18n-title="lang.title"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.2" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M2.8 10h14.4M10 2.8c2 2 3 4.4 3 7.2s-1 5.2-3 7.2c-2-2-3-4.4-3-7.2s1-5.2 3-7.2z" fill="none" stroke="currentColor" stroke-width="1.5"/></svg><span id="lang-code"></span></button>
+      <div class="lang-menu" id="lang-menu" role="menu" hidden></div>
+    </div>
+  </nav>
+</header>
+
+<main class="model-page">
+  <section class="hero">
+    <div class="hero-text">
+      <p class="page-back"><a href="./" data-local>TensorLupa</a></p>
+      <h1 class="h1-long">micro-qwen4-UMoLT</h1>
+      <p class="lede" data-i18n="mq4.lede"></p>
+      <div class="cta">
+        <a class="btn-open" href="studio?w=dragon,cookie,school&amp;seed=278&amp;m=q4" data-local data-i18n="mq3.try"></a>
+        <a class="btn-ghost" href="flash?m=q4" data-local data-i18n="mq3.board"></a>
+        <p class="cta-note" data-i18n="home.free"></p>
+      </div>
+    </div>
+
+    <figure class="trace" data-model="q4" aria-labelledby="trace-cap">
+      <figcaption id="trace-cap" data-i18n="land.trace.cap"></figcaption>
+      <p class="trace-text" id="trace-text"></p>
+      <div class="trace-chose">
+        <div class="tc-label" data-i18n="land.trace.chose"></div>
+        <ol class="tc-list" id="tc-list"></ol>
+      </div>
+      <p class="trace-hint" id="trace-hint" data-i18n="land.trace.hint"></p>
+    </figure>
+  </section>
+
+  <section class="inst">
+    <h2 data-i18n="mq3.can.h"></h2>
+    <p class="inst-lede" data-i18n="mq4.can"></p>
+    <p class="inst-cap" data-i18n="mq4.can.cap"></p>
+    <ol class="inst-steps">
+      <li><span class="is-n">79%</span><span class="is-bar"><i style="width:79%"></i></span><span data-i18n="mq3.can.1"></span></li>
+      <li class="best"><span class="is-n">100%</span><span class="is-bar"><i style="width:100%"></i></span><span data-i18n="mq3.can.2"></span></li>
+    </ol>
+    <p class="inst-cap" data-i18n="mq4.feat.cap"></p>
+    <ol class="inst-steps">
+      <li><span class="is-n">95%</span><span class="is-bar"><i style="width:95%"></i></span><span data-i18n="mq4.feat.twist"></span></li>
+      <li><span class="is-n">93%</span><span class="is-bar"><i style="width:93%"></i></span><span data-i18n="mq4.feat.dialogue"></span></li>
+      <li><span class="is-n">61%</span><span class="is-bar"><i style="width:61%"></i></span><span data-i18n="mq4.feat.bad"></span></li>
+      <li><span class="is-n">60%</span><span class="is-bar"><i style="width:60%"></i></span><span data-i18n="mq4.feat.moral"></span></li>
+    </ol>
+  </section>
+
+  <section class="spec">
+    <h2 data-i18n="mq3.spec.h"></h2>
+    <table class="spec-table"><tbody><tr><th data-i18n="mq4.spec.1.k"></th><td data-i18n="mq4.spec.1.v"></td></tr><tr><th data-i18n="mq4.spec.2.k"></th><td data-i18n="mq4.spec.2.v"></td></tr><tr><th data-i18n="mq4.spec.3.k"></th><td data-i18n="mq4.spec.3.v"></td></tr><tr><th data-i18n="mq4.spec.4.k"></th><td data-i18n="mq4.spec.4.v"></td></tr><tr><th data-i18n="mq4.spec.5.k"></th><td data-i18n="mq4.spec.5.v"></td></tr><tr><th data-i18n="mq4.spec.6.k"></th><td data-i18n="mq4.spec.6.v"></td></tr><tr><th data-i18n="mq4.spec.7.k"></th><td data-i18n="mq4.spec.7.v"></td></tr><tr><th data-i18n="mq4.spec.8.k"></th><td data-i18n="mq4.spec.8.v"></td></tr><tr><th data-i18n="mq4.spec.9.k"></th><td data-i18n="mq4.spec.9.v"></td></tr></tbody></table>
+  </section>
+
+  <section class="arch">
+    <h2 data-i18n="mq3.arch.h"></h2>
+    <p class="section-lede" data-i18n="mq4.arch"></p>
+    <div class="arch-flow" role="img" aria-label="token, embedding table, encoder: Gated DeltaNet, attention, Gated DeltaNet; loop memory; decoder: Gated DeltaNet, a layer that reads the loop memory; RMSNorm, next token">
+      <span class="af-node" data-i18n="mq3.d.tok"></span><span class="af-arrow">→</span>
+      <span class="af-node" data-i18n="mq3.d.emb"></span><span class="af-arrow">→</span>
+      <span class="af-layer"><span class="af-node af-key">Gated DeltaNet</span><span class="af-arrow">→</span><span class="af-node af-key">attention</span><span class="af-arrow">→</span><span class="af-node af-key">Gated DeltaNet</span><span class="af-times" data-i18n="mq4.d.enc"></span></span><span class="af-arrow">→</span>
+      <span class="af-node af-mem" data-i18n="mq4.d.mem"></span><span class="af-arrow">→</span>
+      <span class="af-layer"><span class="af-node af-key">Gated DeltaNet</span><span class="af-arrow">→</span><span class="af-node af-key" data-i18n="mq4.d.read"></span><span class="af-times" data-i18n="mq4.d.dec"></span></span><span class="af-arrow">→</span>
+      <span class="af-node">RMSNorm</span><span class="af-arrow">→</span>
+      <span class="af-node af-out" data-i18n="mq3.d.out"></span>
+    </div>
+    <p class="af-note" data-i18n="mq4.d.note"></p>
+    <a class="chain-link chain-in" href="docs/model/micro-qwen4-umolt/" data-local data-i18n="mq4.arch.more"></a>
+  </section>
+
+  <section class="dec">
+    <h2 data-i18n="mq3.dec.h"></h2>
+    <ul class="dec-list">
+        <li><strong data-i18n="mq4.dec.1.h"></strong> <span data-i18n="mq4.dec.1"></span></li>
+        <li><strong data-i18n="mq4.dec.2.h"></strong> <span data-i18n="mq4.dec.2"></span></li>
+        <li><strong data-i18n="mq4.dec.3.h"></strong> <span data-i18n="mq4.dec.3"></span></li>
+        <li><strong data-i18n="mq4.dec.4.h"></strong> <span data-i18n="mq4.dec.4"></span></li>
+    </ul>
+    <a class="chain-link chain-in" href="docs/model/how-micro-qwen4-was-made/" data-local data-i18n="mq4.dec.more"></a>
+  </section>
+
+  <section class="repro">
+    <h2 data-i18n="mq3.board.h"></h2>
+    <p data-i18n="mq4.board.p"></p>
+    <a class="btn-ghost btn-small" href="flash?m=q4" data-local data-i18n="mq3.board.btn"></a>
+  </section>
+
+  <section class="repro">
+    <h2 data-i18n="mq3.train.h"></h2>
+    <p data-i18n="mq4.train"></p>
+    <a class="btn-ghost btn-small" href="https://colab.research.google.com/github/olanokhin/micro-qwen4-umolt/blob/main/colab/train_micro_qwen4.ipynb" target="_blank" rel="noopener" data-i18n="home.p2.btn"></a>
+    <a class="chain-link" href="https://github.com/olanokhin/micro-qwen4-umolt/tree/main/colab" target="_blank" rel="noopener" data-i18n="mq3.train.gh"></a>
+  </section>
+
+  <section class="res">
+    <h2 data-i18n="mq3.res.h"></h2>
+    <ul class="res-list">
+      <li><a class="chain-link" href="https://huggingface.co/olanokhin/micro-qwen4-umolt" target="_blank" rel="noopener" data-i18n="mq3.res.hf"></a></li>
+      <li><a class="chain-link" href="https://github.com/olanokhin/micro-qwen4-umolt" target="_blank" rel="noopener" data-i18n="mq4.res.gh"></a></li>
+      <li><a class="chain-link" href="https://github.com/olanokhin/micro-qwen4-umolt/tree/main/docs/adr" target="_blank" rel="noopener" data-i18n="mq4.res.adr"></a></li>
+      <li><a class="chain-link" href="https://huggingface.co/datasets/roneneldan/TinyStories" target="_blank" rel="noopener" data-i18n="mq3.res.ts"></a></li>
+      <li><a class="chain-link" href="https://huggingface.co/datasets/roneneldan/TinyStoriesInstruct" target="_blank" rel="noopener" data-i18n="mq3.res.tsi"></a></li>
+      <li><a class="chain-link chain-in" href="docs/model/micro-qwen4-umolt/" data-local data-i18n="mq3.res.card"></a></li>
+      <li><a class="chain-link chain-in" href="docs/model/how-micro-qwen4-was-made/" data-local data-i18n="mq4.res.made"></a></li>
+    </ul>
+  </section>
+
+  <section class="author">
+    <p class="author-text" data-i18n="mq3.author"></p>
+    <p class="author-links"><a class="chain-link chain-in" href="contact" data-local data-i18n="foot.contact"></a>
+      <a class="chain-link chain-in" href="support" data-local data-i18n="home.support"></a></p>
+    <div class="cta cta-end">
+      <a class="btn-open" href="studio?w=dragon,cookie,school&amp;seed=278&amp;m=q4" data-local data-i18n="mq3.try"></a>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <p data-i18n="land.by"></p>
+  <nav>
+    <a href="https://github.com/olanokhin/tensorlupa" rel="noopener">GitHub</a>
+    <a href="https://www.linkedin.com/in/olanokhin/" rel="noopener">LinkedIn</a>
+    <a href="https://huggingface.co/olanokhin" rel="noopener">Hugging Face</a>
+    <a href="https://olanokhin.com" rel="noopener">olanokhin.com</a>
+  </nav>
+  <nav class="foot-legal">
+    <a href="impressum" data-i18n="foot.imprint"></a>
+    <a href="datenschutz#en" data-i18n="foot.privacy"></a>
+    <a href="contact" data-local data-i18n="foot.contact"></a>
+    <a href="support" data-local data-i18n="foot.support"></a>
+  </nav>
+</footer>
+
+<script>
+// язык задаёт адрес: /ru/… — русский, иначе английский (как в студии и Docs); тексты до первой отрисовки
+(function () {
+  var D = window.MQ_DICTS || {};
+  var L = /^\/ru(\/|$)/.test(location.pathname) && D.ru ? 'ru' : 'en';
+  window.MQ_LANG = L; window.MQ_PREFIX = L === 'en' ? '' : L + '/';
+  document.querySelectorAll('a[data-local]').forEach(function (a) { if (window.MQ_PREFIX && a.getAttribute('href').indexOf(window.MQ_PREFIX) !== 0) a.setAttribute('href', window.MQ_PREFIX + a.getAttribute('href').replace(/^\.\//, '')); });
+  var d = D[window.MQ_LANG] || {}, en = D.en || {};
+  function g(k) { var v = d[k] !== undefined ? d[k] : en[k]; return typeof v === 'string' ? v : k; }
+  document.documentElement.lang = window.MQ_LANG;
+  document.title = g('meta.mq4.title');
+  // [[id|слово]] в тексте: термин глоссария, подчёркнут как в студии и ведёт на свою статью в Docs (подсказка в landing.js)
+  var SLUG = {}; ((window.MQ_GLOSSARY || {}).terms || []).forEach(function (x) { if (x.slug) SLUG[x.id] = x.slug; });
+  function terms(s) { return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\[\[(\w+)\|([^\]]+)\]\]/g, function (m, id, w) {
+    return SLUG[id] ? '<a class="term" data-term="' + id + '" href="/' + window.MQ_PREFIX + 'docs/glossary/' + SLUG[id] + '/">' + w + '</a>' : w; }); }
+  document.querySelectorAll('[data-i18n]').forEach(function (e) { var v = g(e.dataset.i18n); if (v.indexOf('[[') >= 0) e.innerHTML = terms(v); else e.textContent = v; });
+  document.querySelectorAll('[data-i18n-title]').forEach(function (e) { e.title = g(e.dataset.i18nTitle); });
+})();
+</script>
+<script type="module" src="landing.js"></script>
+</body>
+</html>

@@ -360,3 +360,20 @@ a.term:hover { text-decoration-color: var(--amber); }
 .support h2 { margin-top: 44px; }
 .support .author-links { margin-top: 14px; display: flex; flex-wrap: wrap; gap: 10px 22px; }
 .support .author-links .chain-link { margin-top: 0; }
+
+/* ---------------------------------------------------------------- /flash: выбор модели, две карточки-переключателя */
+.flash-pick-h { margin-top: 28px; font-size: 15px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-3); }
+.flash-models { margin-top: 12px; display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
+.flash-model { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 16px 18px; text-align: left; cursor: pointer;
+  border: 0; border-radius: var(--r-surface); background: var(--glass); box-shadow: inset 0 0 0 1px var(--rim); color: var(--ink-2); font: 15px/1.45 var(--ui); }
+.flash-model:hover { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.28); }
+.flash-model[aria-checked="true"] { box-shadow: inset 0 0 0 1.5px var(--amber); background: rgba(242, 179, 61, 0.06); }
+.fm-name { font: 600 17px var(--mono); color: var(--ink-1); }
+.fm-size { font-weight: 600; color: var(--amber); }
+@media (max-width: 699px) { .flash-models { grid-template-columns: 1fr; } }
+
+/* страница micro-qwen4-UMoLT: память петли на схеме и подпись под ней */
+.af-mem { color: var(--ink-1); box-shadow: inset 0 0 0 1px rgba(242, 179, 61, 0.7); }
+.af-note { margin-top: 12px; font-size: 14px; color: var(--ink-3); max-width: 44em; }
+.h1-long { font-size: clamp(30px, 3.6vw, 46px) !important; }   /* длинное имя модели: одной строкой, не «micro-qwen4- / UMoLT» */
+@media (min-width: 520px) { .h1-long { white-space: nowrap; } }

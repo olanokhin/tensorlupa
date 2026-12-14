@@ -18,7 +18,8 @@ const PAGES = { 'index.html': { path: '', title: 'meta.land.title', desc: 'meta.
   'flash.html': { path: 'flash', title: 'meta.flash.title', desc: 'meta.flash.desc' },
   'contact.html': { path: 'contact', title: 'meta.contact.title', desc: 'meta.contact.desc' },
   'support.html': { path: 'support', title: 'meta.support.title', desc: 'meta.support.desc' },
-  'models/micro-qwen3.html': { path: 'models/micro-qwen3', title: 'meta.mq3.title', desc: 'meta.mq3.desc' } };
+  'models/micro-qwen3.html': { path: 'models/micro-qwen3', title: 'meta.mq3.title', desc: 'meta.mq3.desc' },
+  'models/micro-qwen4-umolt.html': { path: 'models/micro-qwen4-umolt', title: 'meta.mq4.title', desc: 'meta.mq4.desc' } };
 // Impressum и Datenschutz сюда не входят: это статичные страницы на немецком и английском, без русской версии
 
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
