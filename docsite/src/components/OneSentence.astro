@@ -1,0 +1,21 @@
+---
+// Первая строка статьи глоссария, «одной фразой»: ровно тот же текст, что подсказка термина в студии.
+// Источник один: web/i18n/glossary.js (tipOf). Правится только там, статья и студия меняются вместе.
+// Использование в MDX: <OneSentence id="languageModel" /> (id термина из glossary.js).
+import vm from 'node:vm';
+import src from '../../../web/i18n/glossary.js?raw';
+
+interface Props { id: string }
+const ctx: Record<string, any> = {};
+vm.runInNewContext(src, ctx);
+const G = ctx.MQ_GLOSSARY;
+const lang = Astro.url.pathname.startsWith('/ru/') ? 'ru' : 'en';
+const t = G.terms.find((x: any) => x.id === Astro.props.id);
+if (!t || !t[lang]) throw new Error(`OneSentence: no glossary term "${Astro.props.id}" for ${lang}`);
+const L = t[lang];
+// на английском объяснение начинается с термина; на других языках подсказка «English term · слово. Объяснение.»
+const head = t.term.charAt(0).toUpperCase() + t.term.slice(1) + ' · ' + L.word + '.';
+---
+{lang === 'en'
+  ? <p class="one-sentence"><strong>In one sentence:</strong> {L.tip}</p>
+  : <p class="one-sentence"><strong>{head}</strong> {L.tip}</p>}

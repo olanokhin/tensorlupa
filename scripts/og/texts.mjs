@@ -18,6 +18,11 @@ function dicts() {
   for (const l of LANGS) vm.runInNewContext(readFileSync(`${ROOT}web/i18n/${l}.js`, 'utf8'), ctx);
   return ctx.window.MQ_DICTS;
 }
+let G = null;
+function glossary() {
+  if (!G) { const ctx = {}; vm.runInNewContext(readFileSync(`${ROOT}web/i18n/glossary.js`, 'utf8'), ctx); G = ctx.MQ_GLOSSARY; }
+  return G;
+}
 const firstSentences = (s, n) => s.split(/(?<=\.)\s+/).slice(0, n).join(' ');
 // a sentence on a card starts with a capital, unless it starts with a name like min-p, top-k or micro-qwen3
 const capital = (s) => (/^[^\s(]*[-\d]/.test(s) ? s : s.charAt(0).toUpperCase() + s.slice(1));
@@ -86,7 +91,9 @@ function docsCards() {
       const rel = relative(base, p).replace(/\.mdx?$/, '').replace(/(^|\/)index$/, '');   // docs/glossary/attention, ru/docs
       const lang = rel.startsWith('ru/') ? 'ru' : 'en', path = rel.replace(/^ru\/?/, '') + '/', c = COPY[lang];
       const src = readFileSync(p, 'utf8'), fm = frontmatter(src);
-      const one = src.match(/\n\*\*(?:In one sentence|Одной фразой):\*\*\s*([\s\S]*?)(?:\n\s*\n|\s*$)/);
+      let one = src.match(/\n\*\*(?:In one sentence|Одной фразой):\*\*\s*([\s\S]*?)(?:\n\s*\n|\s*$)/);
+      const oneId = src.match(/<OneSentence id="([^"]+)"/);   // первая строка из глоссария, как подсказка студии
+      if (oneId) { const t = glossary().terms.find((x) => x.id === oneId[1]); if (t && t[lang]) one = [null, glossary().tipOf(t, lang)]; }
       const kicker = path.startsWith('docs/glossary/') ? c.glossary : path.startsWith('docs/model/') ? c.models : c.docs;
       out.push({ key: ogKey(path), lang, kind: 'docs', brand: 'TensorLupa Docs', kicker, title: fm.title,
         sub: capital(plain(one ? one[1] : fm.description || '')), url: `tensorlupa.com/${lang === 'en' ? '' : 'ru/'}${path.replace(/\/$/, '')}` });

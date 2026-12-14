@@ -1,10 +1,18 @@
 ---
-title: Language model
-description: What a language model actually does, shown step by step on micro-qwen3 writing a story in your browser.
+title: Language model (LLM)
+description: "What an LLM, a large language model, is: in one sentence, then step by step on micro-qwen3, a real language model you can run, pause and rewind in your browser."
+head:
+  - tag: title
+    content: What is an LLM (large language model)? Shown on a real one
 ---
+import OneSentence from '../../../../components/OneSentence.astro';
 
-**In one sentence:** a language model predicts the next piece of text. It reads what is written so far, scores
-every possible next token, picks one, adds it and repeats.
+<OneSentence id="languageModel" />
+
+An LLM, a large language model, is a language model with billions of parameters, trained on a huge amount of text:
+the [Qwen3](https://arxiv.org/abs/2505.09388) models, for example, on about 36 trillion tokens. ChatGPT, Claude, Gemini
+and Qwen are built on LLMs. Large or small, every language model does the same loop, and this page shows it on
+micro-qwen3, a model small enough to show every number.
 
 ## One token at a time
 
@@ -63,6 +71,28 @@ far longer texts and were trained on far more data, but each step is still "scor
 ## A bit of history
 
 In 1913 Andrey Markov counted by hand how vowels and consonants follow one another in Pushkin's *Eugene Onegin*: the first use of a Markov chain on a text, and the first model of "what comes next" ([how it compares with micro-qwen3](../../model/next-token/)). In 1948 [Claude Shannon](https://ieeexplore.ieee.org/document/6773024) showed that English can be imitated with simple statistics: pick each next letter or word by how often it follows the previous ones. In 2003 [Yoshua Bengio and colleagues](https://www.jmlr.org/papers/volume3/bengio03a/bengio03a.pdf) replaced the counting with a neural network that predicts the next word. [GPT](https://cdn.openai.com/research-covers/language-unsupervised/language_understanding_paper.pdf) in 2018 took the same next-token idea and scaled it up with a transformer.
+
+## Questions
+
+**What does LLM mean in AI?** LLM stands for large language model: a neural network trained on a huge amount of
+text to predict the next [token](../token/). "Large" refers to its size, usually billions of parameters, and to
+the amount of text it learned from.
+
+**What is the difference between an LLM and GPT?** LLM is the kind of model; GPT is one family of LLMs, made by
+OpenAI. The name stands for Generative Pre-trained Transformer: it writes text, it first learns from plain text,
+and it is built from [transformer](../transformer/) layers. Qwen, Llama, Claude and Gemini are other LLMs.
+
+**What is the LLM in ChatGPT?** ChatGPT is the chat app; the LLM is the model inside it that writes every answer,
+one token at a time. The app wraps your messages in a chat format with [special tokens](../special-tokens/) and
+sends them to the model; each word of the reply comes from the loop on this page.
+
+**Is an LLM a neural network?** Yes. A neural network is a program that learns from examples by adjusting its
+numbers, its parameters. An LLM is a neural network trained on text, almost always a transformer. Every LLM is a
+neural network, but not every neural network is an LLM: a network that recognizes faces is not.
+
+**What is a small language model?** The same kind of model with far fewer parameters, from a few hundred million to
+a few billion, so it runs on a laptop or a phone. micro-qwen3, with about a million parameters, is a tiny one: it
+writes short stories and runs on an ESP32-S3 microcontroller.
 
 ## Next
 
