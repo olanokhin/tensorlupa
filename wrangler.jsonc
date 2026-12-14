@@ -1,8 +1,7 @@
 // TensorLupa на Cloudflare: статический сайт (Worker со статическими файлами). Файлы собирает scripts/deploy.sh в dist/.
 // /studio отдаёт studio.html (html_handling), запросы к статике бесплатны и без лимита трафика.
 // Серверный код — worker/index.js: счётчик прогонов (/api/run, /api/stats), форма связи (/api/contact), воронка (/api/ev);
-// позже регистрация, репетитор. Статистика воронки: /api/admin/stats под паролем из секрета STATS_PASS
-// (wrangler secret put STATS_PASS; пароль задаёт автор, в репозитории его нет).
+// позже регистрация, репетитор. Статистика воронки: /api/admin/stats, вход через Cloudflare Access.
 {
   "name": "tensorlupa",
   "compatibility_date": "2026-11-01",
@@ -13,6 +12,13 @@
   // форма связи: письмо уходит на подтверждённый в Email Routing адрес. Сам адрес не в репозитории, а в секрете
   // воркера: wrangler secret put CONTACT_TO. Отправитель form@tensorlupa.com (домен с включённым Email Routing)
   "send_email": [{ "name": "MAIL" }],
+  // Cloudflare Access для /api/admin/* (приложение «TensorLupa admin», команда та же, что у reellexicon.com).
+  // Не секреты: команда и AUD видны в любом токене входа. Ими воркер проверяет подпись токена (worker/access.js).
+  // Пока ACCESS_AUD пуст, страница статистики закрыта для всех.
+  "vars": {
+    "ACCESS_TEAM": "polished-violet-38c4",
+    "ACCESS_AUD": ""
+  },
   "workers_dev": true,
   "routes": [
     { "pattern": "tensorlupa.com", "custom_domain": true },

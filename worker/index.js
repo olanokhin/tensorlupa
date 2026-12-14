@@ -3,7 +3,7 @@
 //   GET  /api/stats    — { runs } для главной
 //   POST /api/contact  — форма связи: письмо автору через привязку send_email (MAIL) на адрес CONTACT_TO
 //   POST /api/ev       — событие воронки (Э2): имя и несколько коротких меток из списка ниже, без номера браузера и адреса
-//   GET  /api/admin/stats — страница статистики для автора, под паролем (секрет STATS_PASS, Basic auth)
+//   GET  /api/admin/stats — страница статистики для автора, вход через Cloudflare Access (worker/access.js)
 // Счётчик — один Durable Object: он обрабатывает запросы строго по очереди, поэтому одновременные «+1» не теряются.
 // Личных данных нет: хранится одно число. Текст историй, слова и адрес страницы не отправляются.
 // Защита от накрутки и спама: лимиты в минуту и в час с одного адреса. Адрес хранится только в памяти объекта,
@@ -12,6 +12,7 @@
 
 import { DurableObject } from 'cloudflare:workers';
 import { EmailMessage } from 'cloudflare:email';
+import { accessEmail } from './access.js';
 
 const RUN_LIMIT = 60;        // прогонов в минуту с одного адреса: живой человек с кубиком до этого не доходит
 const MAIL_LIMIT = 5;        // писем в час с одного адреса
@@ -79,15 +80,9 @@ async function ev(request, stub, ip) {
   return new Response(null, { status: 204 });
 }
 
-// Страница статистики: пароль в секрете STATS_PASS (wrangler secret put STATS_PASS), имя пользователя любое.
+// Страница статистики: только для вошедших через Cloudflare Access (приложение «TensorLupa admin», см. wrangler.jsonc).
 async function statsPage(request, env, stub, url) {
-  if (!env.STATS_PASS) return new Response('STATS_PASS is not set: wrangler secret put STATS_PASS', { status: 503 });
-  const auth = request.headers.get('authorization') || '';
-  let pass = '';
-  try { if (auth.startsWith('Basic ')) pass = atob(auth.slice(6)).split(':').slice(1).join(':'); } catch { /* — */ }
-  const a = new TextEncoder().encode(await hash(pass)), b = new TextEncoder().encode(await hash(env.STATS_PASS));
-  let diff = a.length ^ b.length; for (let i = 0; i < a.length; i++) diff |= a[i] ^ b[i];
-  if (diff) return new Response('Password required', { status: 401, headers: { 'www-authenticate': 'Basic realm="TensorLupa stats", charset="UTF-8"' } });
+  if (!(await accessEmail(request, env))) return new Response('Forbidden', { status: 403, headers: { 'cache-control': 'no-store' } });
   const days = Math.max(1, Math.min(90, Number(url.searchParams.get('days')) || 7));
   const rows = await stub.evRows(days);
   if (url.searchParams.get('format') === 'json') return json({ days, rows }, { 'cache-control': 'no-store' });
