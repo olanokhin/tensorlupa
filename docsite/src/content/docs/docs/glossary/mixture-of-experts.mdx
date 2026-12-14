@@ -41,8 +41,8 @@ weights are 0.87 and 0.13. This is what each one added to the score of ",":
 
 Together that is 6.3 of the total score of 12.55: the experts of layer 4 are the biggest part of the decision.
 Read through the [logit lens](../logit-lens/), at this step expert 12 pushes ",", "of", "." and "and". It would be
-easy to call it a punctuation expert, but a wider measurement says no (see below): it runs on 18% of all tokens, no
-single token makes more than 4% of its work, and the token after it is a punctuation mark no more often than after
+easy to call it a punctuation expert, but a wider measurement says no (see below). It runs on 18% of all tokens, no
+single token makes more than 4% of its work, and the token that follows it is a punctuation mark no more often than after
 any other token. It is a generalist of layer 4.
 
 Experts of the earlier layers are closer to the meaning. At the same token, expert 17 of layer 1 has 0.66 of the
@@ -50,7 +50,7 @@ router and pushes "fear", "scare" and "scared"; expert 8 of layer 3 pushes "scar
 
 ## What an expert usually takes
 
-One story is too short to say what an expert is for. So the author let the model read 1,000 stories from the
+One story is too short to say what an expert is for. So we let the model read 1,000 stories from the
 validation set of [TinyStoriesInstruct](https://huggingface.co/datasets/roneneldan/TinyStoriesInstruct), 175,255
 tokens it had not trained on, and counted for every expert on which tokens the router picked it. Many experts turned
 out to have a clear profile:
@@ -89,7 +89,7 @@ the right, what each running expert added to the score of the written token.
 Below are the two picked experts of one layer as cards: their weight, the tokens they usually take (the measurement
 above) and the tokens their output pushes up at this step. Under the cards, the story so far is lit where the
 chosen expert ran. By default the cards show the layer whose experts moved the score most; a click on a layer or an
-expert above picks another. In the **Model** window the experts plate of every layer shows the same router.
+expert above picks another. In the **Model** panel the experts plate of every layer shows the same router.
 
 ## Try it
 
@@ -102,8 +102,9 @@ takes.
 ## In micro-qwen4-UMoLT
 
 - Every one of the 5 layers has 24 experts of 192 neurons, 2 picked per token, and a shared expert of 192 neurons.
-- In the author's experiments, compared with an ordinary MLP, the experts improved quality by 5.3% (0.4913 against 0.5188 bits
-  per byte) and cost 3% of the speed on an ESP32-S3 microcontroller: 36.0 against 37.7 tokens per second.
+- In our experiments, compared with an ordinary MLP, the experts improved quality by 5.3% (0.4913 against 0.5188 bits
+  per byte) and cost 3% of the speed on an ESP32-S3 microcontroller: 36.7 against 37.7 tokens per second, with the shared expert
+  of the first layer in fast internal memory.
 
 ## A bit of history
 

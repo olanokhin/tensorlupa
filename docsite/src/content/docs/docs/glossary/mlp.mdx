@@ -3,8 +3,8 @@ title: MLP and neurons
 description: The second half of every transformer layer, its neurons, and what single neurons of micro-qwen3 push toward, with real numbers.
 ---
 
-**In one sentence:** the MLP is the second half of each layer: 336 neurons per layer that react to patterns and
-push certain next words up or down.
+**In one sentence:** the MLP is the second half of each layer: neurons that react to patterns and push certain
+next words up or down (336 per layer in micro-qwen3).
 
 ## What happens inside
 
@@ -15,7 +15,7 @@ Every [transformer](../transformer/) layer has two halves. First [attention](../
 The MLP in micro-qwen3 is built the same way as in Qwen3, a design called [SwiGLU](https://arxiv.org/abs/2002.05202). In plain words:
 
 1. The 112 numbers of the stream are mixed into 336 neurons, twice: once as a **signal** and once as a **gate**.
-2. The gate decides how strongly each neuron fires. Most neurons stay almost silent at any given step; a few light
+2. The gate decides how much of each neuron's signal passes. Most neurons stay almost silent at any given step; a few light
    up.
 3. Each neuron that fires writes its own fixed direction back into the stream, scaled by how strongly it fired.
    A negative value writes the same direction backwards.
@@ -44,11 +44,11 @@ them adding up together with attention.
 
 ## Where it is in the studio
 
-![The MLP plate of layer 3 selected in the Model panel, with the line of steps under the model and the strongest neurons in the inspector card](../../../../assets/mlp-studio.webp)
+![The MLP plate of layer 3 selected in the Model panel, with the line of steps under the model and the strongest neurons in the step card](../../../../assets/mlp-studio.webp)
 
-Switch to **Lab** and click an MLP plate in the 3D **Model** view, the plate after the attention heads of a
+Switch to **Lab** and click an MLP plate in the 3D view of the **Model** panel, the plate after the attention heads of a
 layer. The line under the model lists the steps inside the plate (RMSNorm, SwiGLU, back into the stream), and the
-score line above it shows how much the MLP added to the written word. The inspector shows how many neurons are
+score line above it shows how much the MLP added to the written word. The step card shows how many neurons are
 active and lists the strongest ones, each with its firing value and the tokens it pushes toward.
 
 ## Try it
@@ -69,7 +69,7 @@ Click the MLP plate of layer 3, then step one token forward or back and watch di
 
 The neuron as a learning unit goes back to the [perceptron](https://doi.org/10.1037/h0042519), built by Frank Rosenblatt in 1958. Stacks of such
 neurons, multilayer perceptrons, became trainable with backpropagation in the 1980s, and the 2017 [transformer
-paper](https://arxiv.org/abs/1706.03762) put one inside every layer as its feed-forward block. The gated SwiGLU version used here was proposed by
+paper](https://arxiv.org/abs/1706.03762) put one inside every layer as its feed-forward block. The gated SwiGLU version used here comes from the comparison of gated variants by
 [Noam Shazeer in 2020](https://arxiv.org/abs/2002.05202).
 
 ## Next

@@ -10,7 +10,7 @@ time, while a Markov chain built from the same stories guesses 42%.
 
 A [language model](../../glossary/language-model/) does one thing: it scores every [token](../../glossary/token/) it
 knows as the possible next piece of text. A simple way to ask how good it is: take a story the model has never
-seen, stop at every position, and check whether the model's favourite token is the one the author actually wrote.
+seen, stop at every position, and check whether the model's favorite token is the one the author actually wrote.
 This share is called **top-1 accuracy**.
 
 A number alone says little. 52% could be excellent or poor. So the model gets a rival that needs no neural network
@@ -51,7 +51,7 @@ the table only sees "One day," and answers by habit:
 | he | **16%** | |
 | they | 9% | |
 
-The table's favourite is "he". The model remembers that the story is about Lily.
+The table's favorite is "he". The model remembers that the story is about Lily.
 
 **What happened before.** After *"...a little boy named Tom. He had a red ball. One day, Tom lost his"*:
 
@@ -61,8 +61,8 @@ The table's favourite is "he". The model remembers that the story is about Lily.
 | toy | 18% | 13% |
 | ball | 16% | **58%** |
 
-In children's stories "lost his" is most often followed by "balance", so the table says so. The model has read the
-red ball three sentences earlier.
+In children's stories "lost his" is most often followed by "balance", so the table says so. The model has read about the
+red ball in the sentence before.
 
 When three tokens are enough, both agree. After *"Once upon a time, there was a little"*, the table says "girl"
 (41%) and "boy" (30%); the model says "girl" (65%) and "boy" (25%).
@@ -92,14 +92,14 @@ model's candidates for the next token with their probabilities.
 
 The links set the [temperature](../../glossary/temperature/) to 1, so the studio shows the model's own
 probabilities. They come out a few points higher than in the tables above ("she" 73%, "ball" 65%): the studio
-cuts the unlikely tail with [top-k](../../glossary/top-k/) and [min-p](../../glossary/min-p/) and shares its
+cuts the unlikely tail with [top-k](../../glossary/top-k/) and [min-p](../../glossary/min-p/) and shares the tail's
 probability among the candidates that remain.
 
 ## The table still works in the studio
 
 The same counts, kept for the token phrases that occur at least 50 times (about 2.3 MB), drive the studio's
 [repetition penalty](../../glossary/repetition-penalty/): when the model is about to repeat a phrase that is rare in
-real stories, the table flags it. The Markov chain does not write the stories, the model does. The chain only says
+real stories, the table flags it. The model writes the stories; the Markov chain only says
 which repeats are natural.
 
 ## A bit of history

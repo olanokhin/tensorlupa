@@ -1,6 +1,6 @@
 ---
 title: RMSNorm
-description: The normalization Qwen3 puts in front of every block, why a model needs it, and how much the residual stream grows in micro-qwen3 without it being visible to the blocks.
+description: The normalization Qwen3 puts in front of every block, why a model needs it, and how much the residual stream of micro-qwen3 grows while the blocks still see one scale.
 ---
 
 **In one sentence:** RMSNorm brings a list of numbers to one fixed scale before a block reads it, so the block
@@ -49,7 +49,7 @@ Each block still reads input of loudness 1, because RMSNorm stands in front of i
 
 ## Where it is in the studio
 
-In the Lab, point at an attention or MLP plate in the **Model** window. The line under the model lists what
+In the Lab, point at an attention or MLP plate in the **Model** panel. The line under the model lists what
 happens inside that plate, and RMSNorm is its first step.
 
 <a class="try-link" href="/studio?w=dragon,cookie,school&seed=1111&s=60&q=8&mode=lab" target="_blank" rel="noopener">Open this step in the studio</a>

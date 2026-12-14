@@ -15,14 +15,14 @@ those chances into one choice:
 2. Draw a random number between 0 and 1.
 3. The token whose stretch the number lands in is the next token.
 
-A token with 46% wins 46 draws out of 100, a token with 8% wins 8. Most of the time the favourite wins, but not
+A token with 46% wins 46 draws out of 100, a token with 8% wins 8. Most of the time the favorite wins, but not
 always, and that is what makes stories different from each other.
 
 The random numbers come from a [seed](../seed/). The same seed and the same settings give the same draws, so the
 same story; a new seed gives new draws and a new story.
 
 **Greedy decoding** skips the draw and always takes the top token. It is fully predictable: one prompt, one
-story, whatever the seed. The price is variety, and small models that always take the favourite tend to repeat
+story, whatever the seed. The price is variety, and small models that always take the favorite tend to repeat
 themselves. Sampling keeps some surprise in the text.
 
 ## A real draw
@@ -42,7 +42,7 @@ The random number for this step was **0.523**, so it landed at 52.3% of the line
 The model wrote "big" although "very" was more likely, and the story went on with "big and shiny".
 
 The same order with greedy decoding (top-k 1) writes one fixed story that starts exactly the same way and then
-takes "very" at this step: *"The dragon was very big and had a long tail"*. At every step it takes the favourite
+takes "very" at this step: *"The dragon was very big and had a long tail"*. At every step it takes the favorite
 of that moment.
 
 ## Where it is in the studio
@@ -52,7 +52,7 @@ of that moment.
 - The **Sampling** card holds the settings that shape the draw: temperature, top-k, min-p, seed and the
   repetition penalty.
 - **Logits** shows the candidates of the current step, with the chosen one highlighted.
-- In the Lab, the step inspector shows **sample draw**: where the random number landed in the probability mass,
+- In the Lab, the step card shows **sample draw**: where the random number landed in the probability mass,
   for example "at 52.3% of mass".
 
 ## Try it
@@ -66,7 +66,7 @@ different story.
 
 The studio uses temperature 0.6, top-k 40 and [min-p](../min-p/) 0.02 by default. We measured temperature and
 top-k on 300 stories each, from orders the model had never seen: top-k barely matters from 20 up, because after
-instruction tuning the real choice is among 3 to 5 tokens anyway, while temperature does matter, and 0.6 is the
+instruction tuning the real choice is among 3 to 5 tokens anyway. Temperature does matter, and 0.6 is the
 highest one at which invented words stay rare (see [temperature](../temperature/)).
 
 ## A bit of history
@@ -80,10 +80,10 @@ introduced by [Holtzman and colleagues in 2019](https://arxiv.org/abs/1904.09751
 
 - [Temperature](../temperature/): how bold the draw is.
 - [Top-k](../top-k/): how many candidates take part at all.
-- [Min-p](../min-p/): rules out candidates far less likely than the favourite.
+- [Min-p](../min-p/): rules out candidates far less likely than the favorite.
 - [Seed](../seed/): which random numbers are drawn.
 - [Repetition penalty](../repetition-penalty/): lowers the chances of tokens that would repeat a phrase.
-- [Logit bias](../logit-bias/): raises the chances of your requested words.
+- [Logit bias](../logit-bias/): raises the chances of your keywords.
 
 ## References
 

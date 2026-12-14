@@ -20,7 +20,7 @@ memory between stories, just "what comes next?" asked again and again.
 
 ## A real start of a story
 
-These are some of the first steps micro-qwen3 took when it wrote the demo story, with the favourites at each step:
+These are some of the first steps micro-qwen3 took when it wrote the demo story, with the favorites at each step:
 
 | Written so far | Top candidates | Drawn |
 | --- | --- | --- |
@@ -30,13 +30,13 @@ These are some of the first steps micro-qwen3 took when it wrote the demo story,
 | Once upon a time, there was a little | girl 69.4%, boy 30.6% | girl |
 
 Two things are worth noticing. Most steps are nearly certain: after "Once upon a" the model gives "time" 100%.
-And now and then the model does not take its favourite. Later in the story, after "The dragon was big and
+And now and then the model does not take its favorite. Later in the story, after "The dragon was big and
 shiny", a period had 78.0%, but the draw landed on a comma, which had 16.0%, and the sentence went on: ", and
 Lily wanted to be friends with it." That is how the same model can write many different stories.
 
 ## Where it is in the studio
 
-![The Model window with the candidates for the current step, the story and the player in the studio](../../../../assets/language-model-studio.webp)
+![The Model panel with the candidates for the current step, the story and the player in the studio](../../../../assets/language-model-studio.webp)
 
 - **Prompt & completion** shows the text. The highlighted token is the current step.
 - **Model** shows, at the right of the plates, the token the model wrote at this step and the candidates it chose
@@ -46,7 +46,7 @@ Lily wanted to be friends with it." That is how the same model can write many di
 
 ## Try it
 
-<a class="try-link" href="/studio?w=dragon,cookie,school&seed=1111&s=70&q=8&mode=guide" target="_blank" rel="noopener">Open the step where the draw missed the favourite</a>
+<a class="try-link" href="/studio?w=dragon,cookie,school&seed=1111&s=70&q=8&mode=guide" target="_blank" rel="noopener">Open the step where the draw missed the favorite</a>
 
 Then press the arrow keys or the player buttons and watch the candidates change from token to token.
 
@@ -62,7 +62,7 @@ far longer texts and were trained on far more data, but each step is still "scor
 
 ## A bit of history
 
-In 1913 Andrey Markov counted by hand how vowels and consonants follow one another in Pushkin's *Eugene Onegin*: the first Markov chain, and the first model of "what comes next" in a text ([how it compares with micro-qwen3](../../model/next-token/)). In 1948 [Claude Shannon](https://ieeexplore.ieee.org/document/6773024) showed that English can be imitated with simple statistics: pick each next letter or word by how often it follows the previous ones. In 2003 [Yoshua Bengio and colleagues](https://www.jmlr.org/papers/volume3/bengio03a/bengio03a.pdf) replaced the counting with a neural network that predicts the next word. [GPT](https://cdn.openai.com/research-covers/language-unsupervised/language_understanding_paper.pdf) in 2018 took the same next-token idea and scaled it up with a transformer.
+In 1913 Andrey Markov counted by hand how vowels and consonants follow one another in Pushkin's *Eugene Onegin*: the first use of a Markov chain on a text, and the first model of "what comes next" ([how it compares with micro-qwen3](../../model/next-token/)). In 1948 [Claude Shannon](https://ieeexplore.ieee.org/document/6773024) showed that English can be imitated with simple statistics: pick each next letter or word by how often it follows the previous ones. In 2003 [Yoshua Bengio and colleagues](https://www.jmlr.org/papers/volume3/bengio03a/bengio03a.pdf) replaced the counting with a neural network that predicts the next word. [GPT](https://cdn.openai.com/research-covers/language-unsupervised/language_understanding_paper.pdf) in 2018 took the same next-token idea and scaled it up with a transformer.
 
 ## Next
 

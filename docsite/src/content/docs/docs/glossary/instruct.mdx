@@ -19,7 +19,9 @@ No dragon, no cookie, no school: the request was just the first line of a text t
 
 Instruction tuning fixes that. The model is trained on many pairs of a request and a good answer, wrapped in chat
 markers (see [prompt](../prompt/)). It learns that after `<|im_start|>assistant` comes an answer that does what
-the request says. The method is usually called supervised fine-tuning (SFT).
+the request says. The method is usually called supervised fine-tuning (SFT). In the studio such a request is
+called an order: the keywords the story must use and, for micro-qwen4-UMoLT, the features of the story (dialogue,
+a moral, a twist).
 
 ## Small models usually skip this step
 
@@ -29,26 +31,26 @@ network. micro-qwen3 was trained to do it anyway.
 
 ## How micro-qwen3 learned to follow requests
 
-The demo model was fine-tuned on **[TinyStoriesInstruct](https://huggingface.co/datasets/roneneldan/TinyStoriesInstruct)** by the same authors as TinyStories
+The demo model was fine-tuned on **[TinyStoriesInstruct](https://huggingface.co/datasets/roneneldan/TinyStoriesInstruct)**, a dataset by the same authors as TinyStories
 ([roneneldan/TinyStoriesInstruct](https://huggingface.co/datasets/roneneldan/TinyStoriesInstruct)), converted to
 the Qwen chat format. Two kinds of tasks were mixed: write a story from given words, features or a plot, and
 summarize a story in one sentence. The summaries turned out to matter: they teach the model to look back at the
 request.
 
-How many of the requested words made it into the story, on test orders of three words:
+How many of the keywords made it into the story, on test orders of three words:
 
-| Model | Requested words in the story |
+| Model | Keywords in the story |
 | --- | --- |
 | before instruction tuning | 5.7% |
 | after instruction tuning | 64% |
 | after tuning, with a growing push toward unused words ([logit bias](../logit-bias/)) | 100% |
 
-The last row is a decoding rule on top of the model: the studio raises the scores of requested words that have
+The last row is a decoding rule on top of the model: the studio raises the scores of keywords that have
 not appeared yet, more and more while they wait. You can switch it off in the Lab and see the model on its own.
 
 These three numbers come from the time the rule was being built: 200 test orders, 4-bit weights, plain sampling.
 With today's studio defaults (8-bit weights, [repetition penalty](../repetition-penalty/), [min-p](../min-p/)) the
-last row is 99.8% of the requested words, with all three in 298 of 300 stories from orders the model had never
+last row is 99.8% of the keywords, with all three in 298 of 300 stories from orders the model had never
 seen.
 
 ## Where it is in the studio

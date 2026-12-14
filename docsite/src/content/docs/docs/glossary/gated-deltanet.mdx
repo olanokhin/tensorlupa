@@ -4,7 +4,7 @@ description: How a Gated DeltaNet layer keeps a memory of fixed size instead of 
 ---
 
 **In one sentence:** Gated DeltaNet is a layer with a memory of fixed size instead of a cache of all tokens: at
-every token part of the memory fades (decay) and the new token is written into it (β). Reading it costs the same at
+every token, part of the memory fades (decay) and the new token is written into it (β). Reading it costs the same at
 token 10 and at token 500.
 
 ## How it works
@@ -56,13 +56,13 @@ Head 3 of layer 1 keeps 0.86 on average, but not everywhere. Its decay falls at 
 | `.` | 0.56 |
 
 Nobody told the model where a sentence ends. It learned that after a full stop the old contents matter less and
-cleared most of the table there. Its β is highest on words like WORDS, "big" and "scary": 0.54 to 0.56. Head 2 of
+cleared most of the table there. Its β is highest on the [special token](../special-tokens/) WORDS and on words like "big" and "scary": 0.54 to 0.56. Head 2 of
 layer 3 does the same at the same places.
 
 ## How long a head remembers
 
 The decay says how much a head keeps at one token. A clearer number is how many tokens it takes for half of a
-write to fade: with decay *a* that is the *n* where *a*<sup>*n*</sup> = 1/2. With 0.96 it is about 19 tokens, with
+write to fade: with decay *a* that is the *n* where *a*<sup>*n*</sup> = 1/2. With 0.96 it is about 17 tokens, with
 0.5 just one. Taking the usual decay of each head over the demo story (the median):
 
 | Layer | Head 1 | Head 2 | Head 3 |
@@ -83,12 +83,12 @@ earlier token, how much of its write is still there. The studio rebuilds the tab
 the engine's own table to 7 decimal places.
 
 At "scared", head 1 of layer 4, the one with a memory of about 19 tokens, still holds "was" at 48% of a full write,
-"Tim" at 33% and "scared" at 32%. From the two sentences before it holds mostly their full stops, at 31% and 29%: the
+"Tim" at 33% and "scared" at 32%. From the two sentences before, it holds mostly their full stops, at 31% and 29%: the
 border of a sentence stays longer than its words. Head 1 of layer 1, with a memory under one token, holds only
 "scared" at 25% and "was" at 9%; everything before is gone.
 
 These shares say what is stored, not what the model uses. A write that is still in the table does not mean the
-model can recall that token: whether a later key reads it out is another question, and the share says nothing
+model can recall that token: whether a later query reads it out is another question, and the share says nothing
 about it.
 
 ## Fixed size
@@ -100,8 +100,8 @@ The attention layer of the same model keeps 128 numbers per token: a key and a v
 61 that is already 7,808 numbers, and at 512 tokens 65,536. The cost of reading grows with it. In Gated DeltaNet
 both stay the same.
 
-The price: a table of fixed size cannot hold everything exactly. That is why the model keeps one ordinary
-attention layer among the Gated DeltaNet layers.
+The price: a table of fixed size cannot hold everything exactly. That is why two of the five layers of the model
+stay attention.
 
 ## Where it is in the studio
 
@@ -113,7 +113,7 @@ it forgot. The dark gaps fall at the ends of sentences. A click on a card picks 
 
 Below is the picked head at the current token: what it kept and how strongly it wrote, the text so far lit up by
 how much of each token is still in its memory, the tokens it holds most, and the 32 × 32 table itself. In the
-**Model** window, the heads plate of these layers shows the same decay and β, and how much each head added to the
+**Model** panel, the heads plate of these layers shows the same decay and β, and how much each head added to the
 score of the written token.
 
 ## Try it
@@ -130,7 +130,7 @@ there? Then pick a head with a short memory and one with a long memory and compa
 - Three value heads of 32 × 32 share one key head.
 - Before the memory, a short convolution mixes each token with the 3 before it.
 - Heads of 32 × 32 lose 1.7% quality compared with 64 × 64 (0.4716 against 0.4638 bits per byte), but the model
-  runs about 18% faster on an ESP32-S3 microcontroller. The author chose speed.
+  runs about 18% faster on an ESP32-S3 microcontroller. We chose speed.
 
 ## A bit of history
 

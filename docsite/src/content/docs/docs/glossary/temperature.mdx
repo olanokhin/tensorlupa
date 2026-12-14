@@ -11,7 +11,7 @@ likely token; high temperature gives more surprising words and more mistakes.
 At every step the model gives each of the 4,096 tokens it knows a score, called a logit. To turn the scores into
 chances, the studio divides every score by the temperature and then applies softmax.
 
-- **Small temperature (0.2):** the gaps between scores grow, and the favourite takes even more.
+- **Small temperature (0.2):** the gaps between scores grow, and the favorite takes even more.
 - **Large temperature (1.2):** the gaps shrink, the chances even out, and rare tokens get a real chance.
 
 Then one token is drawn at random, weighted by these chances. Temperature does not change what the model knows.
@@ -28,7 +28,7 @@ These are the same model scores at three temperatures, with top-k 40 and min-p 0
 | **0.6** (default) | **47%** | 33% | 10% | 6% | 2% |
 | 1.2 | 21% | 17% | 9% | 7% | 4% |
 
-At 0.6 the model actually drew **eat**, the favourite, and the story continued with "eat cookies". At 0.2 only
+At 0.6 the model actually drew **eat**, the favorite, and the story continued with "eat cookies". At 0.2 only
 "eat" and "read" are left: the other candidates fall so far behind that [min-p](../min-p/) rules them out. At 1.2
 the chances even out, and tokens outside the top five together take 41% of them, so odd words start to slip in.
 
@@ -55,7 +55,7 @@ We picked 0.6 by measuring 300 stories at each temperature (100 orders of three 
 3 seeds each), with the studio defaults: 8-bit weights, top-k 40, [min-p](../min-p/) 0.02 and the [repetition
 penalty](../repetition-penalty/) on:
 
-| Temperature | Requested words used | Stories with an invented word | Story ends on its own | Diversity |
+| Temperature | Keywords used | Stories with an invented word | Story ends on its own | Diversity |
 | --- | --- | --- | --- | --- |
 | 0.5 | 99.7% | 1.0% | 84% | 0.707 |
 | **0.6** | **99.8%** | **1.0%** | **85%** | **0.730** |

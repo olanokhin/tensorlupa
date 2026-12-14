@@ -3,8 +3,8 @@ title: Attention head
 description: What one attention head is, how heads specialise, and the difference between where a head looks and what it takes, with real numbers from micro-qwen3.
 ---
 
-**In one sentence:** an attention head is one independent way of looking back. Each layer has four heads, and
-each learns to notice different things.
+**In one sentence:** an attention head is one independent way of looking back. Each attention layer has four heads,
+and each learns to notice different things.
 
 ## One head, one way of looking
 
@@ -17,7 +17,7 @@ Because each head has its own weights, each one learns its own idea of what is w
 four heads side by side, and their results are added together into the
 [residual stream](../residual-stream/). Three layers with four heads each give 12 heads in total.
 
-## Heads specialise
+## Heads specialize
 
 Averaged over every step of the demo story, the 12 heads behave very differently. A few of them have a clear job:
 
@@ -26,9 +26,9 @@ Averaged over every step of the demo story, the 12 heads behave very differently
 | Layer 1, head 1 | looks at the current token itself | 35% on itself |
 | Layer 2, head 3 | looks at the token just before | 30% on the previous token |
 | Layer 2, head 4 | looks at the token just before | 35% on the previous token |
-| Layer 3, head 4 | looks back at the requested words in the [prompt](../prompt/) | 16% on "dragon", "cookie" and "school" |
+| Layer 3, head 4 | looks back at the keywords in the [prompt](../prompt/) | 16% on "dragon", "cookie" and "school" |
 
-The last one is the most interesting. The other 11 heads give the three requested words under 5% of their
+The last one is the most interesting. The other 11 heads give the three keywords under 5% of their
 attention on average; layer 3, head 4 gives them 16%, even though they sit dozens of tokens back. When the model
 writes "was" after "The dragon", this head puts 36% of its weight on "dragon" in the request, 50 tokens earlier.
 
@@ -62,31 +62,31 @@ In micro-qwen3 each layer has 4 query heads but only 2 sets of keys and values: 
 key and one value. This is called grouped-query attention ([GQA](https://arxiv.org/abs/2305.13245)). The heads
 still look in different directions, because each has its own query, but the model has to store only half as many
 keys and values for the tokens it has already read: 256 numbers per token per layer instead of 512. In large
-models with long texts this memory is a big share of the cost, which is why Qwen3 and many other models use it.
+models with long texts this memory is a big share of the cost, which is why Qwen3 and many other models use GQA.
 
 Two more details from the Qwen3 design shape every head. Positions come from RoPE
 ([rotary position embedding](https://arxiv.org/abs/2104.09864)): queries and keys are rotated by an angle that
 depends on their position, so the match between two tokens depends on how far apart they are. And QK-norm
-normalises queries and keys before they are compared, which keeps the scores in a sane range during training
+normalizes queries and keys before they are compared, which keeps the scores in a sane range during training
 ([Qwen3 Technical Report](https://arxiv.org/abs/2505.09388)).
 
 ## Where it is in the studio
 
-![Layer 3, head 4 selected in the Attention panel, with its card under the strips and the weight and value-weighted table in the inspector](../../../../assets/attention-head-studio.webp)
+![Layer 3, head 4 selected in the Attention panel, with its card under the strips and the weight and value-weighted table in the step card](../../../../assets/attention-head-studio.webp)
 
 - In the **Attention** panel, click one strip to select a
   single head. The story is then highlighted by that head only. Click it again to go back to all heads.
 - The switch at the top of the panel chooses between **weights** and **value-weighted**.
 - Under the strips a card describes the selected head: what it looks at and how much it added to the score of the
   written word.
-- In the Lab, the inspector shows a table for the selected head: the tokens it looks at most, with both numbers
+- In the Lab, the step card shows a table for the selected head: the tokens it looks at most, with both numbers
   side by side.
 
 ## Try it
 
 <a class="try-link" href="/studio?w=dragon,cookie,school&seed=1111&s=66&q=8&mode=lab" target="_blank" rel="noopener">Open this step in the Lab</a>
 
-Select layer 3, head 4 and compare its two columns in the inspector. Then open the step after "her toys and" and
+Select layer 3, head 4 and compare its two columns in the step card. Then open the step after "her toys and" and
 select layer 2, head 4 to watch a previous-token head at work.
 
 <a class="try-link" href="/studio?w=dragon,cookie,school&seed=1111&s=49&q=8&mode=lab" target="_blank" rel="noopener">Open the "her toys and" step in the Lab</a>

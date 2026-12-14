@@ -10,10 +10,10 @@ keywords you asked for that are not in the story yet.
 
 An [instruction-tuned](../instruct/) micro-qwen3 understands "use the words: dragon, cookie, school", but on its
 own it uses all three words in only about a third of the stories. Printing the [logits](../logits/) of the
-requested words at every step showed why: the model ranks them high, it "wants" them, but rarely enough to win the
+keywords at every step showed why: the model ranks them high, it "wants" them, but rarely high enough to win the
 [draw](../sampling/). So TensorLupa gives them a push.
 
-The push is simple arithmetic: before the choice, a number is added to the score of each requested word that has
+The push is simple arithmetic: before the choice, a number is added to the score of each keyword that has
 not appeared yet. A higher score means a higher chance, and the draw does the rest. Words that are already in the
 story get nothing, so the model is free to use them again or not.
 
@@ -47,8 +47,8 @@ it is started, [constrained decoding](../fsm/) takes over and makes sure it is f
 
 ## Real steps: the bonus grows as the story goes on
 
-The demo story (seed 1111, words dragon, cookie, school). The model wrote "cookies" by itself, so one word was used
-when the two steps below came. Chances are at temperature 0.6, before and after the bonus:
+The demo story (seed 1111, words dragon, cookie, school). The model wrote "cookies" by itself, so one word was already used
+at the first step below. Chances are at temperature 0.6, before and after the bonus:
 
 | Story so far | Bonus | Before | After |
 | --- | --- | --- | --- |
@@ -56,7 +56,7 @@ when the two steps below came. Chances are at temperature 0.6, before and after 
 | ...she went to school and saw a | +6.18 | "big" 98.7%, "cookie" 0.3%, ..., **"dragon" under 0.1%** | **"dragon" 78%** |
 
 The second row shows why the bonus grows. After "school" two words were used, so the base bonus tripled
-(2 · 3 = 6) instead of doubling (2 · 2 = 4) as in the first row. The model was about to write "a big" with 98.7%.
+(2 · 3 = 6) instead of doubling (2 · 2 = 4) as in the first row. The model was about to write "big" with 98.7%.
 "dragon" had less than a tenth of a percent. With +6.18 it got 78%, and "dragon" won.
 
 Without the push the story would have been fine, just without a school. Set strength to 0 and the same order
@@ -65,18 +65,18 @@ changes which of the model's own options wins.
 
 ## Fewer than three words
 
-The bonus grows with every word used, so a single requested word would stay at the smallest bonus and come out in
+The bonus grows with every word used, so a single keyword would stay at the smallest bonus and come out in
 only 93% of stories. The fix is to start part of the way up: the **cascade offset** starts `u` at
 `0.5 · (3 − number of words)`. With it, one word reaches 99.5% and two words 100%, at almost no cost to how
 natural the text is.
 
 ## Where it is in the studio
 
-![The Lab at the step where "school" is written: the Logits strip with white ticks for chances before the bonus, and the Constraints card with the logit bias sliders](../../../../assets/logit-bias-studio.webp)
+![The Lab at the step where "school" is written: the Logits panel with white ticks for chances before the bonus, and the Constraints card with the logit bias sliders](../../../../assets/logit-bias-studio.webp)
 
 - **Guide:** the card "What just happened" shows the effect of the bonus at a step, for example "school 0.2% → 71%".
 - **Lab:** the **Constraints** card has the three sliders: **logit bias: strength**, **ramp τ** and **cascade
-  offset**. In the Logits strip a white tick shows each token's chance before the bonus, and the **Keywords** card
+  offset**. In the **Logits** panel a white tick shows each token's chance before the bonus, and the **Keywords** card
   shows which words are still waiting.
 - Set strength to 0 to switch the bonus off and see what the model does on its own.
 
@@ -89,7 +89,7 @@ natural the text is.
 ## In micro-qwen3
 
 - Defaults: strength 2, ramp τ 100, cascade offset 0.5, [temperature](../temperature/) 0.6.
-- The same rule runs in the C engine on the ESP32-S3 and in the browser.
+- The same rule runs in the C core on the ESP32-S3 and in the browser.
 - The model was trained on orders of a verb, a noun and an adjective. On hand-picked orders of that kind, every
   story used all three words; orders of three nouns, such as dragon, cookie, school, worked in 94% of stories.
 - A big constant bonus is not a shortcut: at +6 the text gets less natural and single words are still missed in

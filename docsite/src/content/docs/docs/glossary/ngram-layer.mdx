@@ -7,7 +7,7 @@ description: A layer that looks up the last two or three tokens in a big table, 
 exactly that sequence and adds it to the [residual stream](../residual-stream/), so the model gets ready knowledge
 about short phrases without computing it.
 
-micro-qwen4-UMoLT does not have this layer. Its original, Qwen3.8-Flash-Next, does. We built it, measured it and
+micro-qwen4-UMoLT does not have this layer. The model it is based on, Qwen3.8-Flash-Next, does. We built it, measured it and
 took it out; this page explains what it is and why.
 
 ## How it works
@@ -47,7 +47,7 @@ So the layer is a Markov chain that the network is allowed to consult, not one t
 ## In Qwen3.8-Flash-Next
 
 - One n-gram layer, at layer 2. The tables live in the memory of the host computer, not of the GPU, and layer 2
-  leaves the time of layer 1 to fetch the rows.
+  leaves the host the time of layer 1 to fetch the rows.
 - 2-grams and 3-grams, 8 hash functions for each, 16 tables of about 20 million rows of 160 numbers each.
 - 51 billion parameters in the tables, against 125 billion in the rest of the model.
 - In the report's test, the loss fell from 1.585 without the layer to 1.541 with it at layer 2. One such layer was
