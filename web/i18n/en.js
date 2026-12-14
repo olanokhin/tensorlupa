@@ -847,6 +847,7 @@
   'support.lede': 'I train small language models and show how they work. If TensorLupa helped you learn something new, you can buy me a coffee. It helps me run the next experiments and share the results.',
   'support.btn': 'Buy me a coffee',
   'support.how': 'Once or €5 a month: regular support helps me plan the next experiments. You pay on Ko-fi, by card or PayPal.',
+  'support.ghs': 'Have a GitHub account? You can also support through',
   'support.free.h': 'Everything stays free',
   'support.free': 'The studio, the models, the Docs and the code stay free and open, with no sign-up and no ads. Support does not unlock anything: it is a thank you.',
   'support.other.h': 'Not only money',

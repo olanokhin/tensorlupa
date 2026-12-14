@@ -260,6 +260,7 @@ same dark background, glass and type as the studio, with one wide text column.
   in the header. Sign-in will go rightmost as the only button. No GitHub in the site header:
   it is in the footer. Also in every footer and as one quiet link in the author block; never in the body of the first
   screen. The header script is `nav.js`, shared by all site pages.
+  On /support one button, Ko-fi; GitHub Sponsors only as a quiet text link under it.
   In the studio: one square glass button with the cup (same colour as the other toolbar icons) next to Share (desktop and phone), opens `/support` in a
   new tab so the story is not interrupted; no reminders or prompts. The cup icon is the same drawing everywhere
   (cup, handle, saucer, two lines of steam). GitHub Sponsors lives in the repositories (`FUNDING.yml`).

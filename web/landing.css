@@ -357,6 +357,8 @@ a.term:hover { text-decoration-color: var(--amber); }
 .support a.btn-open { color: #1b1c20; text-decoration: none; }   /* .legal a красит ссылки светлым: кнопка сливалась с фоном */
 .support a.chain-link { text-decoration: none; }
 .support-how { margin-top: 14px; font-size: 14.5px; color: var(--ink-3); }
+.support-ghs { margin-top: 6px; }   /* GitHub Sponsors: тихая текстовая ссылка под кнопкой, второй кнопки нет */
+.support-ghs a { color: var(--ink-2); }
 .support h2 { margin-top: 44px; }
 .support .author-links { margin-top: 14px; display: flex; flex-wrap: wrap; gap: 10px 22px; }
 .support .author-links .chain-link { margin-top: 0; }
