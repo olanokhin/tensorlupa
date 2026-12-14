@@ -23,6 +23,9 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="media/apple-touch-icon.png">
 <link rel="stylesheet" href="landing.css">
+<!-- Выбранная модель до первой отрисовки (?m=q4 — micro-qwen4-UMoLT): CSS прячет тексты другой модели (data-only),
+     без мигания. Без JavaScript атрибута нет, и видны обе модели: так страницу читают поисковики и ИИ-ассистенты. -->
+<script>document.documentElement.dataset.m = /[?&]m=q4(&|$)/.test(location.search) ? 'q4' : 'q3';</script>
 <script src="i18n/en.js"></script>
 <script src="i18n/ru.js"></script>
 </head>
@@ -93,13 +96,16 @@
       </li>
       <li>
         <h2 data-i18n="flash.4.h"></h2>
-        <p data-i18n="flash.4"></p>
+        <p data-i18n="flash.4" data-only="q3"></p>
+        <p data-i18n="flash.4.q4" data-only="q4"></p>
         <img class="flash-shot flash-shot-small" src="media/flash-menu.webp" width="274" height="212" loading="lazy" data-i18n-alt="flash.4.alt" alt="">
-        <p class="flash-quote" data-i18n="flash.4.q"></p>
+        <p class="flash-quote" data-i18n="flash.4.q" data-only="q3"></p>
+        <p class="flash-quote" data-i18n="flash.4.q.q4" data-only="q4"></p>
       </li>
       <li>
         <h2 data-i18n="flash.5.h"></h2>
-        <p data-i18n="flash.5"></p>
+        <p data-i18n="flash.5" data-only="q3"></p>
+        <p data-i18n="flash.5.q4" data-only="q4"></p>
         <p class="flash-quote" data-i18n="flash.5.q"></p>
         <p data-i18n="flash.5.done"></p>
       </li>
@@ -107,7 +113,8 @@
         <h2 data-i18n="flash.6.h"></h2>
         <p data-i18n="flash.6"></p>
         <p data-i18n="flash.6.logs"></p>
-        <p class="flash-quote" data-i18n="flash.6.q"></p>
+        <p class="flash-quote" data-i18n="flash.6.q" data-only="q3"></p>
+        <p class="flash-quote" data-i18n="flash.6.q.q4" data-only="q4"></p>
         <img class="flash-shot" src="media/flash-console.webp" width="1348" height="444" loading="lazy" data-i18n-alt="flash.6.alt" alt="">
         <p data-i18n="flash.6.power"></p>
       </li>
@@ -115,11 +122,12 @@
         <h2 data-i18n="flash.7.h"></h2>
         <p data-i18n="flash.7"></p>
         <dl class="flash-wifi">
-          <dt data-i18n="flash.7.net"></dt><dd id="wifi-name">micro-qwen3</dd>
+          <dt data-i18n="flash.7.net"></dt><dd><span data-only="q3">micro-qwen3</span><span class="nojs"> / </span><span data-only="q4">micro-qwen4</span></dd>
           <dt data-i18n="flash.7.pass"></dt><dd>microqwen</dd>
           <dt data-i18n="flash.7.addr"></dt><dd>http://192.168.4.1</dd>
         </dl>
-        <p data-i18n="flash.7.then"></p>
+        <p data-i18n="flash.7.then" data-only="q3"></p>
+        <p data-i18n="flash.7.then.q4" data-only="q4"></p>
       </li>
     </ol>
   </section>
@@ -127,10 +135,20 @@
   <section class="flash-more">
     <h2 data-i18n="flash.more.h"></h2>
     <p data-i18n="flash.more.cli"></p>
-    <pre><code>pip install esptool
-esptool.py --chip esp32s3 --port PORT write_flash 0x0 <span id="cli-file">micro-qwen3-esp32s3-v1.2.2.bin</span></code></pre>
-    <p><a class="chain-link" id="rel-link" href="https://github.com/olanokhin/micro-qwen3-esp32/releases/tag/v1.2.2" target="_blank" rel="noopener" data-i18n="flash.more.rel"></a></p>
-    <p><a class="chain-link" id="repo-link" href="https://github.com/olanokhin/micro-qwen3-esp32" target="_blank" rel="noopener" data-i18n="flash.more.repo"></a></p>
+    <div class="flash-cli" data-only="q3">
+      <p class="flash-for">micro-qwen3 1.2.2</p>
+      <pre><code>pip install esptool
+esptool.py --chip esp32s3 --port PORT write_flash 0x0 micro-qwen3-esp32s3-v1.2.2.bin</code></pre>
+      <p><a class="chain-link" href="https://github.com/olanokhin/micro-qwen3-esp32/releases/tag/v1.2.2" target="_blank" rel="noopener" data-i18n="flash.more.rel"></a></p>
+      <p><a class="chain-link" href="https://github.com/olanokhin/micro-qwen3-esp32" target="_blank" rel="noopener" data-i18n="flash.more.repo"></a></p>
+    </div>
+    <div class="flash-cli" data-only="q4">
+      <p class="flash-for">micro-qwen4-UMoLT 1.0.0</p>
+      <pre><code>pip install esptool
+esptool.py --chip esp32s3 --port PORT write_flash 0x0 micro-qwen4-umolt-esp32s3-v1.0.0.bin</code></pre>
+      <p><a class="chain-link" href="https://github.com/olanokhin/micro-qwen4-umolt/releases/tag/v1.0.0" target="_blank" rel="noopener" data-i18n="flash.more.rel.q4"></a></p>
+      <p><a class="chain-link" href="https://github.com/olanokhin/micro-qwen4-umolt" target="_blank" rel="noopener" data-i18n="flash.more.repo"></a></p>
+    </div>
   </section>
 </main>
 

@@ -377,6 +377,11 @@ a.term:hover { text-decoration-color: var(--amber); }
 .fm-name { font: 600 17px var(--mono); color: var(--ink-1); }
 .fm-size { font-weight: 600; color: var(--amber); }
 @media (max-width: 699px) { .flash-models { grid-template-columns: 1fr; } }
+/* тексты одной модели (data-only): видна выбранная в html[data-m]; без JavaScript атрибута нет и видны обе,
+   разделитель .nojs нужен только тогда */
+html[data-m="q3"] [data-only="q4"], html[data-m="q4"] [data-only="q3"], html[data-m] .nojs { display: none; }
+.flash-cli + .flash-cli { margin-top: 22px; }
+.flash-for { font: 600 15px var(--mono); color: var(--ink-1); }
 
 /* страница micro-qwen4-UMoLT: память петли на схеме и подпись под ней */
 .af-mem { color: var(--ink-1); box-shadow: inset 0 0 0 1px rgba(242, 179, 61, 0.7); }
