@@ -13,6 +13,7 @@ export const ID = {
 
 export const PERSON = {
   '@type': 'Person', '@id': ID.person, name: 'Alex Anokhin', url: 'https://olanokhin.com/',
+  alternateName: ['Alexandr Anokhin', 'Александр Анохин'],
   sameAs: ['https://github.com/olanokhin', 'https://www.linkedin.com/in/olanokhin/', 'https://huggingface.co/olanokhin'],
 };
 
