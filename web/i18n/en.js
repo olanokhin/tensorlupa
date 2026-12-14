@@ -576,6 +576,7 @@
   'home.try': 'Try it with your own words',
   'home.open': 'Open the studio',
   'home.free': 'Free, no sign-up, nothing to install. Works on a phone too.',
+  'home.learn': 'How a language model works, step by step',
   'home.repeat': 'Replay this example in the studio',
   'home.terms': 'Not sure what a [[token|token]] or [[attention|attention]] is? Every term in the studio opens a short article, and the article takes you back to that step in the studio.',
   'home.video.cap': 'A screen recording of the studio. Click to open the studio.',
