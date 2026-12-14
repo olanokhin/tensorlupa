@@ -58,13 +58,17 @@ h1 { font-size: clamp(36px, 4.4vw, 56px); line-height: 1.06; letter-spacing: -0.
 .lede { margin-top: 22px; font-size: 19px; color: var(--ink-2); max-width: 34em; }
 .cta { margin-top: 32px; display: flex; flex-wrap: wrap; align-items: center; gap: 14px 20px; }
 .cta-note { font-size: 14px; color: var(--ink-3); max-width: 24em; }
-.btn-open { display: inline-flex; align-items: center; justify-content: center; height: 46px; padding: 0 24px; border-radius: 12px; border: 0;
-  font: 600 16px var(--ui); color: #1b1c20; background: var(--ink-1); text-decoration: none; cursor: pointer;
+/* Кнопки сайта: два размера, у главной и второстепенной одинаковые высота, отступы и шрифт, отличается только цвет.
+   Большая (--btn-*): 44px, отступ 20px, 16px/600, радиус 12px. Маленькая (.btn-small): 38px, 14px, 14px/600, радиус 10px. */
+.btn-open, .btn-ghost { --btn-h: 44px; --btn-pad: 20px; --btn-fs: 16px; --btn-r: 12px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: var(--btn-h); padding: 0 var(--btn-pad);
+  border: 0; border-radius: var(--btn-r); font: 600 var(--btn-fs)/1 var(--ui); white-space: nowrap; text-decoration: none; cursor: pointer; }
+.btn-open { color: #1b1c20; background: var(--ink-1);
   box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35), inset 0 -1px 0 rgba(0, 0, 0, 0.15); transition: background 0.15s; }
 .btn-open:hover { background: #fff; }
-.btn-ghost { text-decoration: none; display: inline-flex; align-items: center; height: 46px; padding: 0 18px; border-radius: 12px; font: 600 15px var(--ui); color: var(--ink-1);
-  background: var(--glass); border: 0; box-shadow: inset 0 0 0 1px var(--rim); cursor: pointer; }
-.btn-small { height: 40px; font-size: 14px; padding: 0 16px; }
+.btn-ghost { color: var(--ink-1); background: var(--glass); box-shadow: inset 0 0 0 1px var(--rim); transition: box-shadow 0.15s; }
+.btn-ghost:hover { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.28); }
+.btn-small { --btn-h: 38px; --btn-pad: 14px; --btn-fs: 14px; --btn-r: 10px; }
 
 /* трасса: стеклянная панель, как в студии */
 .trace { margin: 0; padding: 22px 24px 20px; border-radius: var(--r-surface); background: var(--glass);
@@ -198,7 +202,7 @@ h3 { font-size: 18px; margin-bottom: 8px; }
 .flash-steps p + p { margin-top: 10px; }
 .flash-need { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
 .flash-steps esp-web-install-button { display: block; margin: 16px 0; }
-.flash-steps .btn-open { cursor: pointer; font: 600 16px var(--ui); }
+
 .flash-note { padding: 12px 16px; border-radius: 12px; background: rgba(255, 255, 255, 0.05); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12); color: var(--ink-1) !important; }
 /* то, что человек увидит на экране: строка «как в окне» */
 .flash-quote { margin-top: 10px; padding: 10px 14px; border-radius: 10px; font: 14px/1.4 var(--mono); color: var(--ink-1) !important;
@@ -261,7 +265,7 @@ h3 { font-size: 18px; margin-bottom: 8px; }
 .cf input:focus-visible, .cf textarea:focus-visible { outline: 2px solid var(--amber); outline-offset: 1px; }
 .cf-trap { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }   /* поле-ловушка для ботов */
 .cf-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; }
-.cf .btn-open { cursor: pointer; border: 0; font: 600 16px var(--ui); }
+
 .cf .btn-open:disabled { opacity: 0.6; cursor: default; }
 .cf-status { font-size: 15px; color: var(--ink-2); }
 .cf-status.ok { color: var(--amber); }

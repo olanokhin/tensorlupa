@@ -254,6 +254,11 @@ same dark background, glass and type as the studio, with one wide text column.
 - **Where to start** (`.path-grid`): three ways into the project as cards. Each has a line icon (`.path-ico`,
   amber stroke 1.6, like the logo) and a "You need:" line (`.path-need`) above the button, so the effort reads at a
   glance. No time estimates: they depend on hardware and would not hold.
+- **Buttons on site pages** (`landing.css`): two sizes and two colours, nothing else. Large `.btn-open` / `.btn-ghost`:
+  44px high, 20px side padding, 16px weight 600, radius 12px. Small, add `.btn-small`: 38px, 14px, 14px, radius 10px.
+  The primary (white) and the secondary (glass) of one size share height, padding and font, so side by side they line
+  up; only the fill differs. Sizes live in `--btn-h`, `--btn-pad`, `--btn-fs`, `--btn-r`: never set a button's font or
+  padding in a page rule. The studio keeps its own 32px controls (above).
 - **Support** (`/support`): one button to the Ko-fi page as a plain link (no widget, no third-party script or
   cookie on our pages), monthly support named in the text, never preselected. In the header of every site page: Docs (book), Support (cup),
   language (globe), all one kind: grey 18px line icon and a word (`.bar-ico`), icons only on a phone, no accent colour
