@@ -232,6 +232,20 @@ loaded there at all.
 Pages outside the studio (home, `/models/…`, `/flash`, `/contact`, `/impressum`, `/datenschutz`, 404) share `landing.css`: the
 same dark background, glass and type as the studio, with one wide text column.
 
+**Where a page goes: root or Docs.** Decide this before writing the page.
+- **Root** (`/name`, own layout, `landing.css`): pages about TensorLupa itself, where the reader chooses or acts:
+  home, studio, `/models/<id>`, `/flash`, `/author`, `/support`, `/contact`, legal pages, comparisons with other
+  tools (`/llm-visualization-tools`), and future product pages (tours, accounts).
+- **Docs** (`/docs/…`, Starlight): pages that explain: glossary terms, teaching articles, "how it was made" stories,
+  architecture cards, measurements.
+- Three questions:
+  1. Is the reader choosing or acting? Then root. Learning? Then Docs.
+  2. Does it need its own layout (cards, a live trace, a form, action buttons)? Then root.
+  3. One query, one owner page. If a root page and a Docs page could answer the same query, the root page owns it.
+     The Docs page takes the narrower technical angle, gets a different title and links up. Example:
+     `/docs/model/micro-qwen3` is "micro-qwen3 architecture" and links to `/models/micro-qwen3`.
+- Put the main keyword in the slug, with no dates. A page moved after it was indexed gets a 301 from the old address.
+
 - **Footer:** every page ends with the same footer. The first row is the author line and the profile links; the
   second, `.foot-legal`, is Impressum, Privacy and Contact, in this order. The studio has no footer: the same three
   links sit at the bottom of About (`.ab-legal`); in Docs they come from `docsite/src/components/Footer.astro`.
