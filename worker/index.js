@@ -3,7 +3,10 @@
 //   GET  /api/stats    — { runs } для главной
 //   POST /api/contact  — форма связи: письмо автору через привязку send_email (MAIL) на адрес CONTACT_TO
 //   POST /api/ev       — событие воронки (Э2): имя и несколько коротких меток из списка ниже, без номера браузера и адреса
-//   GET  /api/admin/stats — страница статистики для автора, вход через Cloudflare Access (worker/access.js)
+//   /admin/*           — закрытые страницы для автора (HTML), сейчас /admin/stats
+//   /api/admin/*       — закрытое API для автора (JSON), сейчас /api/admin/stats
+//   Обе части закрыты Cloudflare Access (приложение «TensorLupa admin»), и воркер сам проверяет токен входа
+//   (worker/access.js) один раз для всего, что под ними: новый адрес админки защищён без отдельного кода.
 // Счётчик — один Durable Object: он обрабатывает запросы строго по очереди, поэтому одновременные «+1» не теряются.
 // Личных данных нет: хранится одно число. Текст историй, слова и адрес страницы не отправляются.
 // Защита от накрутки и спама: лимиты в минуту и в час с одного адреса. Адрес хранится только в памяти объекта,
@@ -22,9 +25,11 @@ const SITES = /^https:\/\/(www\.)?tensorlupa\.com$|^http:\/\/(localhost|127\.0\.
 
 export default {
   async fetch(request, env) {
-    const url = new URL(request.url);
-    if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(request);
+    const url = new URL(request.url), path = url.pathname;
+    const admin = path === '/admin' || path.startsWith('/admin/') || path.startsWith('/api/admin/');
+    if (!admin && !path.startsWith('/api/')) return env.ASSETS.fetch(request);
     const stub = env.COUNTER.get(env.COUNTER.idFromName('global'));
+    if (admin) return adminRoute(request, env, stub, url);
     if (url.pathname === '/api/stats' && request.method === 'GET') {
       return json(await stub.stats(), { 'cache-control': 'public, max-age=30' });
     }
@@ -35,7 +40,6 @@ export default {
     }
     if (url.pathname === '/api/contact' && request.method === 'POST') return contact(request, env, stub, ip);
     if (url.pathname === '/api/ev' && request.method === 'POST') return ev(request, stub, ip);
-    if (url.pathname === '/api/admin/stats' && request.method === 'GET') return statsPage(request, env, stub, url);
     return json({ error: 'not found' }, {}, 404);
   },
 };
@@ -80,13 +84,19 @@ async function ev(request, stub, ip) {
   return new Response(null, { status: 204 });
 }
 
-// Страница статистики: только для вошедших через Cloudflare Access (приложение «TensorLupa admin», см. wrangler.jsonc).
-async function statsPage(request, env, stub, url) {
-  if (!(await accessEmail(request, env))) return new Response('Forbidden', { status: 403, headers: { 'cache-control': 'no-store' } });
+// Админка: сначала вход (без верного токена Access — 403 на любой адрес), потом маршрут.
+async function adminRoute(request, env, stub, url) {
+  const nostore = { 'cache-control': 'no-store' };
+  if (!(await accessEmail(request, env))) return new Response('Forbidden', { status: 403, headers: nostore });
+  const p = url.pathname.replace(/\/$/, '');
+  if (request.method !== 'GET') return json({ error: 'not found' }, nostore, 404);
+  if (p === '/admin') return Response.redirect(url.origin + '/admin/stats', 302);
   const days = Math.max(1, Math.min(90, Number(url.searchParams.get('days')) || 7));
-  const rows = await stub.evRows(days);
-  if (url.searchParams.get('format') === 'json') return json({ days, rows }, { 'cache-control': 'no-store' });
-  return new Response(statsHtml(days, rows), { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex' } });
+  if (p === '/api/admin/stats') return json({ days, rows: await stub.evRows(days) }, nostore);
+  if (p === '/admin/stats') {
+    return new Response(statsHtml(days, await stub.evRows(days)), { headers: { 'content-type': 'text/html; charset=utf-8', ...nostore, 'x-robots-tag': 'noindex' } });
+  }
+  return p.startsWith('/api/') ? json({ error: 'not found' }, nostore, 404) : new Response('Not found', { status: 404, headers: nostore });
 }
 
 // Строки вида { day, e, k, n } превращаются в воронки. Шаги считаются как число событий; переход — доля от предыдущего шага.
@@ -145,7 +155,7 @@ nav a{color:#f2b33d;margin-right:14px}main{display:grid;grid-template-columns:re
 section{background:rgba(255,255,255,.05);border-radius:14px;padding:14px 16px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.1)}
 h2{font-size:15px;margin:0 0 8px}table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:4px 6px;border-top:1px solid rgba(255,255,255,.07)}
 th{color:#8b8f99;font-weight:500}.n,.p{text-align:right;font-variant-numeric:tabular-nums}.p{color:#f2b33d}.note{color:#8b8f99;font-size:13px;margin:0 0 8px}
-</style></head><body><h1>Статистика TensorLupa</h1><nav>За: <a href="?days=1">сегодня</a><a href="?days=7">7 дней</a><a href="?days=30">30 дней</a><a href="?days=90">90 дней</a> · сейчас ${days} дн. · <a href="?days=${days}&format=json">json</a></nav>
+</style></head><body><h1>Статистика TensorLupa</h1><nav>За: <a href="?days=1">сегодня</a><a href="?days=7">7 дней</a><a href="?days=30">30 дней</a><a href="?days=90">90 дней</a> · сейчас ${days} дн. · <a href="/api/admin/stats?days=${days}">json</a></nav>
 <main>${body}</main></body></html>`;
 }
 
