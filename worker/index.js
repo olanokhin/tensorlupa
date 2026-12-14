@@ -2,6 +2,8 @@
 //   POST /api/run      — студия написала историю: +1 прогон. Тело не нужно, номер браузера не отправляется
 //   GET  /api/stats    — { runs } для главной
 //   POST /api/contact  — форма связи: письмо автору через привязку send_email (MAIL) на адрес CONTACT_TO
+//   POST /api/ev       — событие воронки (Э2): имя и несколько коротких меток из списка ниже, без номера браузера и адреса
+//   GET  /api/admin/stats — страница статистики для автора, под паролем (секрет STATS_PASS, Basic auth)
 // Счётчик — один Durable Object: он обрабатывает запросы строго по очереди, поэтому одновременные «+1» не теряются.
 // Личных данных нет: хранится одно число. Текст историй, слова и адрес страницы не отправляются.
 // Защита от накрутки и спама: лимиты в минуту и в час с одного адреса. Адрес хранится только в памяти объекта,
@@ -14,6 +16,7 @@ import { EmailMessage } from 'cloudflare:email';
 const RUN_LIMIT = 60;        // прогонов в минуту с одного адреса: живой человек с кубиком до этого не доходит
 const MAIL_LIMIT = 5;        // писем в час с одного адреса
 const MAIL_DAY = 100;        // писем в сутки всего: чтобы бот с многих адресов не завалил ящик
+const EV_LIMIT = 300;        // событий в минуту с одного адреса
 const SITES = /^https:\/\/(www\.)?tensorlupa\.com$|^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/;
 
 export default {
@@ -30,9 +33,126 @@ export default {
       return json({ ok }, {}, ok ? 200 : 429);
     }
     if (url.pathname === '/api/contact' && request.method === 'POST') return contact(request, env, stub, ip);
+    if (url.pathname === '/api/ev' && request.method === 'POST') return ev(request, stub, ip);
+    if (url.pathname === '/api/admin/stats' && request.method === 'GET') return statsPage(request, env, stub, url);
     return json({ error: 'not found' }, {}, 404);
   },
 };
+
+// ---------------------------------------------------------------- воронка (Э2)
+// Событие — имя из EV и метки из его списка. Значение метки — короткое слово [a-z0-9-], не больше 16 символов:
+// так в базу не попадёт ни текст, ни адрес, ни номер. Хранится только число событий за день по каждому набору меток.
+// Общие метки у всех событий: dev (phone, desktop) и lang (en, ru).
+const COMMON = ['dev', 'lang'];
+export const EV = {
+  view: ['page'],                         // открыли страницу сайта или Docs
+  click: ['page', 'from', 'to'],          // переход по ссылке: где стоит (from) и куда ведёт (to)
+  s_open: ['via', 'model'],               // студия открыта: по присланной ссылке (link) или с нуля (fresh)
+  s_ready: ['model'],                     // модель загрузилась
+  tour_offer: [], tour_go: [], tour_no: [],
+  tour_step: ['n'], tour_end: ['n', 'done'],
+  s_story: ['tour', 'how', 'model'],      // первая история за открытие: своя (own) или сама (auto: по ссылке, в туре)
+  s_explore: ['tour', 'how'],             // первый раз потрогали разбор: токен, перемотка, ползунок
+  s_docs: ['tour', 'from'],               // открыли статью Docs из студии
+  share_open: ['tour'], share_do: ['how'],
+  s_local: [],                            // в студию загрузили свою модель
+  s_model: ['to'], s_mode: ['to'], s_view: ['v'],
+  flash_pick: ['m'], flash_connect: ['m'], flash_done: ['m'],
+  contact_sent: [],
+};
+async function ev(request, stub, ip) {
+  const origin = request.headers.get('origin') || '';
+  if (!SITES.test(origin)) return new Response(null, { status: 204 });
+  let b = {};
+  try { const t = await request.text(); if (t.length > 600) return new Response(null, { status: 204 }); b = JSON.parse(t); } catch { return new Response(null, { status: 204 }); }
+  const keys = EV[b.e];
+  if (!keys) return new Response(null, { status: 204 });
+  const tags = [];
+  for (const k of [...COMMON, ...keys].sort()) {
+    const v = b[k];
+    if (v === undefined || v === null || v === '') continue;
+    const sv = String(v);
+    if (!/^[a-z0-9-]{1,16}$/.test(sv)) return new Response(null, { status: 204 });
+    tags.push(k + '=' + sv);
+  }
+  await stub.ev(ip, b.e, tags.join('&'));
+  return new Response(null, { status: 204 });
+}
+
+// Страница статистики: пароль в секрете STATS_PASS (wrangler secret put STATS_PASS), имя пользователя любое.
+async function statsPage(request, env, stub, url) {
+  if (!env.STATS_PASS) return new Response('STATS_PASS is not set: wrangler secret put STATS_PASS', { status: 503 });
+  const auth = request.headers.get('authorization') || '';
+  let pass = '';
+  try { if (auth.startsWith('Basic ')) pass = atob(auth.slice(6)).split(':').slice(1).join(':'); } catch { /* — */ }
+  const a = new TextEncoder().encode(await hash(pass)), b = new TextEncoder().encode(await hash(env.STATS_PASS));
+  let diff = a.length ^ b.length; for (let i = 0; i < a.length; i++) diff |= a[i] ^ b[i];
+  if (diff) return new Response('Password required', { status: 401, headers: { 'www-authenticate': 'Basic realm="TensorLupa stats", charset="UTF-8"' } });
+  const days = Math.max(1, Math.min(90, Number(url.searchParams.get('days')) || 7));
+  const rows = await stub.evRows(days);
+  if (url.searchParams.get('format') === 'json') return json({ days, rows }, { 'cache-control': 'no-store' });
+  return new Response(statsHtml(days, rows), { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex' } });
+}
+
+// Строки вида { day, e, k, n } превращаются в воронки. Шаги считаются как число событий; переход — доля от предыдущего шага.
+function statsHtml(days, rows) {
+  const tag = (k) => Object.fromEntries(k ? k.split('&').map((x) => x.split('=')) : []);
+  const R = rows.map((r) => ({ ...r, t: tag(r.k) }));
+  const sum = (e, f = () => true) => R.filter((r) => r.e === e && f(r.t)).reduce((a, r) => a + r.n, 0);
+  const by = (e, key, f = () => true) => { const m = {}; for (const r of R) if (r.e === e && f(r.t)) { const v = r.t[key] ?? '·'; m[v] = (m[v] || 0) + r.n; } return Object.entries(m).sort((x, y) => y[1] - x[1]); };
+  const pct = (a, b) => (b ? Math.round((100 * a) / b) + '%' : '');
+  const esc = (x) => String(x).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  const funnel = (title, steps, note = '') => `<section><h2>${esc(title)}</h2>${note ? `<p class="note">${esc(note)}</p>` : ''}<table><tr><th>шаг</th><th>число</th><th>от предыдущего</th></tr>` +
+    steps.map(([name, n], i) => `<tr><td>${esc(name)}</td><td class="n">${n}</td><td class="p">${i ? pct(n, steps[i - 1][1]) : ''}</td></tr>`).join('') + '</table></section>';
+  const split = (title, e, key, f) => { const list = by(e, key, f); const tot = list.reduce((a, x) => a + x[1], 0);
+    return `<section><h2>${esc(title)}</h2><table><tr><th>${esc(key)}</th><th>число</th><th>доля</th></tr>` + list.map(([v, n]) => `<tr><td>${esc(v)}</td><td class="n">${n}</td><td class="p">${pct(n, tot)}</td></tr>`).join('') + '</table></section>'; };
+  const click = (f) => sum('click', f);
+  const toStudio = (t) => t.to === 'studio' || t.to === 'studio-q4';
+  const own = (t) => t.how === 'own';
+  const tours = ['took', 'declined', 'pending', 'none'];
+  const tourCol = (e, f = () => true) => tours.map((x) => sum(e, (t) => t.tour === x && f(t)));
+  const tourTable = `<section><h2>Студия по туру</h2><p class="note">took: прошли тур в этом открытии; declined: отказались; pending: предложение висело без ответа; none: предложения не было (уже видели тур или телефон).</p><table><tr><th>шаг</th>${tours.map((x) => `<th>${x}</th>`).join('')}</tr>` +
+    [['своя история', tourCol('s_story', own)], ['разбор', tourCol('s_explore')], ['Docs из студии', tourCol('s_docs')], ['открыли «Поделиться»', tourCol('share_open')]]
+      .map(([n, c]) => `<tr><td>${n}</td>${c.map((v) => `<td class="n">${v}</td>`).join('')}</tr>`).join('') + '</table></section>';
+  const daysList = [...new Set(R.map((r) => r.day))].sort().reverse();
+  const daily = `<section><h2>По дням</h2><table><tr><th>день</th><th>главная</th><th>→ студия</th><th>студия открыта</th><th>модель готова</th><th>своя история</th><th>разбор</th></tr>` +
+    daysList.map((d) => { const D = (e, f = () => true) => R.filter((r) => r.day === d && r.e === e && f(r.t)).reduce((a, r) => a + r.n, 0);
+      return `<tr><td>${d}</td><td class="n">${D('view', (t) => t.page === 'home')}</td><td class="n">${D('click', (t) => t.page === 'home' && toStudio(t))}</td><td class="n">${D('s_open')}</td><td class="n">${D('s_ready')}</td><td class="n">${D('s_story', own)}</td><td class="n">${D('s_explore')}</td></tr>`; }).join('') + '</table></section>';
+  const body = [
+    funnel('Основная воронка', [['открыли главную', sum('view', (t) => t.page === 'home')], ['с главной в студию', click((t) => t.page === 'home' && toStudio(t))],
+      ['студия открыта', sum('s_open')], ['модель загрузилась', sum('s_ready')], ['своя история', sum('s_story', own)], ['потрогали разбор', sum('s_explore')], ['открыли Docs из студии', sum('s_docs')]],
+      'Студию открывают и не с главной (Docs, ссылки), поэтому переход «главная → студия открыта» может быть больше 100%.'),
+    split('С главной в студию: какой кнопкой', 'click', 'from', (t) => t.page === 'home' && toStudio(t)),
+    split('Студия открыта: как', 's_open', 'via'), split('Студия открыта: модель', 's_open', 'model'), split('Студия открыта: устройство', 's_open', 'dev'),
+    funnel('Тур', [['предложили', sum('tour_offer')], ['согласились', sum('tour_go')], ['дошли до конца', sum('tour_end', (t) => t.done === '1')]], `Отказались: ${sum('tour_no')}.`),
+    split('Тур: на каком шаге вышли', 'tour_end', 'n', (t) => t.done !== '1'),
+    tourTable,
+    funnel('Поделиться', [['своя история', sum('s_story', own)], ['открыли «Поделиться»', sum('share_open')], ['поделились', sum('share_do')]], `Пришли по присланной ссылке: ${sum('s_open', (t) => t.via === 'link')}.`),
+    split('Поделиться: как', 'share_do', 'how'),
+    funnel('Своя модель', [['открыли блокнот Colab', click((t) => t.to === 'colab')], ['загрузили свою модель в студию', sum('s_local')]]),
+    split('Colab: откуда', 'click', 'page', (t) => t.to === 'colab'),
+    funnel('Docs', [['открыли Docs', sum('view', (t) => t.page === 'docs')], ['из Docs в студию', click((t) => t.page === 'docs' && toStudio(t))]]),
+    funnel('Плата', [['открыли /flash', sum('view', (t) => t.page === 'flash')], ['нажали «Подключить плату»', sum('flash_connect')], ['установка завершилась', sum('flash_done')]]),
+    split('Плата: модель', 'flash_connect', 'm'),
+    funnel('Поддержка', [['переход на /support', click((t) => t.to === 'support')], ['открыли /support', sum('view', (t) => t.page === 'support')], ['Ko-fi', click((t) => t.to === 'kofi')], ['GitHub Sponsors', click((t) => t.to === 'sponsors')]],
+      'Ko-fi и Sponsors считаются от открывших /support, каждый отдельно.'),
+    split('Поддержка: со страницы', 'click', 'page', (t) => t.to === 'support'),
+    split('Поддержка: из какого места', 'click', 'from', (t) => t.to === 'support'),
+    split('Глубина: смена модели', 's_model', 'to'), split('Глубина: режим', 's_mode', 'to'), split('Глубина: окна', 's_view', 'v'),
+    split('Уход на GitHub и Hugging Face', 'click', 'to', (t) => t.to === 'github' || t.to === 'hf'),
+    funnel('Связь', [['открыли /contact', sum('view', (t) => t.page === 'contact')], ['письмо отправлено', sum('contact_sent')]]),
+    daily,
+  ].join('');
+  return `<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
+<title>TensorLupa: статистика</title><style>
+body{margin:0;padding:24px;background:#16171b;color:#eceef2;font:15px/1.5 system-ui,sans-serif}h1{font-size:24px;margin:0 0 6px}
+nav a{color:#f2b33d;margin-right:14px}main{display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:18px;margin-top:20px}
+section{background:rgba(255,255,255,.05);border-radius:14px;padding:14px 16px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.1)}
+h2{font-size:15px;margin:0 0 8px}table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:4px 6px;border-top:1px solid rgba(255,255,255,.07)}
+th{color:#8b8f99;font-weight:500}.n,.p{text-align:right;font-variant-numeric:tabular-nums}.p{color:#f2b33d}.note{color:#8b8f99;font-size:13px;margin:0 0 8px}
+</style></head><body><h1>Статистика TensorLupa</h1><nav>За: <a href="?days=1">сегодня</a><a href="?days=7">7 дней</a><a href="?days=30">30 дней</a><a href="?days=90">90 дней</a> · сейчас ${days} дн. · <a href="?days=${days}&format=json">json</a></nav>
+<main>${body}</main></body></html>`;
+}
 
 // Форма связи. Ответы: ok, invalid (поле не прошло проверку), limit (слишком часто), off (почта не настроена), fail.
 async function contact(request, env, stub, ip) {
@@ -87,7 +207,8 @@ export class Counter extends DurableObject {
     this.sql = ctx.storage.sql;
     this.sql.exec(`DROP TABLE IF EXISTS users;
                    CREATE TABLE IF NOT EXISTS totals (k TEXT PRIMARY KEY, v INTEGER);
-                   INSERT OR IGNORE INTO totals VALUES ('runs', 0);`);
+                   INSERT OR IGNORE INTO totals VALUES ('runs', 0);
+                   CREATE TABLE IF NOT EXISTS ev (day TEXT, e TEXT, k TEXT, n INTEGER, PRIMARY KEY (day, e, k));`);
     this.recent = new Map();                               // ключ → { окно, сколько, когда забыть } — только в памяти
   }
   // окно лимита: win — номер минуты, часа или суток, ms — его длина. Записи старше своего окна стираются не реже
@@ -107,6 +228,16 @@ export class Counter extends DurableObject {
   async mail(ipHash) {
     const H = 3600000, D = 86400000;
     return !this.limited('m' + ipHash, Math.floor(Date.now() / H), H, MAIL_LIMIT) && !this.limited('mail-day', Math.floor(Date.now() / D), D, MAIL_DAY);
+  }
+  async ev(ipHash, e, k) {
+    if (this.limited('e' + ipHash, Math.floor(Date.now() / 60000), 60000, EV_LIMIT)) return false;
+    const day = new Date().toISOString().slice(0, 10);
+    this.sql.exec(`INSERT INTO ev VALUES (?, ?, ?, 1) ON CONFLICT (day, e, k) DO UPDATE SET n = n + 1`, day, e, k);
+    return true;
+  }
+  async evRows(days) {
+    const from = new Date(Date.now() - (days - 1) * 86400000).toISOString().slice(0, 10);
+    return this.sql.exec(`SELECT day, e, k, n FROM ev WHERE day >= ? ORDER BY day`, from).toArray();
   }
   async stats() {
     return { runs: this.sql.exec(`SELECT v FROM totals WHERE k = 'runs'`).one().v };

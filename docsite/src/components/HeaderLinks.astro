@@ -24,3 +24,11 @@ const ru = Astro.url.pathname.startsWith('/ru/');
   :global(:root[data-theme='light']) .tl-studio:hover { background: #000; }
   @media (max-width: 50rem) { .tl-home, .tl-support span { display: none; } }
 </style>
+
+<!-- Воронка (Э2, web/track.js): «открыли Docs» и переходы по ссылкам (в студию, поддержка, GitHub, Hugging Face).
+     Без номера браузера и адреса страницы; файл лежит в корне сайта, поэтому подключается как есть. -->
+<script is:inline type="module">
+  import { track, trackClicks } from '/track.js';
+  track('view', { page: 'docs' });
+  trackClicks('docs');
+</script>

@@ -7,6 +7,7 @@ import { DocPane } from './docs.js';
 import { navPad } from './navpad.js';
 import { popover } from './popover.js';
 import { startTour } from './tour.js';
+import { track, trackClicks } from './track.js';
 import { Controls } from './controls.js';
 import { t, lang, LANGS, setLang } from './i18n.js';
 import { loadEngine, Engine, Corpus } from './engine/engine.js';
@@ -87,6 +88,28 @@ try { S.bits = localStorage.getItem('mq.bits') === '4' ? 4 : 8; } catch { S.bits
 try { S.q4 = localStorage.getItem('mq.model') === 'q4'; } catch { S.q4 = false; }
 S.feats = 0; S.sentence = '';       // micro-qwen4: фичи заказа (биты FEATURE) и фраза
 S.local = localActive();   // своя модель с компьютера (localmodel.js)
+// ---------------------------------------------------------------- воронка (track.js)
+// Как открыли студию: со страницы сайта (referrer того же сайта: главная, Docs, страницы моделей), по присланной
+// ссылке с настройками или с нуля. Адрес страницы не отправляется, решаем здесь же.
+// Метка тура живёт только в памяти этой страницы: none — предложения не было, pending — висит, took, declined.
+const EVM = () => (S.local ? 'local' : S.q4 ? 'q4' : 'q3');
+let TOUR = 'none';
+{ let via = 'fresh';
+  try { if (document.referrer && new URL(document.referrer).origin === location.origin) via = 'site'; } catch { /* — */ }
+  if (via === 'fresh' && /[?&](w|p|seed|s|v)=/.test(location.search)) via = 'link';
+  S.openVia = via; }   // событие s_open — после readLink: модель из ссылки (m=q4, m=local) известна только там
+trackClicks('studio');
+// первый раз потрогали разбор (токен в истории, перемотка, ползунок, кандидаты) и какие окна открывали
+{ const ex = (how) => track('s_explore', { tour: TOUR, how }, 's_explore');
+  document.addEventListener('pointerdown', (e) => {
+    const el = e.target;
+    if (el.closest('#story-text')) ex('token');
+    else if (el.closest('#player, #timeline')) ex('scrub');
+    else if (el.closest('#logits')) ex('logits');
+    const tab = el.closest('.split-tab');
+    if (tab && S.split) { const v = S.split.panes[+tab.dataset.i]?.el.id.replace('view-', ''); if (v) track('s_view', { v }); }
+  }, true);
+  document.addEventListener('input', (e) => { if (e.target.closest('#side input[type=range]')) ex('slider'); else if (e.target.closest('#t-range')) ex('scrub'); }, true); }
 if (S.local) { S.bits = localMeta().bits; S.q4 = false; }
 if (S.q4) S.bits = 8;
 // умолчания настроек: у своей модели штраф за повторы выключен — таблица 4-грамм корпуса записана номерами токенов
@@ -94,6 +117,7 @@ if (S.q4) S.bits = 8;
 // То же у micro-qwen4: у неё свой словарь. Ответ у неё длиннее (замеры micro-qwen4 — до 320 токенов).
 const DEF_P = () => (S.local ? { ...DEF, loopPenalty: false } : S.q4 ? DEF4 : DEF);
 const LINK = readLink();
+track('s_open', { via: S.openVia, model: EVM() });
 // штраф за повторы с учётом корпуса и min-p 0.02 включены по умолчанию у обеих версий (замер в micro-qwen3,
 // experiments/ngram: зацикленных историй 9–16% → 1–2%, историй с обломками слов не больше, у 4 бит — вдвое меньше)
 if (!LINK) P.loopPenalty = DEF_P().loopPenalty;
@@ -250,6 +274,7 @@ async function boot() {
   bindUI();
   S.booted = true;
   engineReady();
+  track('s_ready', { model: EVM() });
   offerTour();
   // окно, которое трогали последним, и его выбор — в ссылку (v=…)
   for (const [what, id] of [['attn', 'view-attn'], ['experts', 'view-experts'], ['memory', 'view-memory'], ['loop', 'view-loop']]) {
@@ -386,6 +411,7 @@ function generate({ newSeed = false, live: isLive = false, atStep = -1, view = n
   // перемеряем (это 160 раскладок на каждое движение): там место только растёт.
   if (S.mode === 'guide' && !isLive) S.deck.measureLead(S.run.steps.map(guideCard));
   if (!isLive && !auto) countRun();
+  if (!isLive) track('s_story', { tour: TOUR, how: auto ? 'auto' : 'own', model: EVM() }, auto ? 's_story-auto' : 's_story-own');
   const firstGen = Math.max(0, S.run.nPrompt - 1);
   $('t-range').max = S.run.steps.length - 1;
   if (atStep >= 0) setCur(Math.min(atStep, S.run.steps.length - 1));   // ссылка на шаг (в том числе из Docs, с live)
@@ -752,7 +778,7 @@ S.docs = new DocPane($('view-docs'), { t, lang, home: DOCS_HOME, onStudio: (href
 // статья вернётся на место чтения
 try { if (sessionStorage.getItem('mq.docs.reopen')) { sessionStorage.removeItem('mq.docs.reopen'); S.split.open(2); } } catch { /* без памяти */ }
 if (S.split.isOpen(2)) S.docs.load(S.docs.last() || DOCS_HOME, { push: false });
-function openDoc(href) { S.split.open(2); S.docs.load(href); }
+function openDoc(href, from = 'term') { track('s_docs', { tour: TOUR, from }, 's_docs'); S.split.open(2); S.docs.load(href); }
 // ссылки на статьи из 3D-вида (карточка шага) открываются так же: во вкладке Docs рядом, а не в новой вкладке браузера
 window.addEventListener('mq-open-doc', (e) => openDoc(e.detail));
 // ссылка «открыть этот шаг» из статьи: без перезагрузки страницы. Ползунки плавно едут к значениям ссылки
@@ -796,7 +822,7 @@ function openStudioLink(href) {
   requestAnimationFrame(tick);
 }
 // кнопка Docs в верхней панели: вкладка Docs на последней прочитанной статье (в первый раз — главная Docs)
-$('docs-btn').addEventListener('click', () => { const was = S.split.isOpen(2); S.split.open(2); if (!was || !S.docs.url) S.docs.load(S.docs.last() || DOCS_HOME, { push: false }); });
+$('docs-btn').addEventListener('click', () => { track('s_docs', { tour: TOUR, from: 'button' }, 's_docs'); const was = S.split.isOpen(2); S.split.open(2); if (!was || !S.docs.url) S.docs.load(S.docs.last() || DOCS_HOME, { push: false }); });
 addEventListener('scroll', () => glassRanges.forEach(placeKnob), true);
 new MutationObserver(() => glassRanges.forEach(placeKnob)).observe(document.body, { attributes: true, subtree: true, attributeFilter: ['hidden'] });
 
@@ -849,7 +875,7 @@ featsMenu();
 aboutMenu();
 langMenu();
 shareMenu();
-bindPair('mode-pair', (m) => setMode(m));
+bindPair('mode-pair', (m) => { track('s_mode', { to: m }); setMode(m); });
 glossary();
 
 // Вернуть окна по местам: вкладки и граница между окнами, порядок и свёрнутость нижних панелей и карточек справа.
@@ -867,6 +893,7 @@ function openFold(stageKey, deckKey) {
 }
 async function runTour() {
   try { localStorage.setItem('mq.tour.seen', '1'); } catch { /* без памяти — предложим снова */ }
+  if ($('tour-offer')) { TOUR = 'took'; track('tour_go'); }
   $('tour-offer')?.remove();
   if (S.mode !== 'guide') setMode('guide');
   // согласились на тур — сначала дождаться модели и показать историю, иначе первые шаги смотрят на пустые панели
@@ -916,7 +943,7 @@ async function runTour() {
     sp.groups = demo.snap.groups.map((g) => [...g]); sp.active = [...demo.snap.active]; sp.apply(false);
     st.folds = [...demo.snap.folds]; st.layout(); demo.snap = null;
   };
-  startTour([
+  const tourSteps = [
     { key: 'tour.what', anchor: '#gen', before: ready },
     { key: 'tour.story', anchor: '#story', before: () => openFold('story') },
     { key: 'tour.logits', anchor: '#logits', before: () => { openFold('logits'); setCur(notFavourite()); } },
@@ -937,7 +964,11 @@ async function runTour() {
       { label: t('tour.act.dice'), fn: () => generate({ newSeed: true }) },
       { label: t('tour.act.lab'), fn: () => setMode('lab') },
     ] },
-  ], t);
+  ];
+  // воронка тура: до какого шага дошли и дошли ли до последнего
+  let reached = 0;
+  tourSteps.forEach((st, n) => { const b = st.before; st.before = () => { reached = Math.max(reached, n + 1); track('tour_step', { n: String(n + 1) }); b?.(); }; });
+  startTour(tourSteps, t, { onEnd: () => track('tour_end', { n: String(reached), done: reached === tourSteps.length ? '1' : '0' }) });
 }
 function offerTour() {
   let seen = false; try { seen = !!localStorage.getItem('mq.tour.seen'); } catch { /* нет памяти */ }
@@ -946,8 +977,9 @@ function offerTour() {
   const o = document.createElement('div'); o.id = 'tour-offer'; o.className = 'cc-mod tour-offer';
   o.innerHTML = `<span>${t('tour.offer')}</span><button class="to-go">${t('tour.start')}</button><button class="to-no">${t('tour.later')}</button>`;
   o.querySelector('.to-go').onclick = runTour;
-  o.querySelector('.to-no').onclick = () => { try { localStorage.setItem('mq.tour.seen', '1'); } catch { /* — */ } o.remove(); };
+  o.querySelector('.to-no').onclick = () => { try { localStorage.setItem('mq.tour.seen', '1'); } catch { /* — */ } o.remove(); TOUR = 'declined'; track('tour_no'); };
   document.body.appendChild(o);
+  TOUR = 'pending'; track('tour_offer');
 }
 
 // глоссарий: у терминов пунктирное подчёркивание, при наведении — стеклянная подсказка в одно предложение
@@ -1049,7 +1081,11 @@ function modelMenu() {
   $('model-pill').querySelector('.mp-name').textContent = cur.local ? cur.id : cur.bits === 4 ? `${cur.id} · ${t('model.b4.short')}` : cur.id;
   const key = (v) => (v.arch === 'qwen4' ? 'model.q4' : 'model.b' + v.bits);
   // всегда по новому адресу: перезагрузка старого теряла выбор (своя модель открывалась со ссылкой m=q4)
-  const reopen = (q) => { location.search = q.toString().replace(/%2C/g, ','); };
+  const reopen = (q) => {
+    const to = q.get('m') === 'q4' ? 'q4' : q.get('m') === 'local' ? 'local' : 'q3';
+    if (to !== EVM()) track('s_model', { to });
+    location.search = q.toString().replace(/%2C/g, ',');
+  };
   const mbText = (n) => { const mb = (n / 1e6).toFixed(2); return lang === 'ru' ? mb.replace('.', ',') : mb; };
   // версии одной модели: щелчок по другой — страница открывается заново с этой версией (и с тем же экспериментом)
   const items = MODELS.map((v) => {
@@ -1081,7 +1117,7 @@ function modelMenu() {
     b.addEventListener('click', () => {
       m.open(false);
       if (cur.local) return;
-      setLocalActive(true);
+      setLocalActive(true); track('s_local');
       // из micro-qwen4 — как смена модели: эксперимент не переносится, слова или начало и режим — да
       const q = new URLSearchParams(location.search);
       if (S.q4) for (const k of [...q.keys()]) q.delete(k);
@@ -1104,7 +1140,7 @@ function modelMenu() {
       readHeader(bytes);
       await loadEngine(bytes);              // откроет ли его движок: та же проверка, что при загрузке студии
       const h = await saveLocal(f.name.replace(/\.bin$/i, ''), bytes);
-      setLocalActive(true);
+      setLocalActive(true); track('s_local');
       const q = new URLSearchParams(location.search);
       if (S.q4) for (const k of [...q.keys()]) q.delete(k);
       textToLink(q);
@@ -1261,11 +1297,13 @@ function shareMenu() {
       `<a target="_blank" rel="noopener" href="https://t.me/share/url?url=${u}&text=${tx}">Telegram</a></div></div>`;
     const input = pop.querySelector('.sh-url'), copy = pop.querySelector('.sh-copy');
     input.addEventListener('focus', () => input.select());
+    pop.querySelectorAll('.sh-apps a').forEach((a) => a.addEventListener('click', () => track('share_do', { how: a.textContent.trim().toLowerCase() === 'x' ? 'x' : a.textContent.trim().toLowerCase() })));
     copy.addEventListener('click', async () => {
+      track('share_do', { how: 'copy' });
       try { await navigator.clipboard.writeText(url); } catch { input.select(); }   // без буфера — выделяем, Cmd+C
       copy.textContent = t('share.copied'); copy.classList.add('done');
       setTimeout(() => { copy.textContent = t('share.copy'); copy.classList.remove('done'); }, 1600);
     });
   };
-  popover(btn, pop, { onOpen: fill });
+  popover(btn, pop, { onOpen: () => { track('share_open', { tour: TOUR }); fill(); } });
 }

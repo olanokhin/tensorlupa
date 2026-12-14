@@ -1,6 +1,8 @@
 // TensorLupa на Cloudflare: статический сайт (Worker со статическими файлами). Файлы собирает scripts/deploy.sh в dist/.
 // /studio отдаёт studio.html (html_handling), запросы к статике бесплатны и без лимита трафика.
-// Серверный код — worker/index.js: счётчик прогонов (/api/run, /api/stats), форма связи (/api/contact); позже регистрация, репетитор.
+// Серверный код — worker/index.js: счётчик прогонов (/api/run, /api/stats), форма связи (/api/contact), воронка (/api/ev);
+// позже регистрация, репетитор. Статистика воронки: /api/admin/stats под паролем из секрета STATS_PASS
+// (wrangler secret put STATS_PASS; пароль задаёт автор, в репозитории его нет).
 {
   "name": "tensorlupa",
   "compatibility_date": "2026-11-01",

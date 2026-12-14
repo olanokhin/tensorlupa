@@ -1,6 +1,7 @@
 // Форма связи (contact.html): поля уходят на /api/contact, воркер отправляет письмо автору (worker/index.js).
 // Ловушки для ботов: скрытое поле website и время с открытия страницы (t, в мс): форма, отправленная быстрее трёх
 // секунд, молча «уходит» в никуда. Сообщения об ошибках из словаря: contact.err.*
+import { track } from './track.js';
 const D = window.MQ_DICTS || {}, L = window.MQ_LANG || 'en';
 const t = (k) => (D[L] && D[L][k]) || D.en[k] || k;
 const form = document.getElementById('cf'), status = document.getElementById('cf-status'), btn = form.querySelector('button');
@@ -18,7 +19,7 @@ form.addEventListener('submit', async (e) => {
       body: JSON.stringify({ ...f, t: Math.round(performance.now() - opened), lang: L }),
     });
     const j = await r.json().catch(() => ({}));
-    if (r.ok && j.ok) { form.reset(); say('contact.ok', 'ok'); }
+    if (r.ok && j.ok) { form.reset(); say('contact.ok', 'ok'); track('contact_sent'); }
     else say(`contact.err.${['invalid', 'limit', 'off'].includes(j.error) ? j.error : 'fail'}`, 'err');
   } catch { say('contact.err.fail', 'err'); }
   btn.disabled = false;

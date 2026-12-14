@@ -10,6 +10,7 @@ import { Controls } from './controls.js';
 import { MModel } from './mmodel.js';
 import { MAttn } from './mattn.js';
 import { DocPane } from './docs.js';
+import { track, trackClicks } from './track.js';
 import { DEF, QK, linkDefaults, DEMO_SEED, COMPLETION_SEED, MODELS, MODELS3, parseWords, PICKS_ALL, countRun, DOC_SLUG, fetchModel, loadReason } from './core.js';
 
 const $ = (id) => document.getElementById(id);
@@ -61,6 +62,21 @@ function writeLink() {
 // Ссылка m=q4 не подменяется молча на micro-qwen3: телефон показывает честный экран (buildQ4), адрес не переписывает
 const Q4 = new URLSearchParams(location.search).get('m') === 'q4';
 const LINK = Q4 ? null : readLink();
+// воронка (track.js), как в editor.js. Тура на телефоне нет: метка тура всегда none
+{ let via = 'fresh';
+  try { if (document.referrer && new URL(document.referrer).origin === location.origin) via = 'site'; } catch { /* — */ }
+  if (via === 'fresh' && /[?&](w|p|seed|s|v)=/.test(location.search)) via = 'link';
+  track('s_open', { via, model: Q4 ? 'q4' : 'q3' }); }
+trackClicks('studio');
+{ const ex = (how) => track('s_explore', { tour: 'none', how }, 's_explore');
+  document.addEventListener('pointerdown', (e) => {
+    const el = e.target;
+    if (el.closest('#m-story-text')) ex('token');
+    else if (el.closest('.m-play')) ex('scrub');
+    else if (el.closest('[data-pane=logits]')) ex('logits');
+    const tab = el.closest('.m-tabs button'); if (tab) track('s_view', { v: tab.dataset.tab });
+  }, true);
+  document.addEventListener('input', (e) => { if (e.target.closest('#m-sheet input[type=range]')) ex('slider'); }, true); }
 if (!LINK) P.seed = DEMO_SEED[S.bits];
 
 // ---------------------------------------------------------------- каркас
@@ -241,6 +257,7 @@ function generate({ newSeed = false, live: isLive = false, atStep = -1, keepShee
     $('m-story-sub').textContent = t('story.sub', { gen: gen.length, ms: ms.toFixed(0), seed: P.seed,
       words: last && last.words.length ? `${last.wordsUsed}/${last.words.length}` : '' }).replace(/^·\s*/, '');
     if (!isLive && !auto) countRun();
+  if (!isLive) track('s_story', { tour: 'none', how: auto ? 'auto' : 'own', model: 'q3' }, auto ? 's_story-auto' : 's_story-own');
     const firstGen = Math.max(0, run.nPrompt - 1), n = run.steps.length;
     if (atStep >= 0) setCur(Math.min(atStep, n - 1));
     else if (isLive) setCur(Math.min(Math.max(keepStep, firstGen), n - 1));
@@ -342,6 +359,7 @@ function reveal(el) {
 // ---------------------------------------------------------------- вкладки
 function setTab(k, load = true) {
   S.tab = k;
+  if (k === 'docs' && load) track('s_docs', { tour: 'none', from: 'button' }, 's_docs');
   if (k === 'docs' && load && S.docs && !S.docs.url) S.docs.load(S.docs.last() || DOCS_HOME, { push: false });
   document.querySelectorAll('.m-tabs button').forEach((b) => { const on = b.dataset.tab === k; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
   document.querySelectorAll('.m-pane').forEach((p) => { p.hidden = p.dataset.pane !== k; });
@@ -349,7 +367,7 @@ function setTab(k, load = true) {
 }
 // Docs: те же страницы, что на сайте, в стиле студии (docs.js). Шаг и настройки при этом не теряются.
 const DOCS_HOME = `/${lang === 'en' ? '' : lang + '/'}docs/`;
-function openDoc(href) { setTab('docs', false); S.docs.load(href); }
+function openDoc(href) { track('s_docs', { tour: 'none', from: 'term' }, 's_docs'); setTab('docs', false); S.docs.load(href); }
 // ссылка «открыть этот шаг в студии» из статьи: те же слова, seed и настройки без перезагрузки страницы
 function openStudioLink(href) {
   const q = new URL(href, location.href).searchParams;
@@ -417,7 +435,9 @@ function toast(text) {
 async function share() {
   clearTimeout(setCur.lt); writeLink();
   const url = location.href;
-  if (navigator.share) { try { await navigator.share({ title: 'TensorLupa', text: t('share.text'), url }); } catch { /* человек закрыл окно */ } return; }
+  track('share_open', { tour: 'none' });
+  if (navigator.share) { try { await navigator.share({ title: 'TensorLupa', text: t('share.text'), url }); track('share_do', { how: 'native' }); } catch { /* человек закрыл окно */ } return; }
+  track('share_do', { how: 'copy' });
   copyLink(url);
 }
 async function copyLink(url) {
@@ -509,6 +529,7 @@ async function boot() {
     pos: (t, scroll) => { S.pos = t; tint(); if (scroll) reveal(S.items.find((it) => it.step + 1 === t)?.el); },
     doc: (href) => openDoc(href) });
   S.booted = true;
+  track('s_ready', { model: 'q3' });
   if (LINK) generate({ atStep: LINK.step, auto: true }); else if (S.pendingGen) generate();
 }
 boot();

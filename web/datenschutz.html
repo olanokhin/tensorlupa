@@ -57,7 +57,7 @@
     <p>Ich selbst speichere keine Zugriffsprotokolle. Cloudflare stellt mir zusammengefasste Statistiken bereit, etwa
       die Zahl der Aufrufe und die Länder, aus denen sie kommen. Einzelne Personen lassen sich daraus nicht erkennen.</p>
 
-    <h2>3. Zähler der geschriebenen Geschichten</h2>
+    <h2>3. Zähler und Nutzungsstatistik</h2>
     <p>Wenn Sie im Studio selbst eine Geschichte erzeugen, sendet Ihr Browser eine Anfrage ohne Inhalt an den Server.
       Der Server erhöht daraufhin eine einzige Zahl, die auf der Startseite steht. Es werden weder die Geschichte noch
       Ihre Wörter, noch die Adresse der Seite, noch eine Kennung Ihres Browsers übertragen oder gespeichert.</p>
@@ -65,6 +65,15 @@
       Hashwert umgerechnet und nur im Arbeitsspeicher gehalten, höchstens eine Minute lang. Sie wird nicht auf
       Datenträger geschrieben. Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO. Mein berechtigtes Interesse ist es,
       zu erfahren, wie viel das Studio genutzt wird, und den Zähler vor künstlichem Hochzählen zu schützen.</p>
+    <p>Auf dieselbe Weise zählt der Server, welche Schritte auf der Website gemacht werden: etwa eine Seite geöffnet,
+      eine Schaltfläche zum Studio oder zur Unterstützung gedrückt, eine Geschichte erzeugt, die Einführung
+      angenommen. Ihr Browser sendet dabei nur den Namen des Schritts und wenige feste Merkmale aus einer kurzen Liste:
+      welche Seite und welche Schaltfläche, welches Modell, Telefon oder Computer, Sprache der Seite. Der Server
+      speichert nur Tagessummen, also wie oft ein Schritt an einem Tag vorkam. Es gibt keine Cookies, keine Kennung
+      Ihres Browsers oder Geräts und keine Verknüpfung einzelner Schritte zu einem Besuch; die Adresse der Seite und
+      Ihre Eingaben werden nicht übertragen. Die IP-Adresse wird wie oben nur als Hashwert im Arbeitsspeicher für die
+      Begrenzung verwendet. Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO; mein berechtigtes Interesse ist es, zu
+      verstehen, welche Teile der Website Menschen weiterhelfen und wo sie aufhören.</p>
 
     <h2>4. Speicherung in Ihrem Browser</h2>
     <p>Das Studio merkt sich Ihre Einstellungen im Speicher Ihres Browsers (localStorage und sessionStorage): das
@@ -140,7 +149,7 @@
     <p>I keep no access logs myself. Cloudflare gives me aggregated statistics, such as the number of visits and the
       countries they come from. They do not identify anyone.</p>
 
-    <h2>3. Counter of written stories</h2>
+    <h2>3. Counters and usage statistics</h2>
     <p>When you generate a story in the studio yourself, your browser sends an empty request to the server. The server
       then adds one to a single number shown on the home page. Neither the story, nor your words, nor the page address,
       nor any identifier of your browser is sent or stored.</p>
@@ -148,6 +157,14 @@
       hash and kept in memory only, for one minute at most. It is never written to disk. The legal basis is
       Art. 6(1)(f) GDPR. My legitimate interest is to know how much the studio is used and to protect the counter from
       being inflated.</p>
+    <p>In the same way the server counts which steps are taken on the website: for example a page opened, a button to
+      the studio or to the support page pressed, a story generated, the tour accepted. Your browser sends only the name
+      of the step and a few fixed labels from a short list: which page and which button, which model, phone or
+      computer, the language of the page. The server stores daily totals only, that is how often a step happened on a
+      given day. There are no cookies, no identifier of your browser or device, and no linking of steps into a visit;
+      the page address and anything you type are not sent. The IP address is used for the limit as above, only as a
+      hash in memory. The legal basis is Art. 6(1)(f) GDPR; my legitimate interest is to understand which parts of the
+      website help people and where they stop.</p>
 
     <h2>4. Storage in your browser</h2>
     <p>The studio remembers your settings in your browser's storage (localStorage and sessionStorage): the chosen model,
