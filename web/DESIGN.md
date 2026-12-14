@@ -243,14 +243,20 @@ same dark background, glass and type as the studio, with one wide text column.
   above the field, "optional" in a dim small note. One primary button; the status line to its right says what
   happened in plain words (amber for done, red for an error). A hidden trap field (`.cf-trap`) catches bots.
 - **Home** answers one question per section: what this is (first screen), what it looks like (the live trace,
-  the video), which model (`.plan-cards`: the two models as cards side by side, like pricing plans, rows aligned with subgrid, stacked on a phone, in plain words, the technical terms underlined; no board speed here, it lives on the model pages, where it is not read as a ranking), which way in (`.path-grid`: studio, Colab, board), who made it
-  (`.author`). One white primary button per screen, always the same target action ("Try it with your own
+  the video), which model (`.plan-cards`: the two models as cards side by side, like pricing plans, rows aligned with subgrid, stacked on a phone, in plain words, the technical terms underlined; no board speed here, it lives on the model pages, where it is not read as a ranking), which way in (`.path-grid`: studio, Colab, board), common questions
+  (`.faq`), who made it (`.author`). One white primary button per screen, always the same target action ("Try it with your own
   words": the studio with a ready order); everything else is `.btn-ghost` or an arrow link (`.chain-link`, `↗`
   outside the site, `→` inside). Details of a model live on its page, not on the home page.
 - **Terms on site pages:** in a text key, `[[id|word]]` marks a glossary term (`id` from `glossary.js`). The page
   renders it as `a.term`: dotted underline as in the studio, a link to `/docs/glossary/<slug>/`; with a mouse the
   glossary tooltip and `.gloss-more` show first, on a phone a tap opens the article. `localize.mjs` renders the same
   link into the prebuilt HTML. Two or three terms per screen at most.
+- **Questions** (`.faq`): the questions a newcomer asks before trying, and the ones people type into search. Each is
+  a native `<details>` with the question in `<summary>` (weight 600, a `+` that turns into `−` when open) and an
+  answer of two or three sentences; a link to read further, if any, is one `.chain-link` under the answer. All closed
+  by default, one column, thin rim lines between items, no glass cards. The texts live in the dictionaries
+  (`home.faq.qN`, `home.faq.aN`), and `localize.mjs` builds the page's FAQPage markup from the same strings, so the
+  markup never says more than the page.
 - **Where to start** (`.path-grid`): three ways into the project as cards. Each has a line icon (`.path-ico`,
   amber stroke 1.6, like the logo) and a "You need:" line (`.path-need`) above the button, so the effort reads at a
   glance. No time estimates: they depend on hardware and would not hold.

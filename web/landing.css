@@ -291,6 +291,17 @@ h3 { font-size: 18px; margin-bottom: 8px; }
 .path-ico .dot { fill: var(--amber); stroke: none; }
 .path-need { flex: 0 !important; margin-top: 16px; font-size: 13.5px !important; font-weight: 500; color: var(--ink-3) !important; }
 .path-need + .btn-small { margin-top: 12px; }
+.faq-list { margin-top: 24px; max-width: 46em; border-top: 1px solid var(--rim); }
+/* вопросы главной: родные <details>, по одному столбцу, линии между ними; «+» становится «−» у открытого */
+.faq-item { border-bottom: 1px solid var(--rim); }
+.faq-item summary { list-style: none; cursor: pointer; padding: 16px 32px 16px 0; position: relative; font-size: 17px; font-weight: 600; color: var(--ink-1); }
+.faq-item summary::-webkit-details-marker { display: none; }
+.faq-item summary::after { content: '+'; position: absolute; right: 4px; top: 13px; font: 400 22px var(--mono); color: var(--amber); }
+.faq-item[open] summary::after { content: '−'; }
+.faq-item summary:hover { color: #fff; }
+.faq-item summary:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; border-radius: 4px; }
+.faq-item p { margin: -4px 0 16px; color: var(--ink-2); font-size: 16px; max-width: 42em; }
+.faq-item .chain-link { display: inline-block; margin: -6px 0 18px; }
 .author-text { color: var(--ink-1); font-size: 18px; max-width: 40em; }
 .author-links { margin-top: 12px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 18px; color: var(--ink-2); font-size: 15px; }
 .author-links .chain-link { margin-top: 0; }

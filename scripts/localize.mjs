@@ -25,12 +25,20 @@ const PAGES = { 'index.html': { path: '', title: 'meta.land.title', desc: 'meta.
 // разметка schema.org (scripts/jsonld.mjs): лендинг — сайт и студия, страницы моделей — модель и «хлебные крошки»
 const HOME = { en: 'TensorLupa', ru: 'TensorLupa' };
 const GRAPH = {
-  'index.html': (l, g) => [LD.website(), LD.app(g('meta.land.desc')), LD.PERSON],
+  'index.html': (l, g) => [LD.website(), LD.app(g('meta.land.desc')), LD.PERSON, faqPage(l, g)],
   'models/micro-qwen3.html': (l, g) => [LD.model('micro-qwen3', l, g('meta.mq3.desc')), LD.PERSON,
     LD.breadcrumbs([[HOME[l], LD.pageUrl(l, '')], ['micro-qwen3', LD.pageUrl(l, 'models/micro-qwen3')]])],
   'models/micro-qwen4-umolt.html': (l, g) => [LD.model('micro-qwen4-umolt', l, g('meta.mq4.desc')), LD.PERSON,
     LD.breadcrumbs([[HOME[l], LD.pageUrl(l, '')], ['micro-qwen4-UMoLT', LD.pageUrl(l, 'models/micro-qwen4-umolt')]])],
 };
+// вопросы главной (home.faq.qN / aN): FAQPage из тех же строк, что видны на странице; [[id|слово]] → слово
+function faqPage(l, g) {
+  const plain = (s) => s.replace(/\[\[\w+\|([^\]]+)\]\]/g, '$1');
+  const qa = []; for (let i = 1; g(`home.faq.q${i}`); i++) qa.push([plain(g(`home.faq.q${i}`)), plain(g(`home.faq.a${i}`))]);
+  const u = url(l, '');
+  return { '@type': 'FAQPage', '@id': u + '#faq', url: u, inLanguage: l,
+    mainEntity: qa.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) };
+}
 // Impressum и Datenschutz сюда не входят: это статичные страницы на немецком и английском, без русской версии
 
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
