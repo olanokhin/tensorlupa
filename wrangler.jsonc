@@ -14,10 +14,9 @@
   "send_email": [{ "name": "MAIL" }],
   // Cloudflare Access для /api/admin/* (приложение «TensorLupa admin», команда та же, что у reellexicon.com).
   // Не секреты: команда и AUD видны в любом токене входа. Ими воркер проверяет подпись токена (worker/access.js).
-  // Пока ACCESS_AUD пуст, страница статистики закрыта для всех.
   "vars": {
     "ACCESS_TEAM": "polished-violet-38c4",
-    "ACCESS_AUD": ""
+    "ACCESS_AUD": "1ebfcc56ee97e1c22559114a4efcfe6b95ceacdbfdc7f0fc4d2c112df1a67c6a"
   },
   "workers_dev": true,
   "routes": [
