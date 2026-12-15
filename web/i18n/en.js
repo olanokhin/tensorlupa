@@ -712,7 +712,7 @@
   'meta.mq4.title': 'micro-qwen4-UMoLT: a 15M hybrid language model · TensorLupa',
   'meta.mq4.desc': 'A hybrid model of 15M parameters: Gated DeltaNet memory, attention, a mixture of experts and loops. It writes short stories to an order of three words and switches, in your browser and on an ESP32-S3.',
   'mq4.lede': 'A hybrid language model of 15 million parameters. It writes short stories in English to your order, three words and a few switches, and runs right in your browser and on an ESP32-S3 microcontroller.',
-  'mq4.can': 'Ask for a story with dragon, cookie and school, switch on a dialogue or a twist, and it writes one. The model is 14 times bigger than micro-qwen3 and built the way the newest big models are: a memory of fixed size instead of attention in most layers, a mixture of experts, and loops that give it more depth with the same weights. In the studio you see which experts take each token, what the memory keeps and what the second pass of the loop adds.',
+  'mq4.can': 'Ask for a story with dragon, cookie and school, switch on a dialogue or a twist, and it writes one. The model is 14 times bigger than micro-qwen3 and built like the big models of late 2026, after the Qwen4 architecture: a memory of fixed size instead of attention in most layers and a mixture of experts. On top of that come loops, which give it more depth with the same weights; Qwen has none. In the studio you see which experts take each token, what the memory keeps and what the second pass of the loop adds.',
   'mq4.can.cap': 'How many of the requested words make it into the story (2,000 orders the model never saw):',
   'mq4.feat.cap': 'How often a switch does what was asked, without the push:',
   'mq4.feat.twist': 'a twist',
