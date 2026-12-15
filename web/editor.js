@@ -971,6 +971,12 @@ async function runTour() {
       },
       cur: (k) => { stop(); setCur(k === 'firstGen' ? firstGen() : notFavourite()); },
       tab: (k) => S.split?.show({ model: 0, attn: 1, experts: 3, memory: 4, loop: 5 }[k]),
+      // низкое окно «Петли» прокручивается: показать плеер проходов, по нему задание шага
+      reveal: (k) => requestAnimationFrame(() => requestAnimationFrame(() => {   // после того, как окно нарисовано в новом размере
+        if (k !== 'loopPlayer' || !S.loop?.playerY) return;
+        const b = $('view-loop').querySelector('.vp-body');
+        b.scrollTop = Math.max(0, Math.min(S.loop.playerY - 8, b.scrollHeight - b.clientHeight));
+      })),
       view: (k) => {
         if (k === 'back') { if (S.view !== viewBefore) switchView(viewBefore); return; }
         viewBefore = S.view; if (S.view !== k) switchView(k);

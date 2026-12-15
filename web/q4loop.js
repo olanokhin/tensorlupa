@@ -143,6 +143,7 @@ export class LoopView extends Q4Canvas {
     else this.memoryList(g, np, xT, y0T, topW, room, W, loopV, L5, out);
 
     this.player(g, at, s, 14, yP + 2, W - 26);
+    this.playerY = yP;   // the tour scrolls a short window to the player
 
     // the loop's part of the score at every step of the run
     if (!n) return;

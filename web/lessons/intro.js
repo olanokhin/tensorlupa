@@ -157,7 +157,7 @@ export default {
       ],
     },
     {
-      id: 'loop', models: ['q4'], anchor: '#view-loop', prep: ['tab:loop'], done: 'loop.play',
+      id: 'loop', models: ['q4'], anchor: '#view-loop', prep: ['tab:loop', 'reveal:loopPlayer'], done: 'loop.play',
       title: { en: 'A second pass for free', ru: 'Второй проход бесплатно' },
       body: {
         en: 'Layers {encoder} leave every token a loop memory. Layers {readers} of later tokens read these memories, like a second pass over the text without running it twice.',

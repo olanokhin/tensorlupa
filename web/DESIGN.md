@@ -104,6 +104,10 @@ them, and the blur would pop in at the end.
 
 The micro-qwen4 tabs Experts, Memory and Loop are canvases on one base (`q4canvas.js`). They share one grammar:
 
+- A view never squeezes its blocks into a short window. Memory (340 px) and Loop (380 px) have a minimum height; below it
+  the canvas keeps that height and scrolls inside its window (a 1280×720 screen gives the window ~164 px). A lesson
+  step that needs a part further down scrolls the window to it (`reveal:loopPlayer`).
+
 - Amber is plus, lilac is minus, the chosen token is `--chosen`. Brightness is size, never a third colour.
 - A dim title line above each block says what it shows and what a click does.
 - The run history is a strip at the bottom: a column per step, the cursor under the current step, a click goes to

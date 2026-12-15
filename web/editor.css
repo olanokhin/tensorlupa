@@ -132,6 +132,11 @@ button:disabled { opacity: .5; cursor: default; }
 .note { color: var(--muted); margin: 6px 0 10px; }
 
 canvas.fill { position: absolute; inset: 0; width: 100%; height: 100%; }
+/* «Память» и «Петля» micro-qwen4: ниже этой высоты рисунок не сжимается (части налезали друг на друга и обрезались),
+   а прокручивается внутри окна; на 1280×720 окно ~164px, на 1920×1080 ~485px (DESIGN.md, Flat model views) */
+#view-memory .vp-body, #view-loop .vp-body { overflow-x: hidden; overflow-y: auto; }
+#memory-canvas { min-height: 340px; }
+#loop-canvas { min-height: 380px; }
 #attn-canvas { cursor: default; }   /* рука ставится из attention.js только над полосой головы и ячейкой кэша */
 
 div.fill { position: absolute; inset: 0; }
