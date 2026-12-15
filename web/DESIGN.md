@@ -169,6 +169,30 @@ step in the 3D model view, anything added later.
 - **Only for written articles:** show the link only if the slug is in `/docs/pages.json`, which the Docs build
   writes. A term without an article gets the explanation and no link.
 
+## Tour and lessons
+
+The Guide tour is lesson 1. A lesson is data (`web/lessons/<id>.js`), played by `web/tour.js`; later lessons for
+signed-in users use the same player.
+
+- **A step shows one place and asks for one action.** The panels of the step are lit, the rest is shaded, clicks pass
+  through the shade, so the action is done in the studio itself. Most steps have a task line; a step without an action
+  is the exception (an introduction, the end).
+- **The card:** step number, title, one or two sentences, the task line (`.tc-task`, a copper dot that pulses until
+  the task is done), then the reaction line (`.tc-after`) with the numbers of this very run. Lesson links on the last
+  card look like `.gloss-more`, in one line, and behave like every link to Docs.
+- **Next is never locked.** Before the task it is dimmed (`.tc-next.dim`), after it lights up. Skip is always there;
+  Esc ends; arrows page the lesson unless the focus is in a field or slider of the studio; Enter on a slider is Next.
+- **Numbers are never typed into lesson texts.** `{name}` takes a number or a word from the engine or the trace;
+  `{name|form|form|form}` adds the word in the right plural form. A text that depends on the model has a variant per
+  model (`q3`, `q4`); a text that depends on the data has variants with a condition (`{ if: 'name' }`).
+- **Branches by model:** a step with `models: ['q4']` exists only for that model. Shared steps first, the model's own
+  steps next, the shared end last.
+- **Where the card goes:** beside the lit panel if it fits, else a corner or an edge of the screen, the first place
+  that covers nothing lit (or the least). Below 800 px of height the card is compact (320 px wide, smaller type).
+  Checked at 1280×720, 1366×768, 1440×900 and 1920×1080.
+- **A step that changes a setting puts it back** when the lesson moves on (the temperature step), and the card says so.
+- **Phone:** no tour; a line under the empty story points to the text lesson in Docs.
+
 ## Glass rim
 
 | Token | Value |

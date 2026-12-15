@@ -55,7 +55,8 @@ export const EV = {
   s_open: ['via', 'model'],               // студия открыта: по присланной ссылке (link) или с нуля (fresh)
   s_ready: ['model'],                     // модель загрузилась
   tour_offer: [], tour_go: [], tour_no: [],
-  tour_step: ['n'], tour_end: ['n', 'done'],
+  // n — имя шага урока (web/lessons/intro.js), model — ветка урока (q3, q4); tour_act — задание шага выполнено
+  tour_step: ['n', 'model'], tour_act: ['n', 'model'], tour_end: ['n', 'done', 'model'],
   s_story: ['tour', 'how', 'model'],      // первая история за открытие: своя (own) или сама (auto: по ссылке, в туре)
   s_explore: ['tour', 'how'],             // первый раз потрогали разбор: токен, перемотка, ползунок
   s_docs: ['tour', 'from'],               // открыли статью Docs из студии
@@ -131,6 +132,7 @@ function statsHtml(days, rows) {
     split('Студия открыта: как', 's_open', 'via'), split('Студия открыта: модель', 's_open', 'model'), split('Студия открыта: устройство', 's_open', 'dev'),
     funnel('Тур', [['предложили', sum('tour_offer')], ['согласились', sum('tour_go')], ['дошли до конца', sum('tour_end', (t) => t.done === '1')]], `Отказались: ${sum('tour_no')}.`),
     split('Тур: на каком шаге вышли', 'tour_end', 'n', (t) => t.done !== '1'),
+    split('Тур: задание шага выполнено', 'tour_act', 'n'), split('Тур: модель', 'tour_step', 'model', (t) => t.n === 'what'),
     tourTable,
     funnel('Поделиться', [['своя история', sum('s_story', own)], ['открыли «Поделиться»', sum('share_open')], ['поделились', sum('share_do')]], `Пришли по присланной ссылке: ${sum('s_open', (t) => t.via === 'link')}.`),
     split('Поделиться: как', 'share_do', 'how'),

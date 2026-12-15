@@ -7,6 +7,7 @@ import { DocPane } from './docs.js';
 import { navPad } from './navpad.js';
 import { popover } from './popover.js';
 import { startTour } from './tour.js';
+import intro from './lessons/intro.js';
 import { track, trackClicks } from './track.js';
 import { Controls } from './controls.js';
 import { t, lang, LANGS, setLang } from './i18n.js';
@@ -219,7 +220,7 @@ async function boot() {
   $('status').textContent = ''; $('status').hidden = true;
   S.strip = new LogitStrip($('logits-canvas'), $('tip'), S.engine.tokenText);
   S.amode = 'look';
-  S.attn = new AttentionView($('attn-canvas'), (sel) => { tintStory(); linkAttnToModel(); renderInspector(S.run.steps[S.cur]); });
+  S.attn = new AttentionView($('attn-canvas'), (sel) => { tintStory(); linkAttnToModel(); renderInspector(S.run.steps[S.cur]); if (sel.layer >= 0 && sel.head >= 0) lessonEvent('attn.head'); });
   // micro-qwen4: «Внимание» видит только её слои с вниманием (q4.js); остальное — сама модель
   S.aeng = S.q4 ? attnEngine(S.engine) : S.engine;
   S.attn.engine = S.aeng; S.attn.mode = S.amode;
@@ -242,13 +243,20 @@ async function boot() {
     S.experts = new ExpertsView($('experts-canvas'), S.engine);
     S.memory = new MemoryView($('memory-canvas'), S.engine);
     S.loop = new LoopView($('loop-canvas'), S.engine);
-    S.experts.onStep = S.memory.onStep = S.loop.onStep = (k) => { stop(); setCur(k); };
+    S.experts.onStep = S.memory.onStep = S.loop.onStep = (k) => { stop(); setCur(k); lessonEvent('cur.user'); };
+    // урок: выбрали эксперта, голову памяти, проиграли проходы петли
+    S.experts.onClick = () => {
+      const x = S.experts, l = x.layer(), K = S.engine.info.topK, st = S.run.steps[S.cur];
+      for (let k = 0; k < K; k++) if (x.focus >= 0 && st.pick[l * K + k] === x.focus) { lessonEvent('experts.focus'); return; }   // только обведённый: тот, что работал
+    };
+    S.memory.onClick = (h) => { if (h.head) lessonEvent('memory.head'); };
+    S.loop.onClick = (h) => { if (h.play || h.stage !== undefined) lessonEvent('loop.play'); };
     // что каждый эксперт обычно берёт: замер на историях из датасета (scripts/expert-habits.mjs), только для этой модели
     S.experts.noHabits = !MODEL().habits;   // своя модель: замера нет, в карточке так и сказано, а не «загружается»
     if (MODEL().habits) fetch(MODEL().habits).then((r) => (r.ok ? r.json() : null)).then((j) => { if (j) S.experts.setHabits(j); }).catch(() => {});
     // щелчок по строке схемы открывает подробности: эксперты, память, петлю или этот слой во «Внимании»
     S.model.onOpen = (what, l) => {
-      if (what === 'experts') { S.split.show(3); S.experts.setLayer(l); }
+      if (what === 'experts') { S.split.show(3); S.experts.setLayer(l); S.openedLayer = l; lessonEvent('q4.experts'); }
       else if (what === 'memory') { S.split.show(4); S.memory.setLayer(l ?? -1); }
       else if (what === 'loop') S.split.show(5);
       else {
@@ -259,7 +267,7 @@ async function boot() {
     };
   }
   S.view = '3d';
-  if (View3D) try { S.v3d = new View3D($('model-3d'), S.engine); S.v3d.onSelect = () => { linkModelToAttn(); renderInspector(S.run.steps[S.cur]); };
+  if (View3D) try { S.v3d = new View3D($('model-3d'), S.engine); S.v3d.onSelect = () => { linkModelToAttn(); renderInspector(S.run.steps[S.cur]); if (S.v3d.sel) lessonEvent('model.plate'); };
     S.v3d.onHover = (pl, idx) => { const k = pl && pl.kind === 'heads' ? attnLayerOf(pl.layer) : -1;
       S.attn.link = k >= 0 ? { layer: k, head: idx >= 0 && idx < S.engine.info.heads ? idx : -1 } : null; S.attn.cardKey = ''; S.attn.draw(); }; }
   catch (e) { S.v3d = null; console.error(e); }
@@ -285,6 +293,10 @@ async function boot() {
   }
   if (LINK) generate({ atStep: LINK.step, view: LINK.view, auto: true });      // открыли ссылку на эксперимент — показать ровно его
   else if (S.pendingGen) generate();                // нажали «Сгенерировать», пока модель грузилась
+  // урок на другой модели (последний шаг тура): страница открылась с ней — урок продолжается сам
+  let auto = false;
+  try { auto = !!sessionStorage.getItem('mq.tour.auto'); sessionStorage.removeItem('mq.tour.auto'); } catch { /* без памяти */ }
+  if (auto && S.mode === 'guide') { $('tour-offer')?.remove(); runTour(); }
 }
 
 // ---------------------------------------------------------------- панель настроек
@@ -294,7 +306,7 @@ function buildPane() {
   // прогон (скорость, по токену) и есть в обоих режимах.
   S.deck = new Deck($('side'));
   const L = (k) => t('set.' + k);
-  const fs = new Controls(S.deck.add('sampling', t('card.sampling')), P, live)
+  const fs = new Controls(S.deck.add('sampling', t('card.sampling')), P, (k) => { live(k); lessonEvent('set.' + k); })
     .slider('temperature', L('temperature'), 0.05, 1.5, 0.05).slider('topK', L('topK'), 1, 64, 1).slider('minP', L('minP'), 0, 0.2, 0.01)
     .slider('seed', L('seed'), 1, 99999, 1).slider('maxNew', L('maxNew'), 20, S.q4 ? 400 : 220, 10);
   // штраф за повторы опирается на таблицу 4-грамм корпуса в номерах токенов micro-qwen3: у micro-qwen4 его нет
@@ -479,7 +491,7 @@ function buildStory() {
     sp.className = 'tok ' + cls + (special ? ' special' : '');
     if (special) sp.dataset.term = 'specialTokens';   // служебные метки чата: подсказка «что это»
     sp.textContent = special ? tt[tok] : tt[tok];
-    if (step >= 0) { sp.dataset.step = step; sp.addEventListener('click', () => { stop(); setCur(step); }); }
+    if (step >= 0) { sp.dataset.step = step; sp.addEventListener('click', () => { stop(); setCur(step); lessonEvent('cur.user'); }); }
     box.appendChild(sp);
     S.items.push({ el: sp, step });
   };
@@ -845,11 +857,11 @@ function bindUI() {
     const from = order ? com : dem, to = order ? dem : com;
     if (P.seed === from) { P.seed = to; S.pane.refresh(); }
   });
-  $('t-range').addEventListener('input', (e) => { stop(); setCur(Number(e.target.value)); });
-  $('t-prev').addEventListener('click', () => { stop(); setCur(S.cur - 1); });
-  $('t-next').addEventListener('click', () => { stop(); setCur(S.cur + 1); });
-  $('t-first').addEventListener('click', () => { stop(); setCur(Math.max(0, S.run.nPrompt - 1)); });
-  $('t-last').addEventListener('click', () => { stop(); setCur(S.run.steps.length - 1); });
+  $('t-range').addEventListener('input', (e) => { stop(); setCur(Number(e.target.value)); lessonEvent('cur.user'); });
+  $('t-prev').addEventListener('click', () => { stop(); setCur(S.cur - 1); lessonEvent('cur.user'); });
+  $('t-next').addEventListener('click', () => { stop(); setCur(S.cur + 1); lessonEvent('cur.user'); });
+  $('t-first').addEventListener('click', () => { stop(); setCur(Math.max(0, S.run.nPrompt - 1)); lessonEvent('cur.user'); });
+  $('t-last').addEventListener('click', () => { stop(); setCur(S.run.steps.length - 1); lessonEvent('cur.user'); });
   $('t-play').addEventListener('click', () => (S.timer ? stop() : play()));
   document.addEventListener('keydown', (e) => {
     if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
@@ -894,6 +906,15 @@ function openFold(stageKey, deckKey) {
   if (stageKey && S.stage.closed.delete(stageKey)) S.stage.layout();
   if (deckKey && S.deck.closed.delete(deckKey)) S.deck.layout();
 }
+// Урок слушает действия человека в студии: щелчок по токену, ползунок, пластина, голова, эксперт… Студия сообщает
+// о них по имени (lessonEvent), урок подписывается на имя своего шага (web/lessons/intro.js, поле done)
+const LES = new Map();
+function lessonEvent(name) { LES.get(name)?.forEach((f) => f()); }
+function lessonOn(name, fn) {
+  if (!LES.has(name)) LES.set(name, new Set());
+  LES.get(name).add(fn);
+  return () => LES.get(name).delete(fn);
+}
 async function runTour() {
   try { localStorage.setItem('mq.tour.seen', '1'); } catch { /* без памяти — предложим снова */ }
   if ($('tour-offer')) { TOUR = 'took'; track('tour_go'); }
@@ -904,74 +925,116 @@ async function runTour() {
   if (!S.run) generate({ atStep: 40, auto: true });
   const firstGen = () => Math.max(0, S.run.nPrompt - 1);
   const ready = () => { if (!S.run) generate({ atStep: 40, auto: true }); else { stop(); if (S.cur < S.run.nPrompt) setCur(Math.min(S.run.nPrompt + 12, S.run.steps.length - 1)); } };
-  // шаг, где модель выбрала НЕ фаворита (текст тура говорит «обычно фаворит, но не всегда»)
+  const tt = S.engine.tokenText, info = S.engine.info, step = () => S.run.steps[S.cur];
+  const top1 = (s) => s.topk.slice().sort((a, b) => b.p - a.p)[0];
+  // шаг, где модель выбрала НЕ фаворита (текст урока говорит «обычно фаворит, но не всегда»)
   const notFavourite = () => {
     const st = S.run.steps;
     for (let k = firstGen() + 4; k < st.length; k++) {
       const x = st[k]; if (x.kind !== 'gen' || x.forced >= 0 || isSpecial(x.output)) continue;
-      const top = x.topk.slice().sort((a, b) => b.p - a.p)[0];
+      const top = top1(x);
       if (top && top.tok !== x.output && top.p < 0.8) return k;
     }
     return S.cur;
   };
-  // Шаг «расставьте по-своему» показывает делом: окна на секунду складываются во вкладки (или встают рядом), нижние
-  // панели меняются местами, и всё возвращается. Раскладка человека при этом не запоминается заново и после шага
-  // восстанавливается в точности.
-  const demo = { timers: [], snap: null };
-  const demoStart = () => {
-    const sp = S.split, st = S.stage;
-    demo.snap = { groups: sp.groups.map((g) => [...g]), active: [...sp.active], folds: [...st.folds] };
-    const setSplit = (groups, active) => { sp.groups = groups.map((g) => [...g]); sp.active = [...active]; sp.apply(false); };
-    const setFolds = (folds) => { st.folds = [...folds]; st.el.classList.add('anim'); clearTimeout(st.animT); st.animT = setTimeout(() => st.el.classList.remove('anim'), 420); st.layout(); };
-    const two = demo.snap.groups.length === 2, vis = demo.snap.active[0];
-    const other = two ? [[...demo.snap.groups[0], ...demo.snap.groups[1]]] : null;
-    // одно окно с вкладками можно развести на два, только если хватает ширины
-    const apart = !two && demo.snap.groups[0].length > 1 && sp.roomForTwo()
-      ? [demo.snap.groups[0].filter((k) => k !== vis), [vis]] : null;
-    const cycle = () => {
-      const T = (ms, fn) => demo.timers.push(setTimeout(fn, ms));
-      if (other) T(500, () => setSplit(other, [vis]));
-      else if (apart) T(500, () => setSplit(apart, [apart[0][0], vis]));
-      T(1900, () => setSplit(demo.snap.groups, demo.snap.active));
-      T(3000, () => setFolds([...demo.snap.folds].reverse()));
-      T(4400, () => setFolds(demo.snap.folds));
-      T(6200, cycle);
-    };
-    cycle();
+  // слово в тексте урока: токен без пробела в начале (пробел и перевод строки — значками, как в студии)
+  const word = (tok) => { const w = tt[tok].replace(/^ /, ''); return w && !/\s/.test(w) ? w : show(tt[tok]); };
+  const pct = (p) => (p < 0.01 ? '<1' : (100 * p).toFixed(0));
+  const num = (v, n = 2) => { const x = Number(v.toFixed(n)).toString(); return lang === 'ru' ? x.replace('.', ',') : x; };
+  const signed = (v) => (v >= 0 ? '+' : '−') + num(Math.abs(v));
+  const q = (w) => (lang === 'ru' ? `«${w}»` : `“${w}”`);
+  const and = (list) => (list.length < 2 ? list.join('') : list.slice(0, -1).join(', ') + (lang === 'ru' ? ' и ' : ' and ') + list[list.length - 1]);
+  const kinds = info.layerKinds || [];
+  // параметры словами: «около миллиона», «около 15 миллионов» (число из списка моделей или из своей модели)
+  const about = (n) => {
+    const m = Math.round(n / 1e6);
+    if (m <= 1) return lang === 'ru' ? 'около миллиона' : 'about a million';
+    if (lang !== 'ru') return `about ${m} million`;
+    const f = new Intl.PluralRules('ru').select(m);
+    return `около ${m} ${f === 'one' ? 'миллиона' : 'миллионов'}`;
   };
-  const demoStop = () => {
-    demo.timers.forEach(clearTimeout); demo.timers = [];
-    if (!demo.snap) return;
-    const sp = S.split, st = S.stage;
-    sp.groups = demo.snap.groups.map((g) => [...g]); sp.active = [...demo.snap.active]; sp.apply(false);
-    st.folds = [...demo.snap.folds]; st.layout(); demo.snap = null;
+  const QWEN3_0_6B = 596e6;   // параметры Qwen3-0.6B, самой маленькой Qwen3 (карточка Docs: model/micro-qwen3, «about 596M»)
+  const params = MODEL()?.params || 0;   // из списка моделей (core.js MODELS); своя модель из Colab той же архитектуры
+  // активные параметры micro-qwen4: все, кроме экспертов, которые на этом токене не работают (их topK из experts)
+  const active = () => params - info.layers * (info.experts - info.topK) * 3 * info.dim * info.inter;
+  let T0 = P.temperature, viewBefore = S.view;
+  const memSel = () => S.memory?.sel;
+  const ctx = {
+    lang, t, model: S.q4 ? 'q4' : 'q3', on: lessonOn,
+    track: (e, tags) => track(e, tags),
+    anchors: { sampling: () => document.querySelector('#side .card[data-key="sampling"]') },
+    prep: {
+      ready,
+      open: (k) => {
+        if (k === 'sampling') { openFold(null, 'sampling'); document.querySelector('#side .card[data-key="sampling"]')?.scrollIntoView({ block: 'nearest' }); }
+        else openFold(k);
+      },
+      cur: (k) => { stop(); setCur(k === 'firstGen' ? firstGen() : notFavourite()); },
+      tab: (k) => S.split?.show({ model: 0, attn: 1, experts: 3, memory: 4, loop: 5 }[k]),
+      view: (k) => {
+        if (k === 'back') { if (S.view !== viewBefore) switchView(viewBefore); return; }
+        viewBefore = S.view; if (S.view !== k) switchView(k);
+      },
+      attn: () => { S.attn.sel = { layer: -1, head: -1 }; S.attn.cardKey = ''; S.attn.draw(); tintStory(); },
+      // температура: запомнить до шага; после шага вернуть и пересчитать с тем же seed — история та же, что была
+      temp: (k) => {
+        if (k === 'remember') { T0 = P.temperature; return; }
+        if (P.temperature === T0) return;
+        P.temperature = T0; S.pane.refresh(); document.querySelectorAll('#side input[type=range]').forEach(fillRange);
+        generate({ live: true });
+      },
+    },
+    cond: {
+      favWon: () => { const s = step(), tp = top1(s); return !tp || tp.tok === s.output; },
+      no3d: () => !S.v3d,
+      habits: () => !!(S.experts?.habits && S.experts.focus >= 0 && S.experts.habitsOf(S.experts.layer(), S.experts.focus)),
+      noFlips: () => !(S.loop?.flips?.size),
+      // полураспад памяти головы: как в карточке вкладки «Память» (<1 и >200 там тоже особые)
+      memShort: () => memSel()?.half < 1.5, memLong: () => memSel()?.half > 200,
+    },
+    vars: {
+      params: () => about(params),
+      ratio: () => { const r = QWEN3_0_6B / params, d = 10 ** (Math.floor(Math.log10(r)) - 1); return String(Math.round(r / d) * d); },
+      active: () => about(active()),
+      vocab: () => (S.q4 ? S.engine.serviceFrom - 1 : info.vocab).toLocaleString(lang),
+      tok: () => word(step().output), k: () => S.cur + 1, n: () => S.run.steps.length,
+      top: () => word(top1(step()).tok), pTop: () => pct(top1(step()).p),
+      out: () => word(step().output), pOut: () => pct(step().topk.find((c) => c.tok === step().output)?.p ?? 0),
+      T: () => num(P.temperature), T0: () => num(T0),
+      layers: () => info.layers, heads: () => info.heads, strips: () => info.layers * info.heads,
+      plate: () => S.v3d?.sel?.plate.name || '',
+      head: () => S.attn.sel.head + 1, headLayer: () => layerNo(S.attn.sel.layer),
+      headTok: () => {
+        const w = S.attn.weights(S.amode); let best = 0, bv = -1;
+        for (let k = 0; w && k <= S.cur && k < w.length; k++) if (w[k] > bv) { bv = w[k]; best = k; }
+        return word(best === 0 ? S.run.steps[0].input : S.run.steps[best - 1].output);
+      },
+      expLayer: () => (S.openedLayer ?? 0) + 1,
+      expDelta: () => signed(S.model.rows?.find((r) => r.kind === 'moe' && r.l === (S.openedLayer ?? 0))?.v ?? 0),
+      experts: () => info.experts, topK: () => info.topK,
+      expert: () => S.experts.focus + 1, expertLayer: () => S.experts.layer() + 1,
+      habit: () => and([...new Set(S.experts.habitsOf(S.experts.layer(), S.experts.focus).top.map((x) => word(x.tok)))].slice(0, 3).map(q)),
+      gdnLayers: () => and(kinds.map((k, l) => (k === 'gdn' ? l + 1 : 0)).filter(Boolean)),
+      gdnHeads: () => info.gdnHeads, dk: () => info.gdnKeyDim, dv: () => info.gdnValueDim,
+      memHead: () => memSel().h + 1, memLayer: () => memSel().l + 1, halfLife: () => Math.min(200, Math.round(memSel().half)),
+      encoder: () => { const n = kinds.indexOf('decoder') - 1; return lang === 'ru' ? `с 1 по ${n}` : `1 to ${n}`; },
+      readers: () => and(loopReads().map((l) => l + 1)),
+      flips: () => S.loop?.flips?.size ?? 0,
+    },
+    act: {
+      words: () => { const w = $('words'); w.focus(); w.select(); },
+      dice: () => generate({ newSeed: true }),
+      // этот же урок на другой модели: страница открывается с ней, урок стартует сам после загрузки
+      otherModel: () => {
+        try { sessionStorage.setItem('mq.tour.auto', '1'); } catch { /* без памяти: тур можно начать кнопкой */ }
+        openModel(S.q4 ? MODELS.find((m) => m.arch === 'qwen3' && m.bits === 8) : MODELS.find((m) => m.arch === 'qwen4'));
+      },
+      lessons: () => openDoc(`${DOCS_HOME}glossary/${intro.steps[intro.steps.length - 1].more}/`, 'tour'),
+    },
+    link: (page) => openDoc(`${DOCS_HOME}glossary/${page}/`, 'tour'),
+    docHref: (page) => `${DOCS_HOME}glossary/${page}/`,
   };
-  const tourSteps = [
-    { key: 'tour.what', anchor: '#gen', before: ready },
-    { key: 'tour.story', anchor: '#story', before: () => openFold('story') },
-    { key: 'tour.logits', anchor: '#logits', before: () => { openFold('logits'); setCur(notFavourite()); } },
-    // температура: подсвечены и ползунок, и история; стоим на первом токене ответа — контекст (промпт) не меняется,
-    // и видно, как температура сплющивает и заостряет одно и то же распределение
-    // карточку настроек ищем по её ключу, а не «первую в колонке»: карточки можно переставлять
-    { key: 'tour.temp', anchor: ['#side .card[data-key="sampling"]', '#story', '#logits'], before: () => { openFold('story'); openFold('logits'); openFold(null, 'sampling');
-      document.querySelector('#side .card[data-key="sampling"]')?.scrollIntoView({ block: 'nearest' }); setCur(firstGen()); } },
-    // сначала путь токена целиком, потом одна его часть
-    { key: 'tour.model', anchor: '#view-model', before: () => { S.split?.show(0); setCur(notFavourite()); } },
-    { key: 'tour.attn', anchor: '#view-attn', before: () => S.split?.show(1) },
-    // подчёркнутые термины: обе панели раскрыты, иначе термин свёрнутой панели подсветился бы на пустом месте
-    { key: 'tour.hover', anchor: ['#logits-simple .ls-title [data-term]', '#story .vp-title [data-term]'], before: () => { openFold('logits'); openFold('story'); } },
-    { key: 'tour.layout', anchor: '#stage', live: true, before: () => { openFold('logits'); openFold('story'); demoStart(); }, leave: demoStop,
-      place: (w) => ({ x: innerWidth - w - 16, y: 84 }) },
-    { key: 'tour.end', actions: [
-      { label: t('tour.act.words'), fn: () => { const w = $('words'); w.focus(); w.select(); } },
-      { label: t('tour.act.dice'), fn: () => generate({ newSeed: true }) },
-      { label: t('tour.act.lab'), fn: () => setMode('lab') },
-    ] },
-  ];
-  // воронка тура: до какого шага дошли и дошли ли до последнего
-  let reached = 0;
-  tourSteps.forEach((st, n) => { const b = st.before; st.before = () => { reached = Math.max(reached, n + 1); track('tour_step', { n: String(n + 1) }); b?.(); }; });
-  startTour(tourSteps, t, { onEnd: () => track('tour_end', { n: String(reached), done: reached === tourSteps.length ? '1' : '0' }) });
+  startTour(intro, ctx, { onEnd: (r) => track('tour_end', { n: r.id, done: r.last ? '1' : '0', model: ctx.model }) });
 }
 function offerTour() {
   let seen = false; try { seen = !!localStorage.getItem('mq.tour.seen'); } catch { /* нет памяти */ }
@@ -991,7 +1054,8 @@ fetch('/docs/pages.json').then((r) => (r.ok ? r.json() : null)).then((j) => { if
 let hintSeen = false;
 try { hintSeen = !!localStorage.getItem('mq.hint.seen'); } catch { /* без памяти — покажем */ }
 function hoverHint() {
-  if (hintSeen || document.getElementById('hover-hint')) return;
+  // во время тура не показываем: у урока свой шаг про подчёркнутые слова (история тура считается до карточки)
+  if (hintSeen || document.getElementById('hover-hint') || document.querySelector('.tour-card')) return;
   const h = document.createElement('div'); h.id = 'hover-hint'; h.className = 'cc-mod hover-hint'; h.textContent = t('hint.hover');
   document.body.appendChild(h);
   setTimeout(() => h.remove(), 15000);
@@ -1023,7 +1087,7 @@ function glossary() {
         a.textContent = t('gl.more');
         tip.appendChild(a);
       }
-      tip.hidden = false;
+      tip.hidden = false; lessonEvent('term.tip');
       if (!hintSeen) { hintSeen = true; try { localStorage.setItem('mq.hint.seen', '1'); } catch { /* только на этот раз */ } document.getElementById('hover-hint')?.remove(); }
       const r = el.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight;
       const x = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2));
@@ -1078,6 +1142,19 @@ function langMenu() {
 }
 
 // модель: «пилюля» в навбаре; меню — текущая модель и её карточка (появятся другие — добавятся строками)
+// открыть студию с другой моделью или версией весов (меню модели, последний шаг урока)
+function openModel(v) {
+  setLocalActive(false);
+  const q4 = v.arch === 'qwen4';
+  try { localStorage.setItem('mq.model', q4 ? 'q4' : 'q3'); if (!q4) localStorage.setItem('mq.bits', String(v.bits)); } catch { /* только по ссылке */ }
+  // другая модель — другие умолчания и проверенные seed: эксперимент по ссылке не переносим. Переносятся слова
+  // или начало истории (то, что сейчас в поле, даже без прогона) и режим Гайд/Лаборатория
+  const q = new URLSearchParams(location.search);
+  if (q4 !== !!S.q4) for (const k of [...q.keys()]) q.delete(k);
+  textToLink(q);
+  if (q4) { q.set('m', 'q4'); q.delete('q'); } else { q.set('q', v.bits); q.delete('m'); }
+  location.search = q.toString().replace(/%2C/g, ',');
+}
 function modelMenu() {
   const pop = document.createElement('div'); pop.className = 'lang-pop model-pop';
   const cur = MODEL();
@@ -1097,16 +1174,7 @@ function modelMenu() {
     b.addEventListener('click', () => {
       m.open(false);
       if (!cur.local && v === cur) return;
-      setLocalActive(false);
-      const q4 = v.arch === 'qwen4';
-      try { localStorage.setItem('mq.model', q4 ? 'q4' : 'q3'); if (!q4) localStorage.setItem('mq.bits', String(v.bits)); } catch { /* только по ссылке */ }
-      // другая модель — другие умолчания и проверенные seed: эксперимент по ссылке не переносим. Переносятся слова
-      // или начало истории (то, что сейчас в поле, даже без прогона) и режим Гайд/Лаборатория
-      const q = new URLSearchParams(location.search);
-      if (q4 !== !!S.q4) for (const k of [...q.keys()]) q.delete(k);
-      textToLink(q);
-      if (q4) { q.set('m', 'q4'); q.delete('q'); } else { q.set('q', v.bits); q.delete('m'); }
-      location.search = q.toString().replace(/%2C/g, ',');
+      openModel(v);
     });
     return b;
   });

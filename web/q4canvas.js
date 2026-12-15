@@ -13,11 +13,11 @@ export { tx };
 export class Q4Canvas {
   constructor(canvas, engine) {
     this.cv = canvas; this.e = engine; this.step = null; this.steps = null; this.cur = 0;
-    this.hits = []; this.hov = null;
+    this.hits = []; this.hov = null; this.onClick = null;   // onClick(h): after the view's own click (the studio's lesson listens)
     new ResizeObserver(() => this.draw()).observe(canvas);
     canvas.addEventListener('mousemove', (e) => this.hover(e));
     canvas.addEventListener('mouseleave', () => { this.hov = null; this.cv.style.cursor = ''; this.draw(); });
-    canvas.addEventListener('click', (e) => { const { h, mx, my } = this.hit(e); if (h) this.click(h, mx, my); });
+    canvas.addEventListener('click', (e) => { const { h, mx, my } = this.hit(e); if (h) { this.click(h, mx, my); this.onClick?.(h); } });
   }
 
   // step: the current step; steps: the whole run; cur: index of step in steps

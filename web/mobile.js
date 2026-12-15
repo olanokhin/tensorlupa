@@ -94,7 +94,8 @@ function build() {
     <button id="m-lang" class="m-icon" title="${t('lang.title')}">${lang.toUpperCase()}</button>
   </header>
   <section class="m-story">
-    <div id="m-story-text" class="story-text"><span class="m-empty">${t('mob.empty')}</span></div>
+    <div id="m-story-text" class="story-text"><span class="m-empty">${t('mob.empty')}</span>
+      <span class="m-empty m-tourline">${t('mob.tour')} <a id="m-lesson" href="/${lang === 'en' ? '' : lang + '/'}docs/glossary/language-model/">${t('mob.tour.link')}</a></span></div>
     <div id="m-story-sub" class="m-sub"></div>
   </section>
   <nav class="m-tabs" role="tablist">${TABS.map(([k, name]) => `<button role="tab" data-tab="${k}">${esc(name)}</button>`).join('')}</nav>
@@ -368,6 +369,8 @@ function setTab(k, load = true) {
 // Docs: те же страницы, что на сайте, в стиле студии (docs.js). Шаг и настройки при этом не теряются.
 const DOCS_HOME = `/${lang === 'en' ? '' : lang + '/'}docs/`;
 function openDoc(href) { track('s_docs', { tour: 'none', from: 'term' }, 's_docs'); setTab('docs', false); S.docs.load(href); }
+// строка «тур рассчитан на компьютер» под пустой историей: урок 1 открывается во вкладке Docs, как термины
+document.addEventListener('click', (e) => { const a = e.target.closest('#m-lesson'); if (!a) return; e.preventDefault(); openDoc(a.href); });
 // ссылка «открыть этот шаг в студии» из статьи: те же слова, seed и настройки без перезагрузки страницы
 function openStudioLink(href) {
   const q = new URL(href, location.href).searchParams;

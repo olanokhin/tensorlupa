@@ -46,6 +46,9 @@ html.m #app { display: none; }
 /* на телефоне «наведение» остаётся на слове после нажатия: гасим его подсветку, но не у выбранного слова */
 .m-story .tok:not(.cur):hover { background: none; }
 .m-empty { color: var(--ink-3); font-family: var(--ui); font-size: var(--fs-5); }
+/* тура на телефоне нет: строка под пустой историей ведёт на текстовый урок 1 */
+.m-tourline { display: block; margin-top: 6px; font-size: var(--fs-2); line-height: 1.45; }
+.m-tourline a { color: var(--ink-1); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: rgba(255, 255, 255, 0.3); }
 .m-sub { padding: var(--s1) var(--pad) 0; font: var(--fs-1) var(--ui); color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .m-sub:empty { display: none; }
 
