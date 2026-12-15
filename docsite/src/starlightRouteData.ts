@@ -3,6 +3,7 @@
 import { defineRouteMiddleware } from '@astrojs/starlight/route-data';
 import * as LD from '../../scripts/jsonld.mjs';
 import { ogImage } from '../../scripts/og/paths.mjs';
+import { TERM_SAMEAS } from '../../scripts/term-sameas.mjs';
 
 const LOCALE: Record<string, string> = { en: 'en_US', ru: 'ru_RU' };
 const T = {
@@ -52,10 +53,15 @@ export const onRequest = defineRouteMiddleware((context) => {
   let page: Record<string, unknown>;
   if (path === 'docs/') page = { '@type': 'CollectionPage', ...common, about: { '@id': LD.ID.app } };
   else if (path === 'docs/terms/') page = { '@type': 'CollectionPage', ...common, mainEntity: { '@id': set['@id'] } };
-  else if (path.startsWith('docs/glossary/')) page = {
-    '@type': 'TechArticle', ...common, headline: d.title,
-    about: { '@type': 'DefinedTerm', '@id': url + '#term', name: d.title, description: d.description, url, inDefinedTermSet: { '@id': set['@id'] } },
-  };
+  else if (path.startsWith('docs/glossary/')) {
+    // the same concept on Wikidata and Wikipedia, exact matches only (scripts/term-sameas.mjs)
+    const same = TERM_SAMEAS[path.slice('docs/glossary/'.length, -1)];
+    page = {
+      '@type': 'TechArticle', ...common, headline: d.title,
+      about: { '@type': 'DefinedTerm', '@id': url + '#term', name: d.title, description: d.description, url, inDefinedTermSet: { '@id': set['@id'] },
+        ...(same ? { sameAs: same } : {}) },
+    };
+  }
   else {
     const model = LD.DOCS_MODEL[path];
     page = { '@type': 'TechArticle', ...common, headline: d.title, ...(model ? { about: { '@id': LD.ID.model(model), name: LD.MODELS[model].name } } : {}) };
