@@ -10,7 +10,7 @@ probabilities that add up to 100%.
 
 At the end of every step the [transformer](../transformer/) gives one number to every token in its vocabulary:
 4,096 numbers, one per possible next token. These raw scores are the logits. A higher logit means "more likely
-next", but the numbers themselves are not probabilities: they can be negative, and they do not add up to anything.
+next", but the numbers themselves are not probabilities, because they can be negative and do not add up to anything.
 
 Softmax turns them into chances. It raises e to the power of each logit, so every score becomes positive, and then
 divides by the total, so the chances add up to 100%.

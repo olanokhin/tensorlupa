@@ -9,15 +9,15 @@ story, unless that phrase is common in children's stories, to stop the text from
 ## Loops in a tiny model
 
 Mentioning the hero many times is normal for a children's story ("the dragon ... the dragon"). A loop is
-different: the model repeats itself because the repeat is its most likely next step, again and again. In
+different. The model repeats itself because the repeat is its most likely next step, again and again. In
 micro-qwen3 loops look like "tall and tall", "very tall and very tall", or "luxury luxury luxury". They are the
-model's own habit. The keyword push of [logit bias](../logit-bias/) does not cause them: immediate repeats are
+model's own habit. The keyword push of [logit bias](../logit-bias/) does not cause them. Immediate repeats are
 0.35% of words with it and 0.39% without it.
 
 ## How the studio's penalty works
 
-The penalty looks at phrases of four [tokens](../token/). Before each draw it checks: would the next token repeat a
-four-token phrase that is already written in this story? If yes, that token loses 4 points of
+The penalty looks at phrases of four [tokens](../token/). Before each draw it checks whether the next token would
+repeat a four-token phrase that is already written in this story. If it would, that token loses 4 points of
 [logit](../logits/) for every earlier time the phrase appeared, before the [sampling](../sampling/) draw.
 
 Some repeats are fine. Children's stories say "Once upon a time" and "One day, she" all the time. So the penalty
@@ -27,7 +27,7 @@ stories the model was trained on. A repeat of one of them is never penalized. Ev
 More rules, each one found by tracing the invented words the penalty used to cause:
 - A piece in the middle of a word is never penalized. Spelling a word to the end is the job of the
   [constrained decoding](../fsm/) automaton.
-- The words you asked for are never penalized: the dragon of the story is supposed to come back. When the penalty
+- The words you asked for are never penalized, because the dragon of the story is supposed to come back. When the penalty
   hit the start of a keyword, the model glued its tail onto another start, as in "playrobe".
 - When a piece with a leading space is penalized (" B"), the same piece without the space ("B") gets the same
   penalty. Otherwise the model glued the word onto the one before it: "HappyBree".
@@ -69,7 +69,7 @@ Measured on 300 stories (100 orders the model had never seen, 3 seeds each), [te
 "Repeated phrases" is the share of four-word phrases that already appeared earlier in the same story. A story
 counts as looping when more than 10% of its phrases are repeats.
 
-It does not catch a repeat that is not yet a repeated phrase: "very tall and tall" is written once, so it passes.
+It does not catch a repeat that is not yet a repeated phrase. The phrase "very tall and tall" is written once, so it passes.
 Repeats of the keywords are allowed on purpose. It cannot fix loops of meaning either ("The wind made the
 wind strong").
 
@@ -91,10 +91,10 @@ which phrase would have repeated and how many points the token lost.
 
 ## The earlier rule, and the board
 
-Before the studio's penalty, the studio used a simpler rule, and the firmware on the ESP32-S3 still does: a word
+Before the studio's penalty, the studio used a simpler rule, which the firmware on the ESP32-S3 still uses. A word
 that would repeat the word just written, or the word across "and" ("tall and tall"), lost 3 points, and a token
 that would continue a phrase repeated within the last 32 tokens lost 1 to 8 points. It needs no table, which is
-why the board keeps it. In the studio it sometimes made things worse: forbidding the usual next piece of a hard
+why the board keeps it. In the studio it sometimes made things worse. Forbidding the usual next piece of a hard
 word pushed the model into invented words such as "warnerer" or "luxuxuury". The corpus-aware penalty leaves word
 pieces alone and lets natural phrases repeat.
 
@@ -112,9 +112,9 @@ four-token phrases and lets the natural phrases of the training stories repeat.
 ## A bit of history
 
 Penalizing repeated tokens at sampling time was proposed with the [CTRL](https://arxiv.org/abs/1909.05858) model by Keskar and colleagues at
-Salesforce in 2019. The same year, Holtzman and colleagues showed why models loop at all: always taking the most
+Salesforce in 2019. The same year, Holtzman and colleagues showed why models loop at all. Always taking the most
 likely token makes text fall into repetition, and sampling from the distribution avoids much of it. The
-studio's penalty is close to the later DRY sampler from the open-source community, with one addition: it asks the
+studio's penalty is close to the later DRY sampler from the open-source community, but it also asks the
 training corpus which repeats are natural.
 
 ## Related

@@ -8,12 +8,12 @@ one went further.
 
 The weights are on [Hugging Face](https://huggingface.co/olanokhin/micro-qwen3); the training code, the firmware
 and the C core are in [micro-qwen3-esp32](https://github.com/olanokhin/micro-qwen3-esp32). The finished architecture
-and how it differs from Qwen3: [micro-qwen3](../micro-qwen3/).
+and how it differs from Qwen3 are described in [micro-qwen3](../micro-qwen3/).
 
 This page is the trail of those forks. The bright line is what the model has today. The faint branches were tried
 and dropped, each with the number that decided it.
 
-Most numbers are **bits per byte (bpb)** on held-out text: how many bits the model needs, on average, to predict
+Most numbers are **bits per byte (bpb)** on held-out text, the average number of bits the model needs to predict
 each byte of text it has not seen. Lower is better. Each variant was trained once, so differences under about
 0.01 count as ties. Numbers from different datasets cannot be compared with each other.
 
@@ -31,7 +31,7 @@ How many [tokens](../../glossary/token/) should the model know? Grid at about 0.
 </ul>
 
 The vocabulary is a byte-level BPE trained on our own text with Qwen3's splitting rule. Qwen3's own 151,936
-tokens would not fit: their table alone would be 16 times bigger than the whole model.
+tokens would not fit, because their table alone would be 16 times bigger than the whole model.
 
 ## Depth against width
 
@@ -69,7 +69,7 @@ Scaled up to about 1M parameters with 4 × 64 attention.
 
 ## Outliers in the residual stream
 
-A few channels of the [residual stream](../../glossary/residual-stream/) grow much louder than the rest: we called
+A few channels of the [residual stream](../../glossary/residual-stream/) grow much louder than the rest. We called
 them stalactites. The hypothesis came from audio. Before every block the stream is normalized by its overall
 loudness, so a few loud channels push the quiet useful signal down, like one loud instrument in a mix. Two ways
 to test it, on the 3 × 112 shape with 146M tokens of web text each:
@@ -90,7 +90,7 @@ The numbers after each branch: quality in bpb, then how loud the loudest channel
 <li><span class="tr-name">B: Muon optimizer</span><span class="tr-val">1.909</span><span class="tr-note">2.5×, the quietest, but far behind with our settings</span></li>
 </ul>
 
-The outliers could be tamed, but quality did not move: at this size the loud channels were not stealing much from
+The outliers could be tamed, but quality did not move. At this size the loud channels were not stealing much from
 the quiet ones. The model kept the plain Qwen3 recipe.
 
 ## Context
@@ -113,16 +113,16 @@ A short story fits in 256 tokens, and the model barely uses distant context anyw
 </ul>
 
 A billion tokens is a thousand per parameter, fifty times the usual rule of about twenty, and the model still
-could not hold the web: it learned grammar but not what to say. Children's stories have a small world that a million
+could not hold the web. It learned grammar but not what to say. Children's stories have a small world that a million
 parameters can describe.
 
-The two TinyStories rows are scored on the same held-out V2 stories. V2 is narrower, not simply better: the model
+The two TinyStories rows are scored on the same held-out V2 stories. V2 is narrower, not simply better, so the model
 trained on it is a specialist. It is stronger on V2 stories (0.669 against 0.769) and weaker on stories of the first
 version (0.933 against 0.765).
 
-Where the data comes from: the web text is [FineWeb-Edu](https://huggingface.co/datasets/HuggingFaceFW/fineweb-edu), and both versions of the stories are in the
-[TinyStories](https://huggingface.co/datasets/roneneldan/TinyStories) dataset by Ronen Eldan and Yuanzhi Li: the first has stories written by GPT-3.5 and GPT-4, V2
-only by GPT-4.
+The web text is [FineWeb-Edu](https://huggingface.co/datasets/HuggingFaceFW/fineweb-edu), and both versions of the stories are in the
+[TinyStories](https://huggingface.co/datasets/roneneldan/TinyStories) dataset by Ronen Eldan and Yuanzhi Li. The first version has stories written by GPT-3.5 and
+GPT-4, V2 only by GPT-4.
 
 ## How many bits per weight
 
@@ -214,7 +214,7 @@ off halfway, or glue on more letters: "examineineine".
 <li class="tr-win"><span class="tr-name">an FSM with forms by English spelling (daring, stopped, invitations)</span><span class="tr-note">3.3%</span></li>
 </ul>
 
-How it works: [Constrained decoding (FSM)](../../glossary/fsm/).
+The automaton is described in [Constrained decoding (FSM)](../../glossary/fsm/).
 
 ## Cutting the tail
 
@@ -231,7 +231,7 @@ repetition penalty, 8-bit / 4-bit weights:
 </ul>
 
 Min-p and top-p tied at the same strength; min-p won on clarity, since its line sits at a fixed distance from the
-favorite. How it works: [Min-p](../../glossary/min-p/).
+favorite. The rule is described in [Min-p](../../glossary/min-p/).
 
 ## Corpus statistics
 
@@ -246,15 +246,15 @@ jobs, so its size was chosen for both: phrases seen at least 50 times, 2.3 MB.
 <li class="tr-open"><span class="tr-name">draft tokens for speculative decoding, from the same file</span><span class="tr-note">1.84 tokens per model check: the next fork</span></li>
 </ul>
 
-The penalty lets "once upon a time" repeat and stops "the tree was very tall" from coming back. How it works:
-[Repetition penalty](../../glossary/repetition-penalty/). The draft guesses the next few tokens from the table, and
+The penalty lets "once upon a time" repeat and stops "the tree was very tall" from coming back, as
+[Repetition penalty](../../glossary/repetition-penalty/) explains. The draft guesses the next few tokens from the table, and
 the model checks them all in one pass; a separate 14 MB draft table did only slightly better (1.87). On the board
 this could one day mean speed; in the studio it would be a way to watch guessing and checking.
 
 ## Speed and repeatability on the chip
 
-The same C core runs on the board and on a computer. Two questions: how fast a full story is on the ESP32-S3 (one
-core, Wi-Fi on), and whether a seed found on a computer writes the same story on the board.
+The same C core runs on the board and on a computer. We checked how fast a full story is on the ESP32-S3 (one
+core, Wi-Fi on) and whether a seed found on a computer writes the same story on the board.
 
 <ul class="tr-branches">
 <li><span class="tr-name">exp and round from the C library, compiler free to fuse multiply and add</span><span class="tr-val">63 tok/s</span><span class="tr-note">the board and a computer agree on 3 of 7 stories</span></li>
@@ -268,15 +268,15 @@ The stories differed because the chip and the computer computed the exponent wit
 side fused multiplications with additions. With an exponent built from plain + and ×, and fusing off on both sides,
 a seed found on a laptop with the same C code (`host/order` in the board repository) writes the same story on the board. The studio uses its own decoding rules (a repetition penalty from corpus statistics), so its stories differ from the board's anyway.
 
-The output layer is a third of the time of a token on the board, and it waits for memory: a row read from internal
+The output layer is a third of the time of a token on the board, and it waits for memory. A row read from internal
 SRAM is 2.1 times faster than one from PSRAM. A shortlist reads only the top bits of every row, picks 256
 candidates and computes them exactly. It kept every one of 200 stories, but on this chip it cost more than it saved: the first pass over all
 4,096 rows, the choice of the 256 best, and the lack of fast memory for both the codes and the KV cache.
 
 The web page adds its own cost. Every Wi-Fi packet wakes the network code on the other core, and both cores share
-the memory bus: with one packet per token, the board wrote 67 tokens per second on the page against 75 over the console.
+the memory bus. With one packet per token, the board wrote 67 tokens per second on the page against 75 over the console.
 Sending the story in batches every 50 ms brought the page to 72. Moving the Wi-Fi code from internal RAM to flash,
-to free room for the KV cache, made it worse (64): the code then runs through the same bus as the weights.
+to free room for the KV cache, made it worse (64), because the code then runs through the same bus as the weights.
 What did fit the whole KV cache into fast memory was the order of start-up: the model loads first and takes one
 unbroken piece, and Wi-Fi takes what is left.
 

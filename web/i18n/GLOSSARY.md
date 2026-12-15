@@ -92,8 +92,8 @@ To add a language: add its code to `LANGS` in the source and fill `word` and `ti
 
 **Gated DeltaNet**
 
-- en: Gated DeltaNet is a layer with a memory of fixed size instead of a cache of all tokens: at every token, part of the memory fades (decay) and the new token is written into it (β). Reading it costs the same at token 10 and at token 500.
-- ru: Gated DeltaNet · Gated DeltaNet. Слой с памятью постоянного размера вместо кэша всех токенов: на каждом токене часть памяти гаснет (decay), а новый токен в неё записывается (β). Читать её одинаково дёшево и на 10-м, и на 500-м токене.
+- en: Gated DeltaNet is a layer with a memory of fixed size instead of a cache of all tokens. At every token, part of the memory fades (decay) and the new token is written into it (β). Reading it costs the same at token 10 and at token 500.
+- ru: Gated DeltaNet · Gated DeltaNet. Слой с памятью постоянного размера вместо кэша всех токенов. На каждом токене часть памяти гаснет (decay), а новый токен в неё записывается (β). Читать её одинаково дёшево и на 10-м, и на 500-м токене.
 
 **mixture of experts (MoE)**
 
@@ -102,8 +102,8 @@ To add a language: add its code to `LANGS` in the source and fill `word` and `ti
 
 **loop memory**
 
-- en: micro-qwen4-UMoLT loops in one pass: after the first three layers each token leaves a memory, and layers 2 and 5 of the later tokens read these memories as if the model ran over the text a second time.
-- ru: Loop memory · память петли. micro-qwen4-UMoLT делает петлю за один проход: после первых трёх слоёв каждый токен оставляет память, а слои 2 и 5 следующих токенов читают эти памяти, как будто модель прошла по тексту второй раз.
+- en: micro-qwen4-UMoLT loops in one pass. After the first three layers each token leaves a memory, and layers 2 and 5 of the later tokens read these memories as if the model ran over the text a second time.
+- ru: Loop memory · память петли. micro-qwen4-UMoLT делает петлю за один проход. После первых трёх слоёв каждый токен оставляет память, а слои 2 и 5 следующих токенов читают эти памяти, как будто модель прошла по тексту второй раз.
 
 **features**
 
@@ -188,7 +188,7 @@ To add a language: add its code to `LANGS` in the source and fill `word` and `ti
 **RoPE**
 
 - en: RoPE tells attention about word order: queries and keys are rotated by an angle that depends on the position.
-- ru: RoPE · поворотное кодирование позиции. Сообщает attention порядок слов: запросы и ключи поворачиваются на угол, зависящий от позиции.
+- ru: RoPE · поворотное кодирование позиции. Сообщает attention порядок слов, поворачивая запросы и ключи на угол, зависящий от позиции.
 
 **RMSNorm**
 
@@ -197,13 +197,13 @@ To add a language: add its code to `LANGS` in the source and fill `word` and `ti
 
 **MLP**
 
-- en: The MLP is the second half of each layer: neurons that react to patterns and push certain next words up or down (336 per layer in micro-qwen3).
-- ru: MLP · многослойный перцептрон. Вторая половина каждого слоя: нейроны, которые реагируют на шаблоны и подталкивают одни следующие слова вверх, другие вниз (у micro-qwen3 их 336 на слой).
+- en: The MLP is the second half of each layer, made of neurons that react to patterns and push certain next words up or down (336 per layer in micro-qwen3).
+- ru: MLP · многослойный перцептрон. Вторая половина каждого слоя. Её нейроны реагируют на шаблоны и подталкивают одни следующие слова вверх, другие вниз (у micro-qwen3 их 336 на слой).
 
 **SwiGLU**
 
-- en: SwiGLU is how the MLP is built: the input is expanded twice, as a signal and as a gate, and the gate decides how much of each signal passes.
-- ru: SwiGLU · MLP с затвором. Устройство MLP: вход дважды превращается в более длинный список чисел, в сигнал и в затвор, и затвор решает, сколько каждого сигнала пройдёт.
+- en: SwiGLU builds the MLP so that the input is expanded twice, as a signal and as a gate, and the gate decides how much of each signal passes.
+- ru: SwiGLU · MLP с затвором. Устройство MLP, в котором вход дважды превращается в более длинный список чисел, в сигнал и в затвор, и затвор решает, сколько каждого сигнала пройдёт.
 
 **logit lens**
 
@@ -227,7 +227,7 @@ To add a language: add its code to `LANGS` in the source and fill `word` and `ti
 
 **sampling**
 
-- en: Sampling is how one token is chosen from the probabilities: a weighted random draw, shaped by temperature and top-k.
+- en: Sampling picks one token from the probabilities with a weighted random draw, shaped by temperature and top-k.
 - ru: Sampling · сэмплинг. Как из вероятностей выбирается один токен. Это взвешенный жребий, которому форму задают температура и top-k.
 
 **temperature**

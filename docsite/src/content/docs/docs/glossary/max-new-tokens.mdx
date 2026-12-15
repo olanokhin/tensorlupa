@@ -7,11 +7,11 @@ description: How long micro-qwen3 may write, what happens when a story is cut sh
 
 ## How it works
 
-The model writes one token at a time and decides by itself when the story is over: it writes the
+The model writes one token at a time and decides by itself when the story is over. It writes the
 [special token](../special-tokens/) `<|im_end|>`, and the studio stops. Max new tokens is a safety limit on top of
 that. If the model has not finished by then, the studio stops it anyway, in the middle of a sentence if need be.
 
-There is a second, hard limit: the model can read at most 256 tokens in total, prompt and answer together. With
+There is a second, hard limit as well. The model can read at most 256 tokens in total, prompt and answer together. With
 the 29-token prompt of a three-word order, that leaves room for about 226 tokens of answer, so the slider stops at
 220.
 
@@ -28,7 +28,7 @@ The same story with max new tokens set to 30 stops mid-sentence:
 > Once upon a time, there was a little girl named Lily. She loved to play with her toys and eat cookies. One day,
 > she went to
 
-Every token up to the cut is exactly the same: the limit does not change any choice, it only stops the loop
+Every token up to the cut is exactly the same, because the limit does not change any choice and only stops the loop
 earlier. And because the story was cut before "school" and "dragon" came up, only one of the three words made it
 in.
 

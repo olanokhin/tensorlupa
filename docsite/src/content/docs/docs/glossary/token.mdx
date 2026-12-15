@@ -10,7 +10,7 @@ punctuation mark. micro-qwen3 knows 4,096 of them.
 
 A [language model](../language-model/) works with a fixed list of pieces, its vocabulary. Letters would make
 every text very long; whole words would need hundreds of thousands of entries and still miss new ones. Tokens sit
-in between: common words are one piece, rare words are built from smaller pieces, and any text can be written.
+in between. Common words are one piece, rare words are built from smaller pieces, and any text can be written.
 
 The vocabulary is learned from the training text before the model itself is trained. Pieces that appear often
 together get merged into one token, again and again, until the list reaches its size. This method is called
@@ -30,7 +30,7 @@ The first sentence is pure children's story language, so almost every word is a 
 words that are rare in children's stories: "astronaut" takes four pieces and "luxurious" six. The vocabulary of
 micro-qwen3 was learned from stories, so it is generous with story words and stingy with everything else.
 
-This is also why the studio's [keywords](../logit-bias/) work best with simple words: a word that is one token
+This is also why the studio's [keywords](../logit-bias/) work best with simple words. A word that is one token
 can be pushed in one step, while a word made of six pieces has to come out piece by piece.
 
 ## Where it is in the studio
@@ -56,8 +56,8 @@ Step through the story and watch how short words and punctuation each take a ste
 
 ## Questions
 
-**What is a token in AI?** The unit a language model reads and writes. Chat assistants count their limits and their
-prices in tokens for the same reason: the model's work and memory grow with every token, not with every word.
+**What is a token in AI?** The unit a language model reads and writes. Chat assistants count their limits and
+prices in tokens because the model's work and memory grow with every token.
 
 **What is a tokenizer?** The program that cuts text into tokens and glues tokens back into text. Its vocabulary is
 fixed before the model is trained, and the model can only ever write tokens from that list.

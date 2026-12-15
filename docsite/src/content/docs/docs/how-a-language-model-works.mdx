@@ -13,15 +13,15 @@ adds it and repeats. This page follows one such step through a real model that r
 
 A language model, the kind of neural network behind ChatGPT, writes text one small piece at a time. At every step
 it turns the text so far into numbers, passes them through a stack of layers and gets a score for every piece it
-knows. Then it picks one piece, adds it to the text and starts again. Everything it seems to know, grammar, facts,
-style, is stored in the numbers it learned during training.
+knows. Then it picks one piece, adds it to the text and starts again. Grammar, facts, style and everything else it
+seems to know are stored in the numbers it learned during training.
 
-The words are often mixed up. A neural network is the general kind of program that learns from examples. A
+Neural network, language model and ChatGPT are often used as if they meant the same thing. A neural network is the general kind of program that learns from examples. A
 language model is one kind of neural network, trained on text. ChatGPT is a product built on a large language
 model (LLM).
 
 This page follows one real step of [micro-qwen3](../model/micro-qwen3/), a language model with the layer design of
-Qwen3 and about a million parameters: small enough to show every number. It continues this story:
+Qwen3 and about a million parameters. At this size every number in it can be shown. It continues this story:
 
 > Once upon a time, there was a little girl named Lily. She loved to play outside. One day,
 
@@ -39,7 +39,8 @@ Our text becomes 22 tokens; a space belongs to the token that follows it:
 
 `[Once][ upon][ a][ time][,][ there][ was][ a][ little][ girl][ named][ Lily][.][ She][ loved][ to][ play][ outside][.][ One][ day][,]`
 
-The model's task right now is to guess token 23. More about the pieces: [token](../glossary/token/).
+The model's task right now is to guess token 23. Tokens are explained in more detail on the [token](../glossary/token/)
+page.
 
 ## Each token becomes numbers
 
@@ -48,7 +49,7 @@ called an embedding. In micro-qwen3 the list has 112 numbers. The last token, th
 -0.26 and 108 more.
 
 This list travels through the whole model, and every layer adds its own contribution to it. It is called the
-[residual stream](../glossary/residual-stream/). At the start it holds nothing but the comma itself: read at this
+[residual stream](../glossary/residual-stream/). At the start it holds nothing but the comma itself. Read at this
 point, it would answer "," with 100% certainty, because it has not looked at any other token yet.
 
 <a class="try-link" href="/studio?p=Once%20upon%20a%20time%2C%20there%20was%20a%20little%20girl%20named%20Lily.%20She%20loved%20to%20play%20outside.%20One%20day%2C&seed=1&t=1&s=21&q=8&mode=lab" target="_blank" rel="noopener">Open this step in the studio</a>
@@ -56,9 +57,9 @@ point, it would answer "," with 100% certainty, because it has not looked at any
 ## Attention: the tokens look at each other
 
 The comma alone says nothing about what comes next. [Attention](../glossary/attention/) lets it look back at every
-earlier token and take what it needs. Each layer of micro-qwen3 has 4 [attention heads](../glossary/attention-head/),
-independent ways of looking back, and each head decides how much to look at every earlier token. The real weights at
-this step:
+earlier token and take what it needs. Each layer of micro-qwen3 has 4 [attention heads](../glossary/attention-head/).
+Each head looks back on its own and decides how much attention to give every earlier token. The real weights at this
+step:
 
 | Head | Looks at most |
 | --- | --- |
@@ -67,9 +68,8 @@ this step:
 | layer 3, head 1 | "girl" 32%, "She" 27%, "Lily" 23% |
 | layer 3, head 4 | "Lily" 81% |
 
-The first layers work out where the text is: right after "One day,". The last layer looks for who the story is
-about, and one of its heads puts 81% of its attention on "Lily". This is how the model will know that the next
-sentence is about her.
+The first layers find the current place in the text, right after "One day,". The last layer looks for who the story
+is about, and one of its heads puts 81% of its attention on "Lily", the girl the next sentence will be about.
 
 ## The MLP adds what it knows
 
@@ -98,11 +98,11 @@ the girl it is about, so "she" and "Lily" are far ahead.
 
 ## Picking the next token
 
-Probabilities are not yet a choice. The model draws one token at random, weighted by them: "she" would win about 7
-times in 10, "Lily" about 2. Here the draw landed at 0.28 of the probability mass, inside the share of "she", so the
+The model then draws one token at random, weighted by these probabilities, and "she" would win about 7 times in 10,
+"Lily" about 2. Here the draw landed at 0.28 of the probability mass, inside the share of "she", so the
 model writes "she". This is [sampling](../glossary/sampling/).
 
-[Temperature](../glossary/temperature/) shapes the draw: the scores are divided by it before softmax. The same step at
+[Temperature](../glossary/temperature/) shapes the draw by dividing the scores before softmax. The same step at
 three temperatures, as the studio shows it:
 
 | Temperature | she | Lily | her | while |
@@ -125,9 +125,9 @@ temperature 1 are a point higher than the raw ones above.
 play with her friends." Every new token is one full pass through the model. A chat assistant writing a long answer
 does exactly this, thousands of times.
 
-Two things make the loop work. The model keeps the keys and values of earlier tokens in the
-[KV cache](../glossary/kv-cache/), so it does not compute them again at every step. And the text has to fit into the
-[context window](../glossary/context-window/): 256 tokens in micro-qwen3. The model stops when it writes a special
+The model keeps the keys and values of earlier tokens in the [KV cache](../glossary/kv-cache/), so it does not
+compute them again at every step. The text has to fit into the [context window](../glossary/context-window/), which
+holds 256 tokens in micro-qwen3. The model stops when it writes a special
 end token or reaches the limit set by [max new tokens](../glossary/max-new-tokens/).
 
 <a class="try-link" href="/studio?p=Once%20upon%20a%20time%2C%20there%20was%20a%20little%20girl%20named%20Lily.%20She%20loved%20to%20play%20outside.%20One%20day%2C&seed=1&t=1&s=30&q=8&mode=lab" target="_blank" rel="noopener">Open the step that writes "friends"</a>
@@ -135,13 +135,13 @@ end token or reaches the limit set by [max new tokens](../glossary/max-new-token
 ## Where the knowledge came from
 
 Nobody wrote rules into the model. Its 1,056,656 numbers, the parameters, started out random. In training it read
-124 million tokens of children's stories and at every position did the same thing it does on this page: guessed the
-next token. After each guess the numbers were nudged a little, so that the right token would get a higher score next
-time. That is all training is, repeated over and over.
+124 million tokens of children's stories and at every position guessed the next token, as it does on this page.
+After each guess the numbers were nudged a little, so that the right token would get a higher score next time.
+Training is this step, repeated over and over.
 
-A second pass, 150 million tokens of 900,000 dialogues, taught it to follow a request: write a story with three given
+A second pass, 150 million tokens of 900,000 dialogues, taught it to follow a request to write a story with three given
 words. This is called [instruction tuning](../glossary/instruct/). Large models are trained the same way on far more
-text, and then tuned on people's preferences between answers. The whole path of micro-qwen3:
+text, and then tuned on people's preferences between answers. The whole path of micro-qwen3 is told in
 [how it was made](../model/how-it-was-made/).
 
 ## Does it think?
@@ -157,37 +157,37 @@ in the middle of the model as if it were the end, and shows how the guess forms 
 | after layer 3 | "she" 72% |
 
 After layer 2 the model already expects a new clause. Only the last layer, the one whose head looked at "Lily",
-settles on "she". Whether to call this thinking is a question of definition. What the model does not have is a hidden
-draft of the story: between steps it keeps only the text written so far and its KV cache.
+settles on "she". The model has no hidden draft of the story. Between steps it keeps only the text written so far and
+its KV cache.
 
 ## Why it makes things up
 
 The model learned what text looks like, not what is true. It writes a likely continuation, and a likely sentence can
 be false or meaningless. At temperature 1 our story soon has Lily's mom say "I recommend it, Lily" about flowers and
-bugs: grammatical, story-like and senseless. In micro-qwen3 the same happens with words: at temperature 1.0 one story
-in seven (13.7%) contains an invented word, at 0.6 only 1.0%. When large models do this with facts, it is called a
+bugs. The sentence is grammatical and means nothing. In micro-qwen3 the same happens with words. At temperature 1.0
+one story in seven (13.7%) contains an invented word, at 0.6 only 1.0%. When large models do this with facts, it is called a
 hallucination. A lower temperature makes it rarer but does not remove it.
 
 ## And ChatGPT?
 
-ChatGPT works on the same idea: a transformer predicts the next token, one token at a time, with attention, MLPs,
+ChatGPT works on the same idea. A transformer predicts the next token, one token at a time, with attention, MLPs,
 logits and a draw. The differences are size and tuning. Open models of that class have hundreds of billions of
-parameters: [Qwen3-235B-A22B](https://huggingface.co/Qwen/Qwen3-235B-A22B) has 235 billion, about 220,000 times more
+parameters, and [Qwen3-235B-A22B](https://huggingface.co/Qwen/Qwen3-235B-A22B) has 235 billion, about 220,000 times more
 than micro-qwen3. They are trained on text in many languages and on code, and then tuned on requests, answers and
 people's preferences.
 
-micro-qwen3 is tiny and only writes children's stories, but every number inside it can be seen. Its 4-bit version
-even runs on an ESP32-S3 microcontroller, at about 72 tokens per second.
+micro-qwen3 writes only children's stories. Its 4-bit version runs on an ESP32-S3 microcontroller at about 72 tokens
+per second.
 
 ## Questions
 
-**What is an LLM?** A large language model: a neural network with billions of parameters, trained on huge amounts of
-text to predict the next token. Chat assistants are built on top of such models.
+**What is an LLM?** A large language model, a neural network with billions of parameters that is trained on huge
+amounts of text to predict the next token. Chat assistants are built on top of such models.
 
 **Is ChatGPT an LLM or generative AI?** Both. Generative AI is any model that creates text, images or sound. ChatGPT
 is a generative AI product, and the model inside it is a large language model.
 
-**How does ChatGPT generate its answers?** One token at a time: it reads the conversation, scores every possible next
+**How does ChatGPT generate its answers?** One token at a time. It reads the conversation, scores every possible next
 token, draws one and repeats, as on this page, until it writes an end token.
 
 **What is a token?** A piece of text from the model's vocabulary: a whole common word, part of a rare word or a
@@ -199,7 +199,7 @@ it is 256 tokens.
 **What does temperature do?** It sets how bold the choice of the next token is. A low temperature almost always takes
 the favorite, a high one gives rare tokens a real chance.
 
-**Does a language model understand what it writes?** It builds a working picture of the text: on this page one head
+**Does a language model understand what it writes?** It keeps track of what the text is about. On this page one head
 finds "Lily" to decide who "she" is. It has no separate store of checked facts, which is why it can be confidently
 wrong.
 

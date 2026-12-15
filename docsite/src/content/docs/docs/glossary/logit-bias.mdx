@@ -1,6 +1,6 @@
 ---
 title: Logit bias
-description: "How TensorLupa gets every requested word into the story: a bonus that grows while a word waits, shown on real steps of micro-qwen3."
+description: "How a bonus that grows while a word waits gets every requested word into a TensorLupa story, shown on real steps of micro-qwen3."
 ---
 
 **In one sentence:** logit bias is a bonus added to a token's score before the choice; here it goes to the
@@ -10,10 +10,10 @@ keywords you asked for that are not in the story yet.
 
 An [instruction-tuned](../instruct/) micro-qwen3 understands "use the words: dragon, cookie, school", but on its
 own it uses all three words in only about a third of the stories. Printing the [logits](../logits/) of the
-keywords at every step showed why: the model ranks them high, it "wants" them, but rarely high enough to win the
+keywords at every step showed why. The model ranks them high, it "wants" them, but rarely high enough to win the
 [draw](../sampling/). So TensorLupa gives them a push.
 
-The push is simple arithmetic: before the choice, a number is added to the score of each keyword that has
+The push is plain arithmetic. Before the choice, TensorLupa adds a number to the score of each keyword that has
 not appeared yet. A higher score means a higher chance, and the draw does the rest. Words that are already in the
 story get nothing, so the model is free to use them again or not.
 
@@ -42,7 +42,7 @@ bonus = strength · (u + 1) · (1 + t / τ)
 With the studio defaults (strength 2, τ 100) the first missing word gets +2, and the bonus doubles after the first
 word is used and triples after the second. A word that keeps waiting for 100 tokens gets twice its starting bonus.
 
-A word made of several [tokens](../token/) is pushed piece by piece: the bonus goes to its next missing piece. Once
+A word made of several [tokens](../token/) is pushed piece by piece, with the bonus going to its next missing piece. Once
 it is started, [constrained decoding](../fsm/) takes over and makes sure it is finished properly.
 
 ## Real steps: the bonus grows as the story goes on
@@ -60,13 +60,13 @@ The second row shows why the bonus grows. After "school" two words were used, so
 "dragon" had less than a tenth of a percent. With +6.18 it got 78%, and "dragon" won.
 
 Without the push the story would have been fine, just without a school. Set strength to 0 and the same order
-goes "...she went to the park with her mom", and "school" never comes. The bonus does not write the story; it
-changes which of the model's own options wins.
+goes "...she went to the park with her mom", and "school" never comes. The bonus only
+decides which of the model's own options wins.
 
 ## Fewer than three words
 
 The bonus grows with every word used, so a single keyword would stay at the smallest bonus and come out in
-only 93% of stories. The fix is to start part of the way up: the **cascade offset** starts `u` at
+only 93% of stories. The fix is to start part of the way up, and the **cascade offset** does that by starting `u` at
 `0.5 · (3 − number of words)`. With it, one word reaches 99.5% and two words 100%, at almost no cost to how
 natural the text is.
 
@@ -92,14 +92,14 @@ natural the text is.
 - The same rule runs in the C core on the ESP32-S3 and in the browser.
 - The model was trained on orders of a verb, a noun and an adjective. On hand-picked orders of that kind, every
   story used all three words; orders of three nouns, such as dragon, cookie, school, worked in 94% of stories.
-- A big constant bonus is not a shortcut: at +6 the text gets less natural and single words are still missed in
+- A big constant bonus is not a shortcut, because at +6 the text gets less natural and single words are still missed in
   8.5% of stories. The growing rule reaches about 100% of all three words at the same naturalness.
 
 ## A bit of history
 
 Adding a fixed number to chosen tokens' scores is an old trick, and large model APIs offer it as a "logit bias"
-option, mostly to ban or encourage specific tokens. The cascade and the waiting ramp here are TensorLupa's own: a
-bonus that knows which words are still missing and grows the longer they wait.
+option, mostly to ban or encourage specific tokens. The cascade and the waiting ramp are TensorLupa's own
+addition. With them the bonus knows which words are still missing and grows the longer they wait.
 
 ## Related
 

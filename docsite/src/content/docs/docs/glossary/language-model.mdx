@@ -12,7 +12,7 @@ import OneSentence from '../../../../components/OneSentence.astro';
 An LLM, a large language model, is a language model with billions of parameters, trained on a huge amount of text:
 the [Qwen3](https://arxiv.org/abs/2505.09388) models, for example, on about 36 trillion tokens. ChatGPT, Claude, Gemini
 and Qwen are built on LLMs. Large or small, every language model does the same loop, and this page shows it on
-micro-qwen3, a model small enough to show every number.
+micro-qwen3, a model of about a million parameters, where you can see every number it computes.
 
 ## One token at a time
 
@@ -37,8 +37,8 @@ These are some of the first steps micro-qwen3 took when it wrote the demo story,
 | Once upon a time, there was a | little 81.2%, big 9.9%, boy 6.1% | little |
 | Once upon a time, there was a little | girl 69.4%, boy 30.6% | girl |
 
-Two things are worth noticing. Most steps are nearly certain: after "Once upon a" the model gives "time" 100%.
-And now and then the model does not take its favorite. Later in the story, after "The dragon was big and
+Most steps are nearly certain: after "Once upon a" the model gives "time" 100%. But now and then the model does
+not take its favorite. Later in the story, after "The dragon was big and
 shiny", a period had 78.0%, but the draw landed on a comma, which had 16.0%, and the sentence went on: ", and
 Lily wanted to be friends with it." That is how the same model can write many different stories.
 
@@ -70,7 +70,7 @@ far longer texts and were trained on far more data, but each step is still "scor
 
 ## A bit of history
 
-In 1913 Andrey Markov counted by hand how vowels and consonants follow one another in Pushkin's *Eugene Onegin*: the first use of a Markov chain on a text, and the first model of "what comes next" ([how it compares with micro-qwen3](../../model/next-token/)). In 1948 [Claude Shannon](https://ieeexplore.ieee.org/document/6773024) showed that English can be imitated with simple statistics: pick each next letter or word by how often it follows the previous ones. In 2003 [Yoshua Bengio and colleagues](https://www.jmlr.org/papers/volume3/bengio03a/bengio03a.pdf) replaced the counting with a neural network that predicts the next word. [GPT](https://cdn.openai.com/research-covers/language-unsupervised/language_understanding_paper.pdf) in 2018 took the same next-token idea and scaled it up with a transformer.
+In 1913 Andrey Markov counted by hand how vowels and consonants follow one another in Pushkin's *Eugene Onegin*. It was the first use of a Markov chain on a text, and the first model of "what comes next" ([how it compares with micro-qwen3](../../model/next-token/)). In 1948 [Claude Shannon](https://ieeexplore.ieee.org/document/6773024) showed that English can be imitated with simple statistics: pick each next letter or word by how often it follows the previous ones. In 2003 [Yoshua Bengio and colleagues](https://www.jmlr.org/papers/volume3/bengio03a/bengio03a.pdf) replaced the counting with a neural network that predicts the next word. [GPT](https://cdn.openai.com/research-covers/language-unsupervised/language_understanding_paper.pdf) in 2018 took the same next-token idea and scaled it up with a transformer.
 
 ## Questions
 
@@ -91,7 +91,7 @@ numbers, its parameters. An LLM is a neural network trained on text, almost alwa
 neural network, but not every neural network is an LLM: a network that recognizes faces is not.
 
 **What is a small language model?** The same kind of model with far fewer parameters, from a few hundred million to
-a few billion, so it runs on a laptop or a phone. micro-qwen3, with about a million parameters, is a tiny one: it
+a few billion, so it runs on a laptop or a phone. micro-qwen3, with about a million parameters, is a tiny one that
 writes short stories and runs on an ESP32-S3 microcontroller.
 
 ## Next

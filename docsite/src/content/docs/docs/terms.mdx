@@ -12,9 +12,9 @@ The studio uses the terms you will meet in papers, code and documentation. This 
 | **context window** | The context window is the most text the model can read at once, prompt and answer together. In micro-qwen3 it is 256 tokens. [article](../glossary/context-window/) |
 | **prompt** | The prompt is everything the model reads before it answers: here, your request wrapped in chat markers. The completion is what it writes after. [article](../glossary/prompt/) |
 | **special token** | A special token is a reserved marker, not text. In micro-qwen3, `<\|im_start\|>` and `<\|im_end\|>` open and close a turn of the chat; in micro-qwen4-UMoLT, USER, WORDS, FEATURES, SENTENCE and ASSISTANT mark the parts of an order. `<\|endoftext\|>` ends a text. The model ends a story itself, by writing such a marker. [article](../glossary/special-tokens/) |
-| **Gated DeltaNet** | Gated DeltaNet is a layer with a memory of fixed size instead of a cache of all tokens: at every token, part of the memory fades (decay) and the new token is written into it (β). Reading it costs the same at token 10 and at token 500. [article](../glossary/gated-deltanet/) |
+| **Gated DeltaNet** | Gated DeltaNet is a layer with a memory of fixed size instead of a cache of all tokens. At every token, part of the memory fades (decay) and the new token is written into it (β). Reading it costs the same at token 10 and at token 500. [article](../glossary/gated-deltanet/) |
 | **mixture of experts (MoE)** | Instead of one MLP a layer has many smaller ones, the experts. A router scores them for every token and only the best few run; a shared expert runs always. micro-qwen4-UMoLT: 24 experts, 2 per token. [article](../glossary/mixture-of-experts/) |
-| **loop memory** | micro-qwen4-UMoLT loops in one pass: after the first three layers each token leaves a memory, and layers 2 and 5 of the later tokens read these memories as if the model ran over the text a second time. [article](../glossary/loop-memory/) |
+| **loop memory** | micro-qwen4-UMoLT loops in one pass. After the first three layers each token leaves a memory, and layers 2 and 5 of the later tokens read these memories as if the model ran over the text a second time. [article](../glossary/loop-memory/) |
 | **features** | Features are extra wishes of an order in micro-qwen4-UMoLT, as in its training data: a dialogue, a bad ending, a moral, a twist. Each one becomes a special token of the order. [article](../glossary/instruct/) |
 | **Instruct** | Instruct: the model follows a request written in the chat format, here a story with your words. [article](../glossary/instruct/) |
 | **Completion** | Completion: the model simply continues the text you started, without any request. [article](../glossary/completion/) |
@@ -33,13 +33,13 @@ The studio uses the terms you will meet in papers, code and documentation. This 
 | **QK-norm** | QK-norm brings queries and keys to one scale before they are compared, so attention scores stay in a steady range. [article](../glossary/qk-norm/) |
 | **RoPE** | RoPE tells attention about word order: queries and keys are rotated by an angle that depends on the position. [article](../glossary/rope/) |
 | **RMSNorm** | RMSNorm brings the stream to one scale before a block reads it, so the block sees the same kind of input at any depth. [article](../glossary/rmsnorm/) |
-| **MLP** | The MLP is the second half of each layer: neurons that react to patterns and push certain next words up or down (336 per layer in micro-qwen3). [article](../glossary/mlp/) |
-| **SwiGLU** | SwiGLU is how the MLP is built: the input is expanded twice, as a signal and as a gate, and the gate decides how much of each signal passes. [article](../glossary/swiglu/) |
+| **MLP** | The MLP is the second half of each layer, made of neurons that react to patterns and push certain next words up or down (336 per layer in micro-qwen3). [article](../glossary/mlp/) |
+| **SwiGLU** | SwiGLU builds the MLP so that the input is expanded twice, as a signal and as a gate, and the gate decides how much of each signal passes. [article](../glossary/swiglu/) |
 | **logit lens** | Logit lens: decode the stream in the middle of the model as if it were the end, to see what it would say at this point. [article](../glossary/logit-lens/) |
 | **neuron** | A neuron is one of the 336 units of an MLP: it fires on a pattern in the stream and pushes certain next words up or down. [article](../glossary/mlp/) |
 | **logits** | Logits are the model's raw scores for all 4,096 tokens. Softmax turns them into probabilities that add up to 100%. [article](../glossary/logits/) |
 | **softmax** | Softmax turns the scores of all tokens into chances that add up to 100%. [article](../glossary/logits/) |
-| **sampling** | Sampling is how one token is chosen from the probabilities: a weighted random draw, shaped by temperature and top-k. [article](../glossary/sampling/) |
+| **sampling** | Sampling picks one token from the probabilities with a weighted random draw, shaped by temperature and top-k. [article](../glossary/sampling/) |
 | **temperature** | How bold the choice is. Low temperature almost always takes the most likely token; high gives more surprising words and more mistakes. [article](../glossary/temperature/) |
 | **top-k** | Top-k: the model draws only from the K most likely tokens; everything else is ruled out. [article](../glossary/top-k/) |
 | **min-p** | Min-p: the model never draws a token that is more than 1/min-p times less likely than the favourite. At 0.02 that rules out tokens 50 times less likely: rare slips that break words. [article](../glossary/min-p/) |

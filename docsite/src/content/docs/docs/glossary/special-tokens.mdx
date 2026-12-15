@@ -17,7 +17,7 @@ micro-qwen3 has 4,096 tokens. The first three are different from all the others:
 | 2 | `<\|im_end\|>` | this turn is over |
 
 They look like text in the studio, but each one is a single token with its own id. Ordinary byte pair encoding
-never produces them: there is no way to spell `<|im_end|>` out of the usual pieces. The tokenizer recognizes the
+never produces them, because there is no way to spell `<|im_end|>` out of the usual pieces. The tokenizer recognizes the
 exact string and swaps in the reserved id, the same way the Hugging Face tokenizers do. That also means that if
 you type `<|im_end|>` into the studio's completion mode, the model really receives the special token.
 
@@ -58,7 +58,7 @@ it was one of four close options:
 | `<\|im_end\|>` | 11.7% |
 
 The draw picked "The", and the story ended with *"The end."* Right after that the chance of `<|im_end|>` was
-100%, the draw picked it, and the engine stopped: as soon as any special token is drawn, the answer is over.
+100%, the draw picked it, and the engine stopped, because the answer is over as soon as any special token is drawn.
 Before that, `<|im_end|>` never had more than 12% in this story, so the model really waited for a natural ending.
 
 It does not always get there. At the default [temperature](../temperature/) of 0.6, about 85% of stories end on their
@@ -68,7 +68,7 @@ own (measured on 300 stories from 100 different orders). The rest are cut by [ma
 
 ![The Model panel with the model writing the end-of-turn token at 100%, and the end of the story in Prompt & completion](../../../../assets/special-tokens-studio.webp)
 
-In **Prompt & completion** the special tokens are shown as small gray markers: around your request at the top,
+In **Prompt & completion** the special tokens are shown as small gray markers around your request at the top
 and at the very end of the answer. The **Model** panel and the **Logits** panel show `<|im_end|>` like any other
 candidate when the model considers stopping.
 
@@ -76,7 +76,7 @@ candidate when the model considers stopping.
 
 <a class="try-link" href="/studio?w=dragon,cookie,school&seed=1111&s=160&q=8&mode=guide" target="_blank" rel="noopener">Open the last step of the story</a>
 
-Then step back a few tokens: at the step after "all day." the chance of `<|im_end|>` is 11.7%, and after "The end." it jumps to 100%.
+Then step back a few tokens. At the step after "all day." the chance of `<|im_end|>` is 11.7%, and after "The end." it jumps to 100%.
 
 ## In micro-qwen3
 
@@ -87,7 +87,7 @@ Then step back a few tokens: at the step after "all day." the chance of `<|im_en
 
 ## A bit of history
 
-Separators between documents go back to the first large pre-trained models: GPT-2 used an `<|endoftext|>` token
+Separators between documents go back to the first large pre-trained models. GPT-2 used an `<|endoftext|>` token
 to mark where one text ends and the next begins. Chat models needed more structure, and in 2023 OpenAI described
 [ChatML](https://github.com/openai/openai-python/blob/release-v0.28.0/chatml.md), the format with
 `<|im_start|>` and `<|im_end|>` around each turn. Qwen adopted the same style of markers.

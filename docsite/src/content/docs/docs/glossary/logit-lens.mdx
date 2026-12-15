@@ -10,15 +10,15 @@ what the model would say at that point.
 
 Every [token](../token/) travels through the model as a list of 112 numbers, the
 [residual stream](../residual-stream/). Each layer adds its contribution to it. Only after the last layer does the
-model turn the stream into a score for every possible next token, the [logits](../logits/): it normalizes the
-stream and multiplies it by the output table.
+model turn the stream into a score for every possible next token, the [logits](../logits/), by normalizing the
+stream and multiplying it by the output table.
 
 The logit lens applies that same last step early. Take the stream after layer 1 or layer 2, normalize it, multiply
 it by the output table, and read the result as if it were the final answer. Nothing is trained for this; it simply
 reuses the model's own output layer. It works because every layer writes into the same stream that the output
 layer reads at the end.
 
-After the last layer the lens and the model agree exactly: the lens after layer 3 is the model's raw output.
+After the last layer the lens and the model agree exactly, because the lens after layer 3 is the model's raw output.
 
 ## A real step: the answer appears in the last layer
 
@@ -39,7 +39,7 @@ at 97.7%. The model wrote "dragon".
 ## A second step: what the lens cannot see
 
 Three tokens earlier the story reached *"…she went to school and saw a"*. The lens after layer 3 gives big
-68.1%, cookie 2.2%, little 1.3%, and "dragon" only 0.3%. Yet the model wrote "dragon": in the final candidates it
+68.1%, cookie 2.2%, little 1.3%, and "dragon" only 0.3%. Yet the model wrote "dragon", because in the final candidates it
 had 78% against 22% for "big".
 
 The difference is [logit bias](../logit-bias/). "dragon" was a keyword not used yet, so the studio added

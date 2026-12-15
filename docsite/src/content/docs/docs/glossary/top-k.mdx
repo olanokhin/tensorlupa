@@ -17,8 +17,8 @@ Top-k cuts the tail off before the draw:
 2. Keep the K best, drop the rest.
 3. Share the 100% among the K that are left, and [sample](../sampling/) from them.
 
-Top-k 1 keeps only the favorite: that is greedy decoding, with no randomness at all. A large K changes almost
-nothing. Top-k works together with [temperature](../temperature/): temperature reshapes the chances, top-k decides
+Top-k 1 keeps only the favorite, which is greedy decoding, with no randomness at all. A large K changes almost
+nothing. Top-k works together with [temperature](../temperature/), which reshapes the chances, while top-k decides
 who takes part.
 
 ## A real step
@@ -73,12 +73,12 @@ We measured top-k 10, 20, 40 and 64 on 300 stories each (100 orders of three wor
 | **40** | **99.8%** | **1.0%** | **85%** | **0.730** |
 | 64 | 99.8% | 1.0% | 84% | 0.729 |
 
-From 20 to 64 it barely matters: after [instruction tuning](../instruct/) the real choice at a step is among 3 to
+From 20 to 64 it barely matters, because after [instruction tuning](../instruct/) the real choice at a step is among 3 to
 5 tokens anyway, and min-p already removes the tail that top-k would cut. With top-k 10, more stories had an invented
 word, 10 against 3 out of 300; that is too few stories to say that a tight top-k does harm, but it clearly does
 not help. Temperature matters much more.
 
-Top-k 40 alone is a weak safety net, though: a draw from the tail is rare at each step but not over a whole story,
+Top-k 40 alone is a weak safety net, though. A draw from the tail is rare at each step but not over a whole story,
 and it is how invented words such as "Byican" begin. Without min-p, 2.7% of stories have an invented word instead
 of 1.0%.
 

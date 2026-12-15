@@ -76,7 +76,7 @@ earlier tokens go from left to right, and the height of a bar is how much the cu
 words a head looks at most are written to the right. The story below is highlighted the same way. Click a strip to
 see one head instead of all of them, and switch between **weights** and **value-weighted** at the top of the panel.
 
-The row above the strips is the KV cache, one cell per earlier token: click a cell to see which heads look at
+The row above the strips is the KV cache, one cell per earlier token. Click a cell to see which heads look at
 that token now. The line under the strips lists the steps inside a head.
 
 ## Try it
@@ -98,8 +98,8 @@ All of this is the same design as in [Qwen3](https://arxiv.org/abs/2505.09388), 
 
 ## A bit of history
 
-Attention was introduced in 2014 by [Dzmitry Bahdanau, Kyunghyun Cho and Yoshua Bengio](https://arxiv.org/abs/1409.0473) for machine translation:
-a model translating a sentence learned to look back at the right words of the original. In 2017 the paper
+Attention was introduced in 2014 by [Dzmitry Bahdanau, Kyunghyun Cho and Yoshua Bengio](https://arxiv.org/abs/1409.0473) for machine translation.
+A model translating a sentence learned to look back at the right words of the original. In 2017 the paper
 ["Attention Is All You Need"](https://arxiv.org/abs/1706.03762) built a whole model from attention alone, the transformer, and almost every large
 language model since then is built on it.
 

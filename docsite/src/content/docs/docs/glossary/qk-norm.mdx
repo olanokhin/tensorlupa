@@ -16,7 +16,7 @@ onto one token and stop reacting to anything else.
 ## How it works
 
 1. Each head gets its query, and each key-value head its key, as a list of 64 numbers.
-2. Each list goes through [RMSNorm](../rmsnorm/): divided by its own loudness, then multiplied by learned weights.
+2. Each list goes through [RMSNorm](../rmsnorm/), which divides it by its own loudness and then multiplies it by learned weights.
 3. Only then come [RoPE](../rope/) and the comparison.
 
 After this the score mostly says how well the directions match, which is what attention is supposed to measure.

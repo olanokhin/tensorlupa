@@ -7,22 +7,22 @@ description: The trail of decisions behind micro-qwen4-UMoLT, from the choice of
 taken from Qwen and every part added to it went through a fork where several options were trained and one went
 further.
 
-What the finished model looks like and how it differs from Qwen: [micro-qwen4-UMoLT](../micro-qwen4-umolt/). This
-page is the road to it. The bright line is what the model has today. The faint branches were tried and dropped,
+The finished model and how it differs from Qwen are described in [micro-qwen4-UMoLT](../micro-qwen4-umolt/). This
+page follows the road to it. The bright line is what the model has today. The faint branches were tried and dropped,
 each with the number that decided it.
 
-Most numbers are **bits per byte (bpb)** on held-out stories: how many bits the model needs, on average, to predict
+Most numbers are **bits per byte (bpb)** on held-out stories, the average number of bits the model needs to predict
 each byte of text it has not seen. Lower is better. Unless a fork says otherwise, every option was trained on
 120M tokens of TinyStories V2, which we measured to be enough for the ranking of the options to stop changing. A
 difference counted when it was above 0.002, the spread we measured between seeds; later every comparison moved to
-three seeds. Numbers from different forks are not comparable: the base kept improving between them.
+three seeds. Numbers from different forks are not comparable, because the base kept improving between them.
 
 <div class="trail">
 
 ## The base
 
-micro-qwen3 followed Qwen3 and had only ordinary attention. Its lesson: the memory of attention grows with every
-token, and a context of 512 tokens did not fit into the fast memory of the board in any form.
+micro-qwen3 followed Qwen3 and had only ordinary attention. It showed that the memory of attention grows with every
+token and that a context of 512 tokens did not fit into the fast memory of the board in any form.
 
 <ul class="tr-branches">
 <li><span class="tr-name">micro-qwen3's architecture, full attention only</span><span class="tr-note">the attention memory of 512 tokens does not fit</span></li>
@@ -104,7 +104,7 @@ Qwen rotates a quarter of each attention head to mark positions ([RoPE](../../gl
 
 ## Context
 
-How many tokens the model sees. The numbers: the share of stories that fit whole.
+How many tokens the model sees. The numbers show the share of stories that fit whole.
 
 <ul class="tr-branches">
 <li class="tr-win"><span class="tr-name">512 tokens</span><span class="tr-val">98.3%</span></li>
@@ -174,12 +174,12 @@ runs still had the n-gram layer of the next fork.
 <li class="tr-win"><span class="tr-name">heads of 32 × 32, one key head for all three</span><span class="tr-val">0.4716</span><span class="tr-note">about 38 tok/s</span></li>
 </ul>
 
-1.7% of quality for about 18% of speed on the board: a trade we chose on purpose.
+We chose on purpose to give up 1.7% of quality for about 18% of speed on the board.
 
 ## The n-gram layer
 
 Qwen3.8-Flash-Next has a layer that looks up the last two and three tokens in big tables. Ours fit the board's
-flash: 6.3 MB, 0.8% of the speed.
+flash in 6.3 MB and cost 0.8% of the speed.
 
 <ul class="tr-branches">
 <li><span class="tr-name">the best recipe, at 120M tokens</span><span class="tr-val">−0.0024</span><span class="tr-note">passed the threshold</span></li>
@@ -188,7 +188,7 @@ flash: 6.3 MB, 0.8% of the speed.
 </ul>
 
 The tables speed up early training, and by the end of the corpus the network learns the same on its own. The full
-story: [N-gram layer](../../glossary/ngram-layer/).
+story is in [N-gram layer](../../glossary/ngram-layer/).
 
 ## Loops
 
@@ -204,9 +204,9 @@ A attention, C the layer that reads the [loop memory](../../glossary/loop-memory
 <li class="tr-win"><span class="tr-name">U-MoLT 3+2: G A G, then G C</span><span class="tr-val">0.4633</span><span class="tr-note">1.6% better</span></li>
 </ul>
 
-Variants that read the memory in every layer, or ran the whole model twice, were left out before training: on the
-board they cost 12% and 44% of the speed. On the full 514M tokens U-MoLT 3+2 kept its lead to the end: 0.4201
-against 0.4264, 1.5% better, for 5.8% of the speed. This is the fork that gave the model the second half of its
+Variants that read the memory in every layer, or ran the whole model twice, were left out before training, because on the
+board they cost 12% and 44% of the speed. On the full 514M tokens U-MoLT 3+2 kept its lead to the end with 0.4201
+against 0.4264, 1.5% better at a cost of 5.8% of the speed. This is the fork that gave the model the second half of its
 name.
 
 ## The order
@@ -233,12 +233,12 @@ story did what was asked. Three seeds each.
 <li class="tr-win"><span class="tr-name">four features: dialogue, bad ending, moral, twist</span></li>
 </ul>
 
-A request the model follows half the time is worse than no request: the user asks and does not get it.
+A request the model follows half the time is worse than no request, because the user asks and does not get it.
 
 ## Teaching the orders without forgetting the stories
 
-The instruction stage, 120M tokens. The two numbers: how many stories had all keywords, and the quality on
-ordinary stories, where the base had 0.4201.
+The instruction stage, 120M tokens. The two numbers are the share of stories with all keywords and the
+quality on ordinary stories, where the base had 0.4201.
 
 <ul class="tr-branches">
 <li><span class="tr-name">orders only</span><span class="tr-val">52.7%</span><span class="tr-note">0.4929: the model forgot a lot about plain stories</span></li>

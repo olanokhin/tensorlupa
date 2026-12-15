@@ -28,8 +28,7 @@ Averaged over every step of the demo story, the 12 heads behave very differently
 | Layer 2, head 4 | looks at the token just before | 35% on the previous token |
 | Layer 3, head 4 | looks back at the keywords in the [prompt](../prompt/) | 16% on "dragon", "cookie" and "school" |
 
-The last one is the most interesting. The other 11 heads give the three keywords under 5% of their
-attention on average; layer 3, head 4 gives them 16%, even though they sit dozens of tokens back. When the model
+The other 11 heads give the three keywords under 5% of their attention on average; layer 3, head 4 gives them 16%, even though they sit dozens of tokens back. When the model
 writes "was" after "The dragon", this head puts 36% of its weight on "dragon" in the request, 50 tokens earlier.
 
 A previous-token head can also be very sure of itself: at the step "...play with her toys and", layer 2,
@@ -58,14 +57,14 @@ So the request words carry more than their weight suggests, and the full stop, a
 
 ## Grouped-query attention
 
-In micro-qwen3 each layer has 4 query heads but only 2 sets of keys and values: every pair of heads shares one
-key and one value. This is called grouped-query attention ([GQA](https://arxiv.org/abs/2305.13245)). The heads
+In micro-qwen3 each layer has 4 query heads but only 2 sets of keys and values, so every pair of heads shares
+one key and one value. This is called grouped-query attention ([GQA](https://arxiv.org/abs/2305.13245)). The heads
 still look in different directions, because each has its own query, but the model has to store only half as many
 keys and values for the tokens it has already read: 256 numbers per token per layer instead of 512. In large
 models with long texts this memory is a big share of the cost, which is why Qwen3 and many other models use GQA.
 
 Two more details from the Qwen3 design shape every head. Positions come from RoPE
-([rotary position embedding](https://arxiv.org/abs/2104.09864)): queries and keys are rotated by an angle that
+([rotary position embedding](https://arxiv.org/abs/2104.09864)), which rotates queries and keys by an angle that
 depends on their position, so the match between two tokens depends on how far apart they are. And QK-norm
 normalizes queries and keys before they are compared, which keeps the scores in a sane range during training
 ([Qwen3 Technical Report](https://arxiv.org/abs/2505.09388)).
@@ -101,7 +100,7 @@ select layer 2, head 4 to watch a previous-token head at work.
 ## A bit of history
 
 Multi-head attention comes from the 2017 paper
-[Attention Is All You Need](https://arxiv.org/abs/1706.03762): instead of one attention per layer, the transformer
+[Attention Is All You Need](https://arxiv.org/abs/1706.03762). Instead of one attention per layer, the transformer
 runs several smaller ones side by side, so that each can learn a different relation between words. Grouped-query
 attention was proposed in 2023 by Joshua Ainslie and colleagues as a middle ground between giving every head its
 own keys and values and sharing one set across all heads.
