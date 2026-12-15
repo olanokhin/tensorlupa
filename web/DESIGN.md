@@ -326,8 +326,8 @@ same dark background, glass and type as the studio, with one wide text column.
   - a cell is a mark (`.mk`: ✓ yes, ✗ no in `--ink-3`, ◐ partly) plus the word in `.vh` (visually hidden: "Yes",
     "No", "Partly"), so search engines, AI assistants and screen readers read words, not glyphs; a qualified answer
     adds a short `.tc-note` under the mark ("replays recorded runs");
-  - the one text column is the model architecture with its year (`.tc-arch`, "GPT-2 (2019)"): a name and a year,
-    nothing longer; the table note says what the year means;
+  - the one text column is the model architecture: its name (`.tc-arch`, "GPT-2") and under it the date it came out
+    (`.tc-date`, month and year, "February 2019"); the table note says what the date means;
   - no colour for our own row: the comparison stays neutral;
   - details (author, model and size, settings) go to the cards below (`.tool-card`, glass, the rows are `.plan-row`
     with a `.plan-k` label, as in the home model cards), next to what each tool is best for;
