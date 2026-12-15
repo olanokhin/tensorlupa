@@ -442,6 +442,7 @@ html[data-m="q3"] [data-only="q4"], html[data-m="q4"] [data-only="q3"], html[dat
 .tools-table th, .tools-table td { padding: 12px 8px; border-bottom: 1px solid rgba(255, 255, 255, 0.08); vertical-align: top; text-align: center; }
 .tools-table thead th { padding-top: 0; font-size: 13px; font-weight: 500; line-height: 1.35; color: var(--ink-3); vertical-align: bottom; }
 .tools-table th:first-child { width: 26%; padding-left: 0; text-align: left; }
+.tools-table thead th:nth-child(2) { width: 15%; }   /* архитектура: «Qwen3.5 (2026)» в одну строку */
 .tools-table tbody th { font-size: 16px; font-weight: 600; }
 .tools-page .tools-table tbody th a { color: var(--ink-1); text-decoration: none; }
 .tools-page .tools-table tbody th a:hover { text-decoration: underline; text-decoration-color: var(--amber); }
@@ -450,6 +451,7 @@ html[data-m="q3"] [data-only="q4"], html[data-m="q4"] [data-only="q3"], html[dat
 .mk-yes { color: var(--ink-1); }
 .mk-no { color: var(--ink-3); }
 .mk-part { color: var(--ink-2); font-size: 15px; }
+.tc-arch { display: block; font-size: 14px; line-height: 24px; color: var(--ink-1); white-space: nowrap; }   /* архитектура модели и год: короткий текст вместо отметки */
 .tools-page .tc-note { display: block; margin-top: 2px; font-size: 12.5px; line-height: 1.35; color: var(--ink-3); }
 .tools-page a.tc-note { color: var(--ink-2); }
 .tool-cards { margin-top: 20px; display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
@@ -476,6 +478,7 @@ html[data-m="q3"] [data-only="q4"], html[data-m="q4"] [data-only="q3"], html[dat
     padding: 9px 0; text-align: left; }
   .tools-table td:last-child { border-bottom: 0; }
   .tools-table td::before { content: attr(data-label); grid-area: label; font-size: 15px; color: var(--ink-2); }
-  .tools-table .mk { grid-area: mark; }
+  .tools-table .mk, .tools-table .tc-arch { grid-area: mark; }
+  .tools-table .tc-arch { text-align: right; }
   .tools-page .tools-table .tc-note { grid-area: note; margin-top: 0; font-size: 13.5px; }
 }
