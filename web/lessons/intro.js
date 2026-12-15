@@ -29,8 +29,8 @@ export default {
           ru: 'Это micro-qwen3: архитектура Qwen3, собранная заново. В ней {params} параметров, в {ratio} раз меньше, чем в самой маленькой Qwen3. Она пишет детские истории по трём вашим словам. Здесь ничего не нарисовано: каждое число считается прямо сейчас, на вашем компьютере.',
         },
         q4: {
-          en: 'This is micro-qwen4-UMoLT: a hybrid with experts, a memory of fixed size and loops, after the newest Qwen design. It has {params} parameters, but each token wakes only {active} of them. Nothing here is a mock-up: every number is computed right now, on your computer.',
-          ru: 'Это micro-qwen4-UMoLT: гибрид с экспертами, памятью постоянного размера и петлями, по образцу новейшей архитектуры Qwen. В нём {params} параметров, но каждый токен будит только {active} из них. Здесь ничего не нарисовано: каждое число считается прямо сейчас, на вашем компьютере.',
+          en: 'This is micro-qwen4-UMoLT, a hybrid after the newest Qwen4 design: experts and a memory of fixed size. The loops are added on top, Qwen has none. It has {params} parameters, but each token wakes only {active} of them. Nothing here is a mock-up: every number is computed right now, on your computer.',
+          ru: 'Это micro-qwen4-UMoLT, гибрид по образцу новейшей архитектуры Qwen4: эксперты и память постоянного размера. Петли добавлены сверху, в Qwen их нет. В нём {params} параметров, но каждый токен будит только {active} из них. Здесь ничего не нарисовано: каждое число считается прямо сейчас, на вашем компьютере.',
         },
       },
     },
