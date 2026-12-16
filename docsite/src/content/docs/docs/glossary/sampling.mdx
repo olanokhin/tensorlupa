@@ -3,8 +3,8 @@ title: Sampling
 description: How a language model picks one token from its probabilities, shown on a real weighted draw in micro-qwen3.
 ---
 
-**In one sentence:** sampling is how one token is chosen from the probabilities: a weighted random draw, shaped
-by temperature and top-k.
+**In one sentence:** sampling picks one token from the probabilities with a weighted random draw, shaped by
+temperature and top-k.
 
 ## How it works
 
@@ -21,8 +21,8 @@ always, and that is what makes stories different from each other.
 The random numbers come from a [seed](../seed/). The same seed and the same settings give the same draws, so the
 same story; a new seed gives new draws and a new story.
 
-**Greedy decoding** skips the draw and always takes the top token. It is fully predictable: one prompt, one
-story, whatever the seed. The price is variety, and small models that always take the favorite tend to repeat
+**Greedy decoding** skips the draw and always takes the top token. It is fully predictable and writes one
+story per prompt, whatever the seed. The price is variety, and small models that always take the favorite tend to repeat
 themselves. Sampling keeps some surprise in the text.
 
 ## A real draw
@@ -65,7 +65,7 @@ different story.
 ## In micro-qwen3
 
 The studio uses temperature 0.6, top-k 40 and [min-p](../min-p/) 0.02 by default. We measured temperature and
-top-k on 300 stories each, from orders the model had never seen: top-k barely matters from 20 up, because after
+top-k on 300 stories each, from orders the model had never seen. Top-k barely matters from 20 up, because after
 instruction tuning the real choice is among 3 to 5 tokens anyway. Temperature does matter, and 0.6 is the
 highest one at which invented words stay rare (see [temperature](../temperature/)).
 

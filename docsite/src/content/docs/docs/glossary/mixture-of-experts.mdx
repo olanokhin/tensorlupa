@@ -12,7 +12,7 @@ for every token and only the best few run; a shared expert runs always. micro-qw
 2. The **router**, one small table of weights, gives every expert a score. The scores are turned into
    probabilities that add up to 100%.
 3. The two experts with the highest probabilities are **picked**. Their two probabilities are rescaled to add up to
-   1 again: these are their **weights**.
+   1 again and become their **weights**.
 4. Each picked expert is a small MLP built as [SwiGLU](../swiglu/), with 192 neurons. Its output is multiplied by
    its weight.
 5. The **shared expert**, the same kind of MLP, runs at every token. Its output is multiplied by a **gate** from 0
@@ -39,7 +39,7 @@ weights are 0.87 and 0.13. This is what each one added to the score of ",":
 | 10 | 0.13 | +0.22 |
 | shared | gate 0.49 | +0.84 |
 
-Together that is 6.3 of the total score of 12.55: the experts of layer 4 are the biggest part of the decision.
+Together that is 6.3 of the total score of 12.55, so the experts of layer 4 make the biggest part of the decision.
 Read through the [logit lens](../logit-lens/), at this step expert 12 pushes ",", "of", "." and "and". It would be
 easy to call it a punctuation expert, but a wider measurement says no (see below). It runs on 18% of all tokens, no
 single token makes more than 4% of its work, and the token that follows it is a punctuation mark no more often than after
@@ -66,12 +66,12 @@ out to have a clear profile:
 | 5, expert 16 | her, his, 's, their, my: possessive words |
 
 Some tokens always go to the same expert: in layer 1 every "." goes to expert 8, every "little" to expert 6. Nobody
-told the model about word classes; the router learned to sort tokens by itself. Not every expert is that clear:
-some, like expert 12 of layer 4, take a bit of everything.
+told the model about word classes; the router learned to sort tokens by itself. Not every expert is that clear,
+and some, like expert 12 of layer 4, take a bit of everything.
 
 ## How evenly they work
 
-Over the story of 184 steps, every layer uses 23 or 24 of its experts. But the work is not split evenly: in
+Over the story of 184 steps, every layer uses 23 or 24 of its experts. But the work is not split evenly. In
 every layer the three most picked experts get 26% to 34% of all picks, where an even split would give them 12.5%.
 In layer 1 expert 1 is picked at 41 steps, expert 8 at 31 and expert 3 at 28. Training adds a small penalty for
 uneven routing, and some unevenness stays anyway.
@@ -84,7 +84,7 @@ The shared expert is not equally important everywhere either: its mean gate is 0
 
 In the Lab, the **Experts** tab shows the router of every layer at the current token: one row per layer, the
 brightness of a cell is the router probability, the two picked experts are outlined with their weight inside. On
-the right, what each running expert added to the score of the written token.
+the right is what each running expert added to the score of the written token.
 
 Below are the two picked experts of one layer as cards: their weight, the tokens they usually take (the measurement
 above) and the tokens their output pushes up at this step. Under the cards, the story so far is lit where the
@@ -95,8 +95,8 @@ expert above picks another. In the **Model** panel the experts plate of every la
 
 <a class="try-link" href="/studio?w=dragon,cookie,school&seed=278&s=60&m=q4&mode=lab" target="_blank" rel="noopener">Open this step in the studio</a>
 
-Open the **Experts** tab and click layer 1. One of its two experts is expert 6: see what it usually takes, then look
-at the story below and check where it ran. Then point at any other expert: its tooltip also says what it usually
+Open the **Experts** tab and click layer 1. One of its two experts is expert 6. See what it usually takes, then look
+at the story below and check where it ran. Then point at any other expert, and its tooltip also says what it usually
 takes.
 
 ## In micro-qwen4-UMoLT

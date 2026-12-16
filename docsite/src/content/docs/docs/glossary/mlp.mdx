@@ -3,13 +3,13 @@ title: MLP and neurons
 description: The second half of every transformer layer, its neurons, and what single neurons of micro-qwen3 push toward, with real numbers.
 ---
 
-**In one sentence:** the MLP is the second half of each layer: neurons that react to patterns and push certain
+**In one sentence:** the MLP is the second half of each layer, made of neurons that react to patterns and push certain
 next words up or down (336 per layer in micro-qwen3).
 
 ## What happens inside
 
 Every [transformer](../transformer/) layer has two halves. First [attention](../attention/) lets the
-[token](../token/) look back at earlier tokens. Then the MLP works on the token alone: it reads the token's
+[token](../token/) look back at earlier tokens. Then the MLP works on the token alone. It reads the token's
 [residual stream](../residual-stream/), thinks about it, and adds its answer back on top.
 
 The MLP in micro-qwen3 is built the same way as in Qwen3, a design called [SwiGLU](https://arxiv.org/abs/2002.05202). In plain words:
@@ -21,8 +21,8 @@ The MLP in micro-qwen3 is built the same way as in Qwen3, a design called [SwiGL
    A negative value writes the same direction backwards.
 
 So a neuron is a small detector with an opinion: "when I see this kind of situation, push the next word toward
-these tokens". You can read that opinion with the [logit lens](../logit-lens/): decode the neuron's direction as
-if it were the end of the model and see which tokens it favours.
+these tokens". You can read that opinion with the [logit lens](../logit-lens/) by decoding the neuron's direction as
+if it were the end of the model and seeing which tokens it favours.
 
 ## A real step
 
@@ -37,8 +37,8 @@ strongest neurons of two layers at that step, with the three tokens each one pus
 | 3 | 135 | −0.85 | *(away from)* way, ", sit |
 | 3 | 317 | +0.66 | day, the, rain |
 
-Two things stand out. Only a small part of each layer is busy: 25 of 336 neurons in layer 2 and 56 in layer 3
-fire at more than a tenth of the strongest one. And many neurons push word pieces like "'s", "op" or "ve" rather
+Only a small part of each layer is busy: 25 of 336 neurons in layer 2 and 56 in layer 3
+fire at more than a tenth of the strongest one. Many neurons also push word pieces like "'s", "op" or "ve" rather
 than whole words. In a model this small, one neuron rarely means one clear idea; the meaning comes from many of
 them adding up together with attention.
 

@@ -29,7 +29,7 @@ These are the same model scores at three temperatures, with top-k 40 and min-p 0
 | 1.2 | 21% | 17% | 9% | 7% | 4% |
 
 At 0.6 the model actually drew **eat**, the favorite, and the story continued with "eat cookies". At 0.2 only
-"eat" and "read" are left: the other candidates fall so far behind that [min-p](../min-p/) rules them out. At 1.2
+"eat" and "read" are left, because the other candidates fall so far behind that [min-p](../min-p/) rules them out. At 1.2
 the chances even out, and tokens outside the top five together take 41% of them, so odd words start to slip in.
 
 ## Where it is in the studio
@@ -64,10 +64,10 @@ penalty](../repetition-penalty/) on:
 | 1.0 | 99.9% | 13.7% | 77% | 0.833 |
 
 "Diversity" is the share of different four-word phrases across all 300 stories. 0.6 is the highest temperature
-at which invented words stay rare: one step up, at 0.7, four times as many stories have one, and at 1.0 it is
+at which invented words stay rare. One step up, at 0.7, four times as many stories have one, and at 1.0 it is
 every seventh story. Going down to 0.5 buys nothing and makes the stories more alike.
 
-Repetition used to be part of this choice: without the repetition penalty, 22% of stories loop at 0.5, 13% at 0.6
+Repetition used to be part of this choice. Without the repetition penalty, 22% of stories loop at 0.5, 13% at 0.6
 and none at 1.0. With the penalty on, loops stay at 0 to 1% at every temperature, so the choice now rests on
 invented words and diversity.
 
@@ -80,14 +80,14 @@ Below 1 it sharpens the choice, above 1 it flattens it.
 the most likely token". This is called greedy decoding, and the same prompt then always gives the same text.
 
 **Does a high temperature make the model more creative?** It makes rare tokens more likely, so the text surprises
-more and breaks more often. The model does not learn anything new from it.
+more and breaks more often, while the model's knowledge stays the same.
 
 **What temperature is best?** It depends on the model and the task. For micro-qwen3 it is 0.6, the highest at
 which invented words stay rare.
 
 ## A bit of history
 
-The name comes from statistical physics. Softmax with a temperature has the same form as the [Boltzmann distribution](https://en.wikipedia.org/wiki/Boltzmann_distribution), which describes how particles spread over energy states: at a high temperature all states become almost equally likely, at a low temperature the lowest-energy state wins. Language models borrowed both the formula and the word.
+The name comes from statistical physics. Softmax with a temperature has the same form as the [Boltzmann distribution](https://en.wikipedia.org/wiki/Boltzmann_distribution), which describes how particles spread over energy states. At a high temperature all states become almost equally likely, and at a low temperature the lowest-energy state wins. Language models borrowed both the formula and the word.
 
 ## Related
 

@@ -19,7 +19,7 @@ anything to the [residual stream](../residual-stream/). It works inside attentio
 
 1. A head's query is a list of 64 numbers. Split it into 32 pairs.
 2. Treat each pair as a point on a plane and turn it by an angle. The angle is the token's position multiplied by
-   the pair's own speed: the first pairs turn fast, the last ones very slowly.
+   the pair's own speed. The first pairs turn fast, the last ones very slowly.
 3. Do the same with every key.
 4. Compare query and key as usual.
 
@@ -34,12 +34,12 @@ The fast pairs tell near positions apart, the slow ones far positions, like the 
 - The values, the content that attention brings back, are not rotated. Position decides whom to look at, not what
   is taken.
 - The residual stream carries no position marks.
-- RoPE has no learned weights: the angles are fixed in advance.
+- RoPE has no learned weights, because the angles are fixed in advance.
 
 ## Where it is in the studio
 
 In the Lab, point at an attention plate in the **Model** panel. The line under the model lists the steps inside
-it: RoPE comes after [QK-norm](../qk-norm/) and right before the attention weights.
+it, and RoPE comes after [QK-norm](../qk-norm/) and right before the attention weights.
 
 <a class="try-link" href="/studio?w=dragon,cookie,school&seed=1111&s=60&q=8&mode=lab" target="_blank" rel="noopener">Open this step in the studio</a>
 

@@ -3,7 +3,7 @@ title: Gated DeltaNet
 description: How a Gated DeltaNet layer keeps a memory of fixed size instead of a cache of all tokens, how long each head of micro-qwen4-UMoLT remembers, and which tokens are still in its memory while it writes a story.
 ---
 
-**In one sentence:** Gated DeltaNet is a layer with a memory of fixed size instead of a cache of all tokens: at
+**In one sentence:** a Gated DeltaNet layer keeps a memory of fixed size instead of a cache of all tokens. At
 every token, part of the memory fades (decay) and the new token is written into it (β). Reading it costs the same at
 token 10 and at token 500.
 
@@ -19,12 +19,12 @@ token the head does four things:
    everything, at 0.2 it forgets most of what it had.
 2. **Look up.** The token makes a **key** and asks the table what it already stores under that key.
 3. **Correct.** The difference between the token's **value** and what the table returned is written back under the
-   key, with strength **β**, also from 0 to 1. This is the delta rule: the table learns only what it did not know.
+   key, with strength **β**, also from 0 to 1. Under this delta rule the table learns only what it did not know.
 4. **Read.** The token makes a **query** and reads the table with it. The result, normalized and passed through a
    gate, goes on to the [residual stream](../residual-stream/).
 
-Decay and β are not fixed: the layer computes them from the current token. So the model itself decides, token by
-token, when to keep and when to start over.
+The layer computes decay and β from the current token, so the model itself decides, token by token, when to keep
+and when to start over.
 
 ## A real step
 
@@ -37,7 +37,7 @@ The demo story so far: *"...a dragon. The dragon was big and scary. Tim was scar
 | 3 | 0.42, 0.41, 0.31 | 0.60, 0.95, 0.30 |
 | 4 | 0.32, 0.50, 0.56 | 0.92, 0.47, 0.78 |
 
-Heads differ a lot. Over the whole story, head 1 of layer 1 keeps on average 0.22 of its memory per token: it
+Heads differ a lot. Over the whole story, head 1 of layer 1 keeps on average 0.22 of its memory per token, so it
 remembers only the last few words. Head 3 of the same layer keeps 0.86, and head 1 of layer 4 keeps 0.94, so they
 hold on to much more of the text. Of all Gated DeltaNet heads, head 3 of layer 4 adds the most to the ",": +1.32 to
 its score.
@@ -62,7 +62,7 @@ layer 3 does the same at the same places.
 ## How long a head remembers
 
 The decay says how much a head keeps at one token. A clearer number is how many tokens it takes for half of a
-write to fade: with decay *a* that is the *n* where *a*<sup>*n*</sup> = 1/2. With 0.96 it is about 17 tokens, with
+write to fade. With decay *a*, that is the *n* where *a*<sup>*n*</sup> = 1/2. With 0.96 it is about 17 tokens, with
 0.5 just one. Taking the usual decay of each head over the demo story (the median):
 
 | Layer | Head 1 | Head 2 | Head 3 |
@@ -83,12 +83,12 @@ earlier token, how much of its write is still there. The studio rebuilds the tab
 the engine's own table to 7 decimal places.
 
 At "scared", head 1 of layer 4, the one with a memory of about 19 tokens, still holds "was" at 48% of a full write,
-"Tim" at 33% and "scared" at 32%. From the two sentences before, it holds mostly their full stops, at 31% and 29%: the
+"Tim" at 33% and "scared" at 32%. From the two sentences before, it holds mostly their full stops, at 31% and 29%, so the
 border of a sentence stays longer than its words. Head 1 of layer 1, with a memory under one token, holds only
 "scared" at 25% and "was" at 9%; everything before is gone.
 
 These shares say what is stored, not what the model uses. A write that is still in the table does not mean the
-model can recall that token: whether a later query reads it out is another question, and the share says nothing
+model can recall that token. Whether a later query reads it out is another question, and the share says nothing
 about it.
 
 ## Fixed size
@@ -100,7 +100,7 @@ The attention layer of the same model keeps 128 numbers per token: a key and a v
 61 that is already 7,808 numbers, and at 512 tokens 65,536. The cost of reading grows with it. In Gated DeltaNet
 both stay the same.
 
-The price: a table of fixed size cannot hold everything exactly. That is why two of the five layers of the model
+But a table of fixed size cannot hold everything exactly. That is why two of the five layers of the model
 stay attention.
 
 ## Where it is in the studio

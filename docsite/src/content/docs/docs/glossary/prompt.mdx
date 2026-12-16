@@ -20,8 +20,8 @@ Write a short story. Use the words: dragon, cookie, school.<|im_end|>
 - `<|im_start|>user` and `<|im_end|>` mark where the request begins and ends.
 - `<|im_start|>assistant` says "now it is your turn to answer". Right after it, the model writes its first token.
 
-These markers are special tokens. The model learned what they mean during [instruction tuning](../instruct/):
-after "assistant", write an answer that follows the request.
+These markers are special tokens. During [instruction tuning](../instruct/) the model learned that after
+"assistant" it should write an answer that follows the request.
 
 For micro-qwen3 this prompt is 29 tokens long. Notice that some ordinary words take several pieces here:
 "Write" is `[W][r][ite]` and "user" is `[us][er]`, because they are rare in children's stories.
@@ -29,7 +29,7 @@ For micro-qwen3 this prompt is 29 tokens long. Notice that some ordinary words t
 ## The model reads the prompt the same way it writes
 
 There is no separate "reading mode". The prompt goes through the same layers, one token after another, exactly as
-the model's own words do later. The only difference: for prompt tokens the next token is already known, so
+the model's own words do later. The only difference is that for prompt tokens the next token is already known, so
 nothing is drawn. The studio shows these steps too; scroll the player back to the start to see the model "read".
 
 ## Where it is in the studio

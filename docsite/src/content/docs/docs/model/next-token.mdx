@@ -8,13 +8,13 @@ time, while a Markov chain built from the same stories guesses 42%.
 
 ## The question
 
-A [language model](../../glossary/language-model/) does one thing: it scores every [token](../../glossary/token/) it
-knows as the possible next piece of text. A simple way to ask how good it is: take a story the model has never
-seen, stop at every position, and check whether the model's favorite token is the one the author actually wrote.
+A [language model](../../glossary/language-model/) scores every [token](../../glossary/token/) it knows as the
+possible next piece of text. A simple test of how good it is takes a story the model has never seen, stops at every
+position and checks whether the model's favorite token is the one the author actually wrote.
 This share is called **top-1 accuracy**.
 
-A number alone says little. 52% could be excellent or poor. So the model gets a rival that needs no neural network
-at all: a table of counts.
+On its own, 52% could be excellent or poor. So the model gets a rival that needs no neural network at all, a table
+of counts.
 
 ## The rival: a Markov chain
 
@@ -23,7 +23,7 @@ was trained on. For every three tokens in a row, it remembers which token most o
 at the last three tokens of the story and answers with the most frequent continuation. When those three tokens never
 occurred in training, it falls back to the last two, and then to the last one.
 
-This is a Markov chain: the next step depends only on a few steps right before it. It knows nothing about who the
+This is a Markov chain. Its next step depends only on a few steps right before it. It knows nothing about who the
 story is about or what happened a paragraph ago.
 
 ## The result
@@ -36,8 +36,8 @@ saw during training.
 | Markov chain (4-gram table) | the last 3 tokens | 42.1% |
 | **micro-qwen3, 8-bit weights** | up to 255 previous tokens | **51.7%** |
 
-The model wins by about 10 points: a quarter more right guesses. The difference is not in the easy places: after
-"Once upon a" both say "time". It is in the places where three tokens are not enough.
+The model wins by about 10 points, which means a quarter more right guesses. In the easy places there is no
+difference, and after "Once upon a" both say "time". The gap comes from the places where three tokens are not enough.
 
 ## Where the extra 10 points come from
 
@@ -73,15 +73,15 @@ After "there was a little", "girl", "boy", "dog" and "bunny" are all correct. Th
 predictor, a person included, misses the others. Top-1 accuracy counts a perfectly good alternative as a miss, so
 it always stays well below 100%, for small and large models alike.
 
-A measure that accounts for this is **perplexity**: the number of equally likely options the model is, on average,
-choosing between. On held-out TinyStories the base micro-qwen3 has a perplexity of about 6.5. At every step it is
+**Perplexity** accounts for this. It is the number of equally likely options the model is, on average, choosing
+between. On held-out TinyStories the base micro-qwen3 has a perplexity of about 6.5. At every step it is
 weighing roughly six or seven equally likely tokens out of 4,096. The same idea in bits is
 [entropy](../../glossary/entropy/).
 
 ## Where it is in the studio
 
 The **model menu** (the model name at the left of the top bar) shows the 52% against 42% and links here. To see
-the comparison at a real step, open a story in **Completion** mode and look at the **Logits** card: it lists the
+the comparison at a real step, open a story in **Completion** mode and look at the **Logits** card, which lists the
 model's candidates for the next token with their probabilities.
 
 ## Try it
@@ -91,14 +91,14 @@ model's candidates for the next token with their probabilities.
 <a class="try-link" href="/studio?p=Once%20upon%20a%20time%2C%20there%20was%20a%20little%20boy%20named%20Tom.%20He%20had%20a%20red%20ball.%20One%20day%2C%20Tom%20lost%20his&seed=1&t=1&s=24&q=8&mode=lab" target="_blank" rel="noopener">Open "Tom lost his"</a>
 
 The links set the [temperature](../../glossary/temperature/) to 1, so the studio shows the model's own
-probabilities. They come out a few points higher than in the tables above ("she" 73%, "ball" 65%): the studio
+probabilities. They come out a few points higher than in the tables above ("she" 73%, "ball" 65%), because the studio
 cuts the unlikely tail with [top-k](../../glossary/top-k/) and [min-p](../../glossary/min-p/) and shares the tail's
 probability among the candidates that remain.
 
 ## The table still works in the studio
 
 The same counts, kept for the token phrases that occur at least 50 times (about 2.3 MB), drive the studio's
-[repetition penalty](../../glossary/repetition-penalty/): when the model is about to repeat a phrase that is rare in
+[repetition penalty](../../glossary/repetition-penalty/). When the model is about to repeat a phrase that is rare in
 real stories, the table flags it. The model writes the stories; the Markov chain only says
 which repeats are natural.
 
@@ -107,7 +107,7 @@ which repeats are natural.
 On 23 January 1913, Andrey Markov presented a study at the Academy of Sciences in St. Petersburg. He had
 taken 20,000 letters of Pushkin's *Eugene Onegin*, the whole first chapter and sixteen stanzas of the second, and
 counted by hand how vowels and consonants follow one another. It was the first application of what we now call a
-Markov chain: the next symbol depends on the one before it.
+Markov chain, in which the next symbol depends on the one before it.
 
 In 1948 [Claude Shannon](https://ieeexplore.ieee.org/document/6773024) used the same idea to imitate English,
 letter by letter and word by word. In 2003 [Yoshua Bengio and colleagues](https://www.jmlr.org/papers/volume3/bengio03a/bengio03a.pdf)

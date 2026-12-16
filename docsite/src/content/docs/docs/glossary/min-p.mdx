@@ -10,7 +10,7 @@ description: How min-p cuts the long tail of unlikely tokens relative to the fav
 
 [Top-k](../top-k/) keeps the 40 most likely [tokens](../token/) at every step. When the model is sure, most of
 those 40 have almost no chance, but "almost no" is not zero. Over a long story the draw sometimes lands there, and
-a tiny model rarely recovers from such a slip: it glues the odd piece into a word that does not exist.
+a tiny model rarely recovers from such a slip and glues the odd piece into a word that does not exist.
 
 ## A real slip
 
@@ -32,12 +32,12 @@ With min-p 0.02, " B" is out of the draw at this step, together with everything 
 
 The cut follows the model's confidence. When the favorite has 90%, min-p 0.02 removes everything under 1.8%. When
 the model hesitates and the favorite has only 20%, it removes only tokens under 0.4%, and the real alternatives
-stay. At temperature 0.6 micro-qwen3 is usually sure: on a typical story min-p 0.02 rules out about 36 of the 40
+stay. At temperature 0.6 micro-qwen3 is usually sure, so on a typical story min-p 0.02 rules out about 36 of the 40
 top-k candidates per step, almost all of them with chances far below one percent.
 
 ## Min-p or top-p
 
-[Top-p](https://arxiv.org/abs/1904.09751) (nucleus sampling) is the better-known way to cut the tail: keep the
+[Top-p](https://arxiv.org/abs/1904.09751) (nucleus sampling) is the better-known way to cut the tail. It keeps the
 most likely tokens until their chances add up to, say, 95%. We measured both on 300 stories (100 orders the model
 had never seen, 3 seeds each), with the default 8-bit weights and the [repetition
 penalty](../repetition-penalty/) on:
@@ -52,13 +52,13 @@ penalty](../repetition-penalty/) on:
 | top-p 0.9 | 3.3% | 1% | 88% | 0.717 |
 
 "Diversity" is the share of different four-word phrases across all 300 stories. On the 4-bit weights the effect is
-larger: stories with an invented word drop from 6.7% to 3.0% with min-p 0.02.
+larger, and min-p 0.02 cuts stories with an invented word from 6.7% to 3.0%.
 
 At the same strength min-p 0.02 and top-p 0.95 are a tie. The studio uses min-p because its rule fits in one
 sentence and its line on the **Logits** panel sits at a fixed distance from the favorite, while the top-p line jumps
 from step to step with the shape of the chances.
 
-One more thing the measurement showed: cutting the tail without a repetition penalty makes loops more common
+The measurement also showed that cutting the tail without a repetition penalty makes loops more common
 (on 100 held-out orders, looping stories 9% → 13% at min-p 0.02, 23% at min-p 0.1), because the model takes its favorite more often, and
 the favorite is often the repeat. With the penalty on, loops stay at 1 to 2%.
 

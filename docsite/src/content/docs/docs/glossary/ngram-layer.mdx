@@ -13,26 +13,26 @@ took it out; this page explains what it is and why.
 ## How it works
 
 1. Take the current token and the one or two before it: a 2-gram or a 3-gram.
-2. Turn the sequence into a row number with a **hash**: the token ids are multiplied by fixed odd numbers, combined
-   and divided by the table size; the remainder is the row. There are far more possible sequences than rows, so
+2. Turn the sequence into a row number with a **hash**. The token ids are multiplied by fixed odd numbers, combined
+   and divided by the table size, and the remainder is the row. There are far more possible sequences than rows, so
    two sequences can land on the same row. Several hash functions, each with its own table, make it unlikely that
    two sequences collide in all of them.
 3. Read those rows. A row is a short vector, learned in training like any weight.
 4. Project the rows to the width of the stream, let a gate decide how much of them the token needs, and add the
    result to the stream before the layer.
 
-Reading a row costs almost nothing: there is no multiplication by a big matrix, only a lookup. The price is memory:
-the tables are by far the biggest part of the model.
+Reading a row costs almost nothing, because there is no multiplication by a big matrix, only a lookup. The price is
+paid in memory, since the tables are by far the biggest part of the model.
 
 ## The Markov chain inside
 
 In 1913 Andrey Markov counted, by hand, how vowels and consonants follow one another in Pushkin's *Eugene Onegin*.
-Since then a table that predicts the next step from the few steps before it is called a Markov chain. The studio still uses one: micro-qwen3
+Since then a table that predicts the next step from the few steps before it is called a Markov chain. The studio still uses one. micro-qwen3
 was measured against a 4-token Markov chain in
 [How well it guesses the next token](../../model/next-token/), and its
 [repetition penalty](../repetition-penalty/) reads a table of 4-token phrases from the training stories.
 
-An n-gram layer is addressed the same way: by the last few tokens and nothing else. The difference is what the
+An n-gram layer is addressed the same way, by the last few tokens and nothing else. The difference is what the
 table holds.
 
 | | Markov chain | n-gram layer |
@@ -84,18 +84,17 @@ The layer led by about 0.005 while the learning rate was high. When the learning
 lead melted, and from 450M tokens on the model without the layer was ahead. The difference at the end, 0.0006, is
 noise.
 
-The tables speed up early training: the statistics of short phrases are there from the start, while the network
+The tables speed up early training, because the statistics of short phrases are there from the start, while the network
 has to learn them. Given enough text, the network learns the same on its own. At 120M tokens the grid ended just
 when the tables were still ahead, so it overrated them. A later check with the final, smaller Gated DeltaNet heads
 showed no gain even at 120M: 0.4716 with the tables against 0.4707 without.
 
-So the layer was taken out: the same quality, 6.3 MB of flash free, 0.8% faster on the board. The lesson stayed
-with the project: a gain from anything that speeds up early training is checked on the full corpus before it is
-kept. The [loops](../loop-memory/) passed that check, and stayed.
+So the layer was taken out: the same quality, 6.3 MB of flash free, 0.8% faster on the board. Since then, the
+project checks a gain from anything that speeds up early training on the full corpus before keeping it. The [loops](../loop-memory/) passed that check, and stayed.
 
 ## Where it is in the studio
 
-Nowhere: neither model has this layer. The closest thing you can see is micro-qwen3's
+Nowhere, because neither model has this layer. The closest thing you can see is micro-qwen3's
 [repetition penalty](../repetition-penalty/), which reads a counted table of phrases next to the model.
 
 ## Related

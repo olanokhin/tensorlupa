@@ -15,7 +15,7 @@ the last, and its weights would have to work for both.
 
 ## How it works
 
-1. Square the numbers, take their mean, take the square root. This is the root mean square, the "RMS": one number
+1. Square the numbers, take their mean, take the square root. This is the root mean square, the "RMS", a single number
    that says how loud the list is.
 2. Divide every number by it. Now the list has loudness 1, whatever it was before.
 3. Multiply every number by its own learned weight, so the model can still make some positions matter more.
@@ -57,7 +57,7 @@ happens inside that plate, and RMSNorm is its first step.
 ## In micro-qwen3
 
 - Seven RMSNorms over the stream: two per layer and one before the output, each with 112 learned weights.
-- Two more per layer inside attention, for queries and keys: see [QK-norm](../qk-norm/).
+- Two more per layer inside attention, for queries and keys (see [QK-norm](../qk-norm/)).
 - The same placement as in Qwen3.
 
 ## A bit of history

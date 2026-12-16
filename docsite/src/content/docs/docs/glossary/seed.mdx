@@ -3,13 +3,13 @@ title: Seed
 description: What the seed does in text generation, and why the same seed and settings give exactly the same story.
 ---
 
-**In one sentence:** the seed is the number that fixes the random draws; the same seed and the same settings give
+**In one sentence:** the seed is the number that fixes the random draws, so the same seed and the same settings give
 exactly the same story.
 
 ## How it works
 
 At every step the model ends with chances for its candidate tokens, and one token is drawn at random (see
-[sampling](../sampling/)). A computer does not have true randomness for this. It uses a pseudo-random generator: a
+[sampling](../sampling/)). A computer does not have true randomness for this. It uses a pseudo-random generator, a
 small formula that turns a starting number into a long row of numbers that look random. That starting number is
 the seed.
 
@@ -39,7 +39,7 @@ ways at the first steps where the draw has real options.
 ![The seed slider in the Sampling card and the dice button next to Generate](../../../../assets/seed-studio.webp)
 
 - The **seed** slider in the **Sampling** card goes from 1 to 99,999. Moving it rewrites the story at once.
-- The **dice** button next to Generate picks a new random seed: "another story" with the same words and settings.
+- The **dice** button next to Generate picks a new random seed, which gives "another story" with the same words and settings.
 - The seed is part of every shared link, which is why a link opens exactly the same story for someone else.
 
 ## Try it
@@ -54,14 +54,14 @@ The demo uses seed 1111. We picked it by generating the demo order with 1,500 se
 all three words, end on their own and barely repeat, and then reading the best of them. The studio and the ESP32-S3
 firmware use the same small xorshift generator, so a seed gives the same draws in both.
 
-Because the seed is fixed, every other setting can be compared fairly: move [temperature](../temperature/) or
+Because the seed is fixed, every other setting can be compared fairly. Move [temperature](../temperature/) or
 [top-k](../top-k/) with the same seed, and every change you see comes from that setting, not from luck.
 
 ## A bit of history
 
-Pseudo-random generators are as old as computing itself: early computers already produced "random" numbers from
-formulas, because a fixed formula can be repeated exactly. That repeatability is what makes a seed useful in
-machine learning: the same seed reproduces the same experiment.
+Pseudo-random generators are as old as computing itself. Early computers already produced "random" numbers from
+formulas, because a fixed formula can be repeated exactly. That repeatability makes a seed useful in
+machine learning, because the same seed reproduces the same experiment.
 
 ## Related
 

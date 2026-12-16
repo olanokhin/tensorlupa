@@ -7,7 +7,7 @@ description: The architecture card of micro-qwen4-UMoLT, the second model of the
 million parameters, with one part of Qwen taken out (the n-gram layer) and one part that Qwen does not have put in (the
 U-MoLT loops).
 
-This page is about how the model is built. What it can do, how to try it and how to put it on a board: [the micro-qwen4-UMoLT page](/models/micro-qwen4-umolt).
+This page is about how the model is built. What it can do, how to try it and how to put it on a board is described on [the micro-qwen4-UMoLT page](/models/micro-qwen4-umolt).
 
 The original is [Qwen3.8-Flash-Next](https://huggingface.co/Qwen/Qwen3.8-Flash-Next). Its code is in the Hugging
 Face transformers library as the experimental Qwen4, hence the 4 in our name. The loops come from a separate
@@ -40,10 +40,10 @@ the name the model could pass for a small copy of Qwen, and it is not one.
      updated at every token;
    - layer 2 mixes with [attention](../../glossary/attention/) over all earlier tokens; for them it reads keys and
      values made from their loop memory (step 3), and for the current token, keys and values from its own stream.
-3. **The loop memory.** After layer 3 the stream is normalized and stored: this is the token's
+3. **The loop memory.** After layer 3 the stream is normalized and stored as the token's
    [loop memory](../../glossary/loop-memory/).
 4. **The decoder, layers 4 and 5.** Layer 4 is one more Gated DeltaNet layer. Layer 5 does not look at the stream
-   of the earlier tokens: its attention reads their loop memories. Together with layer 2 this is the second pass
+   of the earlier tokens. Its attention reads their loop memories instead. Together with layer 2 this is the second pass
      of the loop, done while the token goes through the layers only once. In training the model runs each text through the loop twice; how the
    passes differ is shown in [loop memory](../../glossary/loop-memory/).
 5. A last [RMSNorm](../../glossary/rmsnorm/), then the output layer, the embedding table read the other way, gives
@@ -71,15 +71,15 @@ the name the model could pass for a small copy of Qwen, and it is not one.
 | context | 262,144 tokens | 512 tokens | shrunk |
 | parameters | 125B, 6B per token, plus 51B in the n-gram tables | 15.2M, about 3M per token | |
 
-Most rows say "tested": the size or the variant was chosen by a grid of training runs, not copied. The full trail
+Most rows say "tested", which means the size or the variant was chosen by a grid of training runs, not copied. The full trail
 is in [How micro-qwen4-UMoLT was made](../how-micro-qwen4-was-made/).
 
 ## Taken out: the n-gram layer
 
 Qwen3.8-Flash-Next has a layer that looks at the last two and three tokens and fetches ready vectors for them from
-huge tables. We built the same layer, small enough for the board's flash, and tested it. At 120M tokens it helped;
-on the full 514M tokens the gain was gone: 0.4270 bits per byte with the layer against 0.4264 without. The model
-is simpler without it and keeps 6.3 MB of flash free. The whole story: [N-gram layer](../../glossary/ngram-layer/).
+huge tables. We built the same layer, small enough for the board's flash, and tested it. At 120M tokens it helped,
+but on the full 514M tokens the gain was gone. With the layer the model reached 0.4270 bits per byte, without it
+0.4264. The model is simpler without it and keeps 6.3 MB of flash free. The whole story is in [N-gram layer](../../glossary/ngram-layer/).
 
 ## Put in: the U-MoLT loops
 
@@ -96,13 +96,13 @@ lower is better:
 | U-MoLT 4+1: 4 layers, then 1 reading layer | G G G A + C | 0.4690 | −0.4% |
 | **U-MoLT 3+2: 3 layers, then 2** | **G A G + G C** | **0.4633** | **−1.6%** |
 
-G is Gated DeltaNet, A attention, C the layer that reads only the loop memory. The second row is there to show
+G is Gated DeltaNet, A attention, C the layer that reads only the loop memory. The second row shows
 that the gain of 3+2 comes from the loop and not from moving attention to layer 2: moved without a loop, it only
 hurts.
 
-U-MoLT 3+2 then went through the full 514M tokens against the base: 0.4201 against 0.4264, 1.5% better, and the
-lead held to the end. The price: 5.8% of the speed on the board (35.7 against 37.9 tokens per second, one core, Wi-Fi off, before QAT) and training
-1.9 times slower. How the memory works and how to see it in the studio: [Loop memory](../../glossary/loop-memory/).
+U-MoLT 3+2 then went through the full 514M tokens against the base and kept its lead to the end, 0.4201 against
+0.4264, 1.5% better. It costs 5.8% of the speed on the board (35.7 against 37.9 tokens per second, one core, Wi-Fi off, before QAT) and makes training
+1.9 times slower. [Loop memory](../../glossary/loop-memory/) explains how the memory works and how to see it in the studio.
 
 <a class="try-link" href="/studio?w=dragon,cookie,school&seed=278&s=51&m=q4&mode=lab" target="_blank" rel="noopener">Open micro-qwen4-UMoLT in the studio</a>
 

@@ -39,7 +39,7 @@ You can decode the stream in the middle of the model as if it were the end. This
 | layer 3 (the output) | **,** 88.1%, **there** 11.7% |
 
 Right after the embedding the stream only "knows" the word it is: time. After the first layer it is still about
-that word, but unsure: "time" keeps only 16.3%. The second layer brings in the context, and the two real candidates
+that word, but unsure, and "time" keeps only 16.3%. The second layer brings in the context, and the two real candidates
 appear: a comma or "there". The third layer sharpens the choice. In the story the model wrote the comma.
 
 Layers do not always build the guess gradually. After *"Once upon"* the stream after layer 2 points to "night"
@@ -51,7 +51,7 @@ Layers do not always build the guess gradually. After *"Once upon"* the stream a
 
 The **Model** panel draws the whole pipeline in 3D. The token enters on the left as the embedding plate, passes
 the plates of three layers, and the prediction leaves on the right. The line above the model keeps the score of
-the written token: it reads "score, +attention, score, +MLP, score" for each layer. In the Lab
+the written token and reads "score, +attention, score, +MLP, score" for each layer. In the Lab
 you can click any plate to see its values and what the model would say at that point.
 
 ## Try it
