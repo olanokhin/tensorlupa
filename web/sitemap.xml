@@ -1,40 +1,40 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- лендинг, студия, /flash, страницы моделей, связь, поддержка, автор и сравнение инструментов на двух языках; страницы Docs — в /sitemap-index.xml (собирает Astro) -->
+<!-- lastmod: дата последней правки страницы или её текстов в i18n; лендинг, студия, /flash, страницы моделей, связь, поддержка, автор и сравнение инструментов на двух языках; страницы Docs — в /sitemap-index.xml (собирает Astro) -->
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
-  <url><loc>https://tensorlupa.com/</loc><changefreq>weekly</changefreq><priority>1.0</priority>
+  <url><loc>https://tensorlupa.com/</loc><lastmod>2026-12-17</lastmod><changefreq>weekly</changefreq><priority>1.0</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://tensorlupa.com/"/><xhtml:link rel="alternate" hreflang="ru" href="https://tensorlupa.com/ru/"/></url>
-  <url><loc>https://tensorlupa.com/ru/</loc><changefreq>weekly</changefreq><priority>0.9</priority>
+  <url><loc>https://tensorlupa.com/ru/</loc><lastmod>2026-12-17</lastmod><changefreq>weekly</changefreq><priority>0.9</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://tensorlupa.com/"/><xhtml:link rel="alternate" hreflang="ru" href="https://tensorlupa.com/ru/"/></url>
-  <url><loc>https://tensorlupa.com/studio</loc><changefreq>weekly</changefreq><priority>0.8</priority>
+  <url><loc>https://tensorlupa.com/studio</loc><lastmod>2026-12-15</lastmod><changefreq>weekly</changefreq><priority>0.8</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://tensorlupa.com/studio"/><xhtml:link rel="alternate" hreflang="ru" href="https://tensorlupa.com/ru/studio"/></url>
-  <url><loc>https://tensorlupa.com/ru/studio</loc><changefreq>weekly</changefreq><priority>0.7</priority>
+  <url><loc>https://tensorlupa.com/ru/studio</loc><lastmod>2026-12-15</lastmod><changefreq>weekly</changefreq><priority>0.7</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://tensorlupa.com/studio"/><xhtml:link rel="alternate" hreflang="ru" href="https://tensorlupa.com/ru/studio"/></url>
-  <url><loc>https://tensorlupa.com/flash</loc><changefreq>monthly</changefreq><priority>0.6</priority>
+  <url><loc>https://tensorlupa.com/flash</loc><lastmod>2026-12-17</lastmod><changefreq>monthly</changefreq><priority>0.6</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://tensorlupa.com/flash"/><xhtml:link rel="alternate" hreflang="ru" href="https://tensorlupa.com/ru/flash"/></url>
-  <url><loc>https://tensorlupa.com/ru/flash</loc><changefreq>monthly</changefreq><priority>0.5</priority>
+  <url><loc>https://tensorlupa.com/ru/flash</loc><lastmod>2026-12-17</lastmod><changefreq>monthly</changefreq><priority>0.5</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://tensorlupa.com/flash"/><xhtml:link rel="alternate" hreflang="ru" href="https://tensorlupa.com/ru/flash"/></url>
-  <url><loc>https://tensorlupa.com/models/micro-qwen3</loc><changefreq>monthly</changefreq><priority>0.7</priority>
+  <url><loc>https://tensorlupa.com/models/micro-qwen3</loc><lastmod>2026-12-17</lastmod><changefreq>monthly</changefreq><priority>0.7</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://tensorlupa.com/models/micro-qwen3"/><xhtml:link rel="alternate" hreflang="ru" href="https://tensorlupa.com/ru/models/micro-qwen3"/></url>
-  <url><loc>https://tensorlupa.com/ru/models/micro-qwen3</loc><changefreq>monthly</changefreq><priority>0.6</priority>
+  <url><loc>https://tensorlupa.com/ru/models/micro-qwen3</loc><lastmod>2026-12-17</lastmod><changefreq>monthly</changefreq><priority>0.6</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://tensorlupa.com/models/micro-qwen3"/><xhtml:link rel="alternate" hreflang="ru" href="https://tensorlupa.com/ru/models/micro-qwen3"/></url>
-  <url><loc>https://tensorlupa.com/models/micro-qwen4-umolt</loc><changefreq>monthly</changefreq><priority>0.7</priority>
+  <url><loc>https://tensorlupa.com/models/micro-qwen4-umolt</loc><lastmod>2026-12-17</lastmod><changefreq>monthly</changefreq><priority>0.7</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://tensorlupa.com/models/micro-qwen4-umolt"/><xhtml:link rel="alternate" hreflang="ru" href="https://tensorlupa.com/ru/models/micro-qwen4-umolt"/></url>
-  <url><loc>https://tensorlupa.com/ru/models/micro-qwen4-umolt</loc><changefreq>monthly</changefreq><priority>0.6</priority>
+  <url><loc>https://tensorlupa.com/ru/models/micro-qwen4-umolt</loc><lastmod>2026-12-17</lastmod><changefreq>monthly</changefreq><priority>0.6</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://tensorlupa.com/models/micro-qwen4-umolt"/><xhtml:link rel="alternate" hreflang="ru" href="https://tensorlupa.com/ru/models/micro-qwen4-umolt"/></url>
-  <url><loc>https://tensorlupa.com/contact</loc><changefreq>monthly</changefreq><priority>0.3</priority>
+  <url><loc>https://tensorlupa.com/contact</loc><lastmod>2026-12-15</lastmod><changefreq>monthly</changefreq><priority>0.3</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://tensorlupa.com/contact"/><xhtml:link rel="alternate" hreflang="ru" href="https://tensorlupa.com/ru/contact"/></url>
-  <url><loc>https://tensorlupa.com/ru/contact</loc><changefreq>monthly</changefreq><priority>0.3</priority>
+  <url><loc>https://tensorlupa.com/ru/contact</loc><lastmod>2026-12-15</lastmod><changefreq>monthly</changefreq><priority>0.3</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://tensorlupa.com/contact"/><xhtml:link rel="alternate" hreflang="ru" href="https://tensorlupa.com/ru/contact"/></url>
-  <url><loc>https://tensorlupa.com/support</loc><changefreq>monthly</changefreq><priority>0.3</priority>
+  <url><loc>https://tensorlupa.com/support</loc><lastmod>2026-12-15</lastmod><changefreq>monthly</changefreq><priority>0.3</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://tensorlupa.com/support"/><xhtml:link rel="alternate" hreflang="ru" href="https://tensorlupa.com/ru/support"/></url>
-  <url><loc>https://tensorlupa.com/ru/support</loc><changefreq>monthly</changefreq><priority>0.3</priority>
+  <url><loc>https://tensorlupa.com/ru/support</loc><lastmod>2026-12-15</lastmod><changefreq>monthly</changefreq><priority>0.3</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://tensorlupa.com/support"/><xhtml:link rel="alternate" hreflang="ru" href="https://tensorlupa.com/ru/support"/></url>
-  <url><loc>https://tensorlupa.com/author</loc><changefreq>monthly</changefreq><priority>0.5</priority>
+  <url><loc>https://tensorlupa.com/author</loc><lastmod>2026-12-15</lastmod><changefreq>monthly</changefreq><priority>0.5</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://tensorlupa.com/author"/><xhtml:link rel="alternate" hreflang="ru" href="https://tensorlupa.com/ru/author"/></url>
-  <url><loc>https://tensorlupa.com/ru/author</loc><changefreq>monthly</changefreq><priority>0.5</priority>
+  <url><loc>https://tensorlupa.com/ru/author</loc><lastmod>2026-12-15</lastmod><changefreq>monthly</changefreq><priority>0.5</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://tensorlupa.com/author"/><xhtml:link rel="alternate" hreflang="ru" href="https://tensorlupa.com/ru/author"/></url>
-  <url><loc>https://tensorlupa.com/llm-visualization-tools</loc><changefreq>monthly</changefreq><priority>0.6</priority>
+  <url><loc>https://tensorlupa.com/llm-visualization-tools</loc><lastmod>2026-12-15</lastmod><changefreq>monthly</changefreq><priority>0.6</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://tensorlupa.com/llm-visualization-tools"/><xhtml:link rel="alternate" hreflang="ru" href="https://tensorlupa.com/ru/llm-visualization-tools"/></url>
-  <url><loc>https://tensorlupa.com/ru/llm-visualization-tools</loc><changefreq>monthly</changefreq><priority>0.6</priority>
+  <url><loc>https://tensorlupa.com/ru/llm-visualization-tools</loc><lastmod>2026-12-15</lastmod><changefreq>monthly</changefreq><priority>0.6</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://tensorlupa.com/llm-visualization-tools"/><xhtml:link rel="alternate" hreflang="ru" href="https://tensorlupa.com/ru/llm-visualization-tools"/></url>
 </urlset>

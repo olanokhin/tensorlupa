@@ -104,7 +104,7 @@ How many tokens back the model can look.
 
 A short story fits in 256 tokens, and the model barely uses distant context anyway.
 
-## Data
+## Data: why TinyStories
 
 <ul class="tr-branches">
 <li><span class="tr-name">web text, 1.06 billion tokens</span><span class="tr-val">1.567</span><span class="tr-note">scored on web text; too hard for a million parameters</span></li>
@@ -174,7 +174,7 @@ model, 100 MB of further training for the trained variants.
 For each row of weights, the search tries 25 clipping levels and keeps the one with the smallest error. Inside
 QAT, the model learns weights that survive that rounding.
 
-## Training
+## Training a language model from scratch
 
 <ul class="tr-branches">
 <li class="tr-win"><span class="tr-name">pretraining from scratch on TinyStories V2</span><span class="tr-val">124M tokens</span><span class="tr-note">next-token prediction</span></li>
