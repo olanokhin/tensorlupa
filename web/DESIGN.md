@@ -284,11 +284,52 @@ same dark background, glass and type as the studio, with one wide text column.
 - **Forms** (`.cf`): fields are dark and inset like the studio's fields, 16px type so iOS does not zoom, the label
   above the field, "optional" in a dim small note. One primary button; the status line to its right says what
   happened in plain words (amber for done, red for an error). A hidden trap field (`.cf-trap`) catches bots.
-- **Home** answers one question per section: what this is (first screen), what it looks like (the live trace,
-  the video), which model (`.plan-cards`: the two models as cards side by side, like pricing plans, rows aligned with subgrid, stacked on a phone, in plain words, the technical terms underlined; no board speed here, it lives on the model pages, where it is not read as a ranking), which way in (`.path-grid`: studio, Colab, board), common questions
-  (`.faq`), who made it (`.author`). One white primary button per screen, always the same target action ("Try it with your own
-  words": the studio with a ready order); everything else is `.btn-ghost` or an arrow link (`.chain-link`, `↗`
-  outside the site, `→` inside). Details of a model live on its page, not on the home page.
+- **Home** (rebuilt in December 2026 for strangers from social networks) follows the visitor's questions in this
+  order: what this is, who offers it, why me, why now. Inverted pyramid: the first screen says everything that matters
+  (what it is, what the visitor gets, that it is free), later screens only unfold it. One target action on the whole
+  page: get the first story and continue with it in the studio. The white button to the story the hero wrote (`a[data-story]`) stands only in three places: the hero, after "What
+  you get" and the final offer. Its label fits the place (`lp.go.hero`, `lp.go.gain`, `lp.go.end`). Sections that end
+  in their own actions (the author block with its links and coffee, the model cards with "Try it" and "About", the
+  recipe cards) carry no extra white button: the same button after every screen nags.
+  - **First screen** (`.lp-hero`): one centred column with as little text as possible. The H1 carries the target
+    query ("LLM visualization", «визуализация работы нейросети»), one line of lede, then the one thing people
+    remember: the live card (`.lp-live`) where the model writes the opening of a story, two sentences in a large mono
+    type, with the candidates of the chosen word in one row under a rule (`.lp-cands`: one chip per word, its fill is the probability, amber for the chosen word, lilac for the rest). Then one line of reveal
+    (`.lp-status`: "Nobody recorded this." in amber, then the real time of the run), the white button and "Free. No
+    sign-up." The model is not waiting for a click: micro-qwen3 (8-bit, 1.1 MB, preloaded from the `<head>`) starts loading with the
+    page, and the model writes the opening from a random checked order (`PICKS_ALL`) with the studio defaults, so the
+    button opens exactly that story and the rest of it waits there. The corpus table for the repetition penalty is not
+    loaded: it never fires in two sentences, and `node web/engine/test_landing.mjs` checks that the openings match the
+    studio token for token. While it loads, the card shows only a blinking caret (the candidate row stays hidden until
+    it has candidates); after 1.5 s a dim line under the card says how much of the model has loaded. Typing runs at
+    reading speed; the time named is the model's own. In a background tab, or with reduced motion, the opening appears
+    at once. The recorded opening (dragon, cookie, school, seed 1111, the same as the studio makes) types instead of the model in
+    three cases, each with its own line under the card: on a touch-only device always ("This is a recording. Live,
+    the model writes in the browser on a computer"); on a computer when the first word has not come 3.5 s after the
+    page opened ("the model is still loading, N%", then "The model has loaded"); on a computer when the model fails
+    to start (open the page in a recent Chrome, Firefox or Safari). A recording also switches the final offer to its
+    other heading and lede. The automatic story does not count in
+    `/api/run`: nobody asked for it.
+  - **The board block** (`.lp-chip`) follows the model cards: the guess "if it fits in a tab, where else does it
+    run?" Text on the left, the board picture on the right (above the text on narrow screens), three facts as lines
+    with an amber rule (72 and 38 tokens per second, no internet), a home-project line, the board spec small, and a
+    secondary "Flash a board" button. The board is a bonus, so the block never moves above the models.
+  - **Phones and tablets** (`MQ_TOUCH`: a coarse pointer and no fine one, set in the `<head>` of `index.html` and
+    `studio.html`; an iPad with a trackpad counts as a computer). The home page shows the recording, loads no model,
+    and every white button becomes "Send yourself the link" (the share sheet, or copy where there is none) with "The
+    studio opens on a computer" under the hero button. The studio does not load on them: a stub with the same button
+    keeps the address, so the link sent to oneself opens the same story on a computer. Model pages, Docs and the flash
+    page stay as they are. `mobile.js` stays in the repository for a later phone studio.
+  - **Cards in the order benefit, advantage, feature** (`.gain`, and `.plan-baf` for the model cards): the benefit is
+    the heading, the advantage is the body text, the feature (a number, a function name) is a small dim line under a
+    rule. Technology is the proof of a benefit, never the headline.
+  - Then: what you get (`.lp-gain`, the layer without a technical background), who made it (`.lp-who`: the author
+    line in the passive voice, open source, the counter), the second USP for students and developers (`.lp-usp`: the
+    pain of tutorials about GPT-2, the Qwen4 architecture, the comparison page as proof, the two model cards), make
+    your own model (`.lp-own`: Colab, "Load from computer", the challenge), common questions (`.faq`), the final offer
+    (`.lp-end`). The ESP32-S3 board is one quiet line with a link to `/flash` (`.lp-board`), never part of the promise:
+    the promise is that the model runs in the browser tab. No video on the home page: people took the recording for
+    the live interface.
 - **Terms on site pages:** in a text key, `[[id|word]]` marks a glossary term (`id` from `glossary.js`). The page
   renders it as `a.term`: dotted underline as in the studio, a link to `/docs/glossary/<slug>/`; with a mouse the
   glossary tooltip and `.gloss-more` show first, on a phone a tap opens the article. `localize.mjs` renders the same
@@ -305,7 +346,7 @@ same dark background, glass and type as the studio, with one wide text column.
   olanokhin.com. No second text button and no coffee here: the cup is in the header. First screen: photo left (`.ap-photo`, 180px, above the text on a phone), name, role
   in amber, lede, call. Every author line on the site links here: the name in the home `.author` block
   (`.author-name`), the name in the footer of every site page and the author link in the Docs footer.
-- **Where to start** (`.path-grid`): three ways into the project as cards. Each has a line icon (`.path-ico`,
+- **Where to start** (`.path-grid`, no longer on the home page since December 2026): three ways into the project as cards. Each has a line icon (`.path-ico`,
   amber stroke 1.6, like the logo) and a "You need:" line (`.path-need`) above the button, so the effort reads at a
   glance. No time estimates: they depend on hardware and would not hold.
 - **Buttons on site pages** (`landing.css`): two sizes and two colours, nothing else. Large `.btn-open` / `.btn-ghost`:
@@ -348,3 +389,6 @@ same dark background, glass and type as the studio, with one wide text column.
 - Text that differs per model is written in the HTML for every model (`data-only="q3"` / `"q4"`), never swapped in by script: an inline script in `<head>` sets `html[data-m]` from `?m=`, CSS hides the other model. Without JavaScript all models stay visible, so search engines and AI assistants see every firmware and command. Each model's CLI block starts with a `.flash-for` label (name and version).
   the choice lives in the URL (`?m=q4`), one ESP Web Tools manifest per model (`firmware/manifest.json`,
   `firmware/manifest-q4.json`). Texts that differ by model are dictionary pairs: `key` and `key.q4`.
+- **Site footer** (`.foot-map`), the same on every site page except the German Impressum and Datenschutz: four columns
+  (Try it, Learn, How it was made, Author) that link every standalone page, then the author line and the legal links.
+  A new standalone page goes into this footer, so no page is reachable only from search.

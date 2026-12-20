@@ -63,7 +63,7 @@ for (const [file, page] of Object.entries(PAGES)) {
     html = html.replace(/(<([a-z0-9]+)\b[^>]*\sdata-i18n="([^"]+)"[^>]*>)(<\/\2>)/g, (m, open, tag, key, close) => {
       const v = g(key); if (v == null) return m; n++; return open + terms(esc(v), l) + close;
     });
-    for (const [data, name] of [['data-i18n-title', 'title'], ['data-i18n-ph', 'placeholder'], ['data-i18n-label', 'data-label']]) {
+    for (const [data, name] of [['data-i18n-title', 'title'], ['data-i18n-ph', 'placeholder'], ['data-i18n-label', 'data-label'], ['data-i18n-alt', 'alt']]) {
       html = html.replace(new RegExp(`<[a-z0-9]+\\b[^>]*\\s${data}="([^"]+)"[^>]*>`, 'g'), (m, key) => {
         const v = g(key); if (v == null || new RegExp(`\\s${name}=`).test(m)) return m;
         n++; return m.replace(`${data}="${key}"`, `${data}="${key}" ${name}="${attr(v)}"`);

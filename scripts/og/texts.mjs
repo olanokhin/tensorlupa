@@ -33,7 +33,7 @@ const COPY = {
     studio: ['Watch a language model think', 'A real model writes a story token by token in your browser. Every candidate, head and layer is on screen.'],
     flash: ['Put the model on a microcontroller', 'Flash micro-qwen3 or micro-qwen4-UMoLT onto an ESP32-S3 from your browser. The board writes stories offline.'],
     flashNeed: 'ESP32-S3 N16R8 · a USB data cable · Chrome or Edge',
-    home: ['A magnifying glass for neural networks', 'A real language model runs in your browser.\nSee every word it weighs and picks.'],
+    home: ['LLM visualization on a real model', 'A real model writes a story in your browser.\nSee why it picks every word.'],
     compare: ['Comparison', 'TensorLupa, Transformer Explainer, LLM Visualization and dentro.de/ai side by side: does the model really run, can you give it your own text, can you go back to any token.'],
     model: 'Model', docs: 'Docs', glossary: 'Glossary', models: 'The models',
   },
@@ -41,7 +41,7 @@ const COPY = {
     studio: ['Смотрите, как думает языковая модель', 'Настоящая модель пишет историю по токену прямо в браузере. Каждый кандидат, голова и слой на экране.'],
     flash: ['Модель на микроконтроллере', 'Прошейте micro-qwen3 или micro-qwen4-UMoLT на ESP32-S3 прямо из браузера. Плата пишет истории без интернета.'],
     flashNeed: 'ESP32-S3 N16R8 · USB-кабель с передачей данных · Chrome или Edge',
-    home: ['Лупа для нейросетей', 'Настоящая языковая модель работает в браузере.\nВидно каждое слово, которое она взвешивает и выбирает.'],
+    home: ['Визуализация работы нейросети', 'Настоящая языковая модель пишет историю в вашем браузере.\nВидно, почему она выбирает каждое слово.'],
     compare: ['Сравнение', 'TensorLupa, Transformer Explainer, LLM Visualization и dentro.de/ai рядом: работает ли модель на самом деле, можно ли дать ей свой текст и вернуться к любому токену.'],
     model: 'Модель', docs: 'Документация', glossary: 'Словарь', models: 'Модели',
   },
@@ -54,7 +54,7 @@ function pageCards(D) {
   const out = [];
   for (const l of LANGS) {
     const g = (k) => D[l][k] ?? D.en[k], c = COPY[l];
-    if (l === 'ru') out.push({ key: 'home', lang: l, kind: 'choice', brand: 'TensorLupa', title: c.home[0], sub: c.home[1], url: 'tensorlupa.com/ru', label: g('land.trace.chose'), ...CHOICE });
+    out.push({ key: 'home', lang: l, kind: 'choice', brand: 'TensorLupa', title: c.home[0], sub: c.home[1], url: `tensorlupa.com${l === 'en' ? '' : '/ru'}`, label: g('land.trace.chose'), ...CHOICE });
     out.push({ key: 'studio', lang: l, kind: 'choice', brand: 'TensorLupa', title: c.studio[0], sub: c.studio[1], url: `tensorlupa.com/${l === 'en' ? '' : 'ru/'}studio`, label: g('land.trace.chose'), ...CHOICE });
     out.push({ key: 'flash', lang: l, kind: 'list', brand: 'TensorLupa', title: c.flash[0], sub: c.flash[1], url: `tensorlupa.com/${l === 'en' ? '' : 'ru/'}flash`,
       label: g('flash.pick'), rows: [['micro-qwen3', g('flash.m3.size'), g('flash.m3.what')], ['micro-qwen4-UMoLT', g('flash.m4.size'), g('flash.m4.what')]], foot: c.flashNeed });

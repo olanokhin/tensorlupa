@@ -25,6 +25,10 @@
 // Узкий экран (телефон) получает свою раскладку: mobile.js и правила html.m из mobile.css. Широкий — редактор editor.js.
 // Телефон на боку шире 759, но по высоте тот же телефон: его узнаём по пальцу вместо мыши и малой высоте.
 window.MQ_MOBILE = matchMedia('(max-width: 759px), (pointer: coarse) and (max-height: 520px)').matches;
+// Телефон и планшет (только палец, без мыши и трекпада) студию пока не открывают: модель не грузится, вместо студии
+// просьба открыть ссылку на компьютере (заглушка в конце <body>). То же правило в index.html
+window.MQ_TOUCH = matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches;
+if (window.MQ_TOUCH) document.write('<style>#app { display: none; }</style>');
 if (window.MQ_MOBILE) document.documentElement.classList.add('m');
 </script>
 <link rel="stylesheet" href="editor.css">
@@ -155,6 +159,31 @@ if (window.MQ_MOBILE) document.documentElement.classList.add('m');
 })();
 </script>
 <!-- не рисовать страницу, пока главный модуль не построил каркас (Chrome; в Safari раскладку по умолчанию задаёт CSS) -->
-<script>document.write('<script type="module" src="' + (window.MQ_MOBILE ? 'mobile.js' : 'editor.js') + '" blocking="render"><\/script>');</script>
+<script>
+if (!window.MQ_TOUCH) document.write('<script type="module" src="' + (window.MQ_MOBILE ? 'mobile.js' : 'editor.js') + '" blocking="render"><\/script>');
+else (function () {
+  // заглушка для телефона и планшета: адрес страницы не меняется, поэтому отправленная себе ссылка откроет на
+  // компьютере ту же историю. Стили — сайта (landing.css), стили студии отключаются
+  var D = window.MQ_DICTS || {}, d = D[window.MQ_LANG] || {}, en = D.en || {};
+  function g(k) { return d[k] !== undefined ? d[k] : en[k] !== undefined ? en[k] : k; }
+  document.querySelectorAll('link[href="editor.css"], link[href="mobile.css"]').forEach(function (l) { l.disabled = true; });
+  document.documentElement.classList.remove('m');
+  var css = document.createElement('link'); css.rel = 'stylesheet'; css.href = 'landing.css'; document.head.appendChild(css);
+  var m = document.createElement('main'); m.className = 'stub';
+  m.innerHTML = '<a class="brand" href="' + window.MQ_PREFIX + '"><img src="media/logo.svg" alt="" width="28" height="28"><span>TensorLupa</span></a>' +
+    '<h1></h1><p></p><a class="btn-open" href=""></a><a class="stub-home" href="' + (window.MQ_PREFIX || './') + '"></a>';
+  m.querySelector('h1').textContent = g('stub.h'); m.querySelector('p').textContent = g('stub.p');
+  var btn = m.querySelector('.btn-open'); btn.textContent = g('lp.share'); btn.href = location.href;
+  m.querySelector('.stub-home').textContent = g('stub.home');
+  btn.addEventListener('click', function (ev) {
+    ev.preventDefault();
+    var url = location.href, done = function () { btn.textContent = g('lp.share.copied'); setTimeout(function () { btn.textContent = g('lp.share'); }, 3000); };
+    if (navigator.share) navigator.share({ title: g('lp.share.title'), url: url }).catch(function () {});
+    else if (navigator.clipboard) navigator.clipboard.writeText(url).then(done, function () { window.prompt(g('lp.share'), url); });
+    else window.prompt(g('lp.share'), url);
+  });
+  document.body.appendChild(m);
+})();
+</script>
 </body>
 </html>

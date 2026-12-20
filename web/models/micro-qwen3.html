@@ -138,20 +138,46 @@
   </section>
 </main>
 
-<footer class="foot">
-  <p><span data-i18n="land.by.pre"></span><a href="author" data-local data-i18n="author.h1"></a><span data-i18n="land.by.post"></span></p>
-  <nav>
-    <a href="https://github.com/olanokhin/tensorlupa" rel="noopener">GitHub</a>
-    <a href="https://www.linkedin.com/in/olanokhin/" rel="noopener">LinkedIn</a>
-    <a href="https://huggingface.co/olanokhin" rel="noopener">Hugging Face</a>
-    <a href="https://olanokhin.com" rel="noopener">olanokhin.com</a>
-  </nav>
-  <nav class="foot-legal">
-    <a href="impressum" data-i18n="foot.imprint"></a>
-    <a href="datenschutz#en" data-i18n="foot.privacy"></a>
-    <a href="contact" data-local data-i18n="foot.contact"></a>
-    <a href="support" data-local data-i18n="foot.support"></a>
-  </nav>
+<footer class="foot foot-map">
+  <!-- карта сайта: одна на всех страницах сайта (кроме немецких Impressum и Datenschutz), чтобы с любой страницы был
+       путь на все остальные -->
+  <div class="foot-cols">
+    <nav class="foot-col">
+      <p class="foot-h" data-i18n="foot.h.try"></p>
+      <a href="studio" data-local data-i18n="foot.studio"></a>
+      <a href="models/micro-qwen3" data-local>micro-qwen3</a>
+      <a href="models/micro-qwen4-umolt" data-local>micro-qwen4-UMoLT</a>
+      <a href="flash" data-local data-i18n="foot.flash"></a>
+    </nav>
+    <nav class="foot-col">
+      <p class="foot-h" data-i18n="foot.h.learn"></p>
+      <a href="docs/" data-local>Docs</a>
+      <a href="docs/how-a-language-model-works/" data-local data-i18n="foot.how"></a>
+      <a href="llm-visualization-tools" data-local data-i18n="home.faq.compare"></a>
+    </nav>
+    <nav class="foot-col">
+      <p class="foot-h" data-i18n="foot.h.made"></p>
+      <a href="docs/model/how-it-was-made/" data-local>micro-qwen3</a>
+      <a href="docs/model/how-micro-qwen4-was-made/" data-local>micro-qwen4-UMoLT</a>
+      <a href="https://github.com/olanokhin/tensorlupa" rel="noopener">GitHub</a>
+      <a href="https://huggingface.co/olanokhin" rel="noopener">Hugging Face</a>
+    </nav>
+    <nav class="foot-col">
+      <p class="foot-h" data-i18n="foot.h.author"></p>
+      <a href="author" data-local data-i18n="foot.about"></a>
+      <a href="support" data-local data-i18n="foot.support"></a>
+      <a href="contact" data-local data-i18n="foot.contact"></a>
+      <a href="https://www.linkedin.com/in/olanokhin/" rel="noopener">LinkedIn</a>
+      <a href="https://olanokhin.com" rel="noopener">olanokhin.com</a>
+    </nav>
+  </div>
+  <div class="foot-base">
+    <p><span data-i18n="land.by.pre"></span><a href="author" data-local data-i18n="author.h1"></a><span data-i18n="land.by.post"></span></p>
+    <nav class="foot-legal">
+      <a href="impressum" data-i18n="foot.imprint"></a>
+      <a href="datenschutz#en" data-i18n="foot.privacy"></a>
+    </nav>
+  </div>
 </footer>
 
 <script>

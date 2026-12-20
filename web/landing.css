@@ -484,3 +484,113 @@ html[data-m="q3"] [data-only="q4"], html[data-m="q4"] [data-only="q3"], html[dat
   .tools-table .tc-archs { justify-self: end; max-width: 200px; text-align: right; }
   .tools-page .tools-table .tc-note { grid-area: note; margin-top: 0; font-size: 13.5px; }
 }
+
+/* ---------------------------------------------------------------- главная, волна P0b (2026-12)
+   Первый экран: сверху заголовок и лид, под ними живая панель (история слева, кандидаты и слова справа), под панелью
+   строка статуса, которая после последнего слова становится раскрытием, и белая кнопка в студию. */
+.lp-hero { display: flex; flex-direction: column; align-items: center; gap: 0; text-align: center; padding-top: 44px; padding-bottom: 48px; }
+.lp-hero h1 { max-width: 27ch; font-size: clamp(32px, 3.9vw, 50px); }
+.lp-hero .lede { margin-top: 18px; max-width: 36em; font-size: 18px; }
+/* одна вещь, которую запоминают: фраза, которую модель пишет у вас на глазах. Начало истории, два предложения;
+   продолжение ждёт в студии. Под фразой кандидаты выбранного слова одной строкой */
+.lp-live { margin: 36px 0 0; width: min(100%, 780px); padding: 28px 32px 22px; text-align: left; border-radius: var(--r-surface);
+  background: var(--glass); -webkit-backdrop-filter: blur(18px) saturate(160%); backdrop-filter: blur(18px) saturate(160%);
+  box-shadow: inset 0 0 0 1px var(--rim), 0 24px 60px rgba(0, 0, 0, 0.35); }
+.lp-live .trace-text { margin: 0; min-height: calc(3 * 1.65em); font: 22px/1.65 var(--mono); }
+.lp-cands { margin-top: 18px; padding-top: 14px; border-top: 1px solid rgba(255, 255, 255, 0.08); display: flex; align-items: center; gap: 8px 18px; flex-wrap: wrap; }
+.lp-cands .tc-label { margin: 0; }
+/* пока модель грузится, подписи без кандидатов не видно: окно пустое, только курсор */
+.lp-cands:has(.tc-list:empty) { visibility: hidden; }
+.lp-cands .tc-list { display: flex; flex-wrap: wrap; gap: 8px; }
+/* кандидат — одна плашка: слово и процент внутри, а полоса вероятности стала заливкой самой плашки
+   (янтарь — выбранное слово, лиловый — остальные, как в студии). Отдельных линий под словами нет */
+.lp-cands .tc-list li { position: relative; display: flex; align-items: baseline; gap: 8px; padding: 5px 10px 5px 9px; overflow: hidden;
+  border-radius: var(--r-chip); background: rgba(255, 255, 255, 0.04); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.07); }
+.lp-cands .tc-bar { position: absolute; inset: 0; height: auto; border-radius: 0; background: none; }
+.lp-cands .tc-bar i { border-radius: 0; background: rgba(169, 140, 240, 0.22); }
+.lp-cands .picked .tc-bar i { background: rgba(242, 179, 61, 0.30); }
+.lp-cands .tc-list code, .lp-cands .p { position: relative; }
+.lp-cands .tc-list code { font-size: 14px; color: var(--ink-1); overflow: visible; }
+.lp-cands .picked code { color: var(--amber); }
+.lp-cands .p { font: 12.5px var(--mono); color: var(--ink-3); text-align: left; }
+.lp-cands .picked .p { color: var(--ink-2); }
+.lp-status { margin-top: 22px; min-height: 1.6em; max-width: 46em; font-size: 16px; color: var(--ink-2); }
+.lp-status b { color: var(--amber); font-weight: 650; }
+.lp-status.loading { color: var(--ink-3); font-size: 14px; }
+.lp-status b[hidden] { display: none; }
+.lp-status.shown { animation: lp-in 0.5s ease both; }
+@keyframes lp-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+.lp-hero .btn-open { margin-top: 18px; }
+.lp-hero .cta-note { margin-top: 12px; max-width: none; }
+
+/* карточки «польза → преимущество → функция»: польза крупно, преимущество обычным текстом, функция мелко и приглушённо */
+.gain-grid { margin-top: 28px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+.gain { padding: 22px 24px; border-radius: var(--r-surface); background: var(--glass); box-shadow: inset 0 0 0 1px var(--rim); display: flex; flex-direction: column; }
+.gain h3 { font-size: 20px; line-height: 1.25; margin-bottom: 10px; }
+.gain-a { color: var(--ink-2); font-size: 16px; flex: 1; }
+.gain-f { margin-top: 14px; padding-top: 12px; border-top: 1px solid rgba(255, 255, 255, 0.08); font-size: 13.5px; color: var(--ink-3); }
+.gain-cta { margin-top: 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.gain-cta .chain-link { margin-top: 0; font-size: 14px; }
+.lp-more { display: inline-block; margin-top: 20px; }
+.lp-who .section-lede + .section-lede { margin-top: 10px; }
+.lp-who .counters { padding: 28px 0 8px; }
+.lp-who .author-links { margin-top: 16px; }
+.lp-proof { margin-top: 14px; font-size: 15px; color: var(--ink-3); max-width: 46em; }
+.lp-proof .chain-link { margin-top: 0; font-size: 15px; }
+/* карточки моделей в том же порядке: польза вместо размера, преимущество, функция (размер внутри), кнопки */
+.plan-baf { grid-template-rows: repeat(5, auto); }
+.plan-baf .plan { grid-row: span 5; }
+.plan-b { margin: 10px 0 14px; font-size: 21px; line-height: 1.3; font-weight: 650; letter-spacing: -0.01em; color: var(--ink-1); }
+.plan-f { font-size: 14px; color: var(--ink-3); }
+.lp-compare { margin-top: 28px; font-size: 16px; }
+.lp-end h2 { font-size: clamp(30px, 3.4vw, 40px); }
+
+@media (max-width: 960px) {
+  .gain-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 759px) { .plan-baf .plan { grid-row: auto; } }
+@media (max-width: 699px) {
+  .lp-hero { padding-top: 24px; padding-bottom: 36px; }
+  .lp-hero h1 { font-size: 29px; line-height: 1.12; }
+  .lp-hero .lede { margin-top: 12px; font-size: 16px; }
+  .lp-live { margin-top: 24px; padding: 18px 16px 14px; }
+  .lp-live .trace-text { font-size: 16px; min-height: calc(4 * 1.65em); }
+  .lp-cands .tc-label { flex-basis: 100%; }
+  .lp-status { margin-top: 16px; font-size: 15px; }
+  .lp-hero .btn-open { white-space: normal; height: auto; min-height: 44px; padding: 10px 20px; line-height: 1.25; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lp-status.shown { animation: none; }
+}
+
+/* студия на телефоне и планшете: заглушка «откройте на компьютере» (studio.html, MQ_TOUCH) */
+.stub { min-height: 100svh; max-width: 520px; margin: 0 auto; padding: 32px 24px 48px; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 18px; }
+.stub .brand { display: flex; align-items: center; gap: 10px; color: var(--ink-1); font-weight: 650; font-size: 17px; text-decoration: none; margin-bottom: 18px; }
+.stub h1 { margin: 0; font-size: 30px; line-height: 1.15; letter-spacing: -0.02em; }
+.stub p { margin: 0; font-size: 17px; line-height: 1.55; color: var(--ink-2); }
+.stub .btn-open { margin-top: 8px; white-space: normal; height: auto; min-height: 48px; }
+.stub-home { color: var(--ink-3); font-size: 15px; }
+
+/* подвал-карта сайта: четыре колонки ссылок, ниже строка автора и юридические страницы */
+.foot-map { display: block; padding-top: 48px; }
+.foot-cols { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 28px 24px; }
+.foot-col { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
+.foot-map .foot-col { flex-wrap: nowrap; }
+.foot-h { margin: 0 0 2px; font-size: 13px; font-weight: 600; color: var(--ink-3); }
+.foot-col a { font-size: 14.5px; }
+.foot-base { margin-top: 40px; padding-top: 20px; border-top: 1px solid rgba(255, 255, 255, 0.06); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px 24px; }
+.foot-base p { margin: 0; }
+.foot-map .foot-base .foot-legal { flex-basis: auto; }
+@media (max-width: 759px) { .foot-cols { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* плата: текст слева, картинка справа; три факта строками с янтарной цифрой */
+.lp-chip { display: grid; grid-template-columns: minmax(0, 1fr) 460px; gap: 48px; align-items: center; }
+.lp-chip-facts { list-style: none; margin: 24px 0 0; padding: 0; display: grid; gap: 14px; }
+.lp-chip-facts li { display: grid; gap: 2px; padding-left: 14px; border-left: 2px solid rgba(242, 179, 61, 0.55); }
+.lp-chip-facts b { font-size: 19px; font-weight: 650; color: var(--ink-1); }
+.lp-chip-facts span { font-size: 15px; color: var(--ink-2); }
+.lp-chip-use { margin-top: 22px; max-width: 38em; font-size: 16px; color: var(--ink-2); }
+.lp-chip .gain-f { margin-top: 10px; max-width: 38em; }
+.lp-chip .btn-ghost { margin-top: 22px; }
+.lp-chip-img { width: 100%; height: auto; border-radius: var(--r-surface); box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45); }
+@media (max-width: 899px) { .lp-chip { grid-template-columns: 1fr; gap: 28px; } .lp-chip-img { max-width: 520px; order: -1; } }
