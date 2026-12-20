@@ -957,6 +957,7 @@
   'foot.privacy': 'Privacy',
   'foot.contact': 'Contact',
   'foot.support': 'Support',
+  'lang.code': 'EN',   // код языка у глобуса в шапке: в HTML сразу, чтобы иконки не сдвигались после загрузки
   'foot.h.try': 'Try it',
   'foot.h.learn': 'Learn',
   'foot.h.made': 'How it was made',
