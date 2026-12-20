@@ -60,7 +60,10 @@ function area(a) {
   if (a.closest('footer, .foot')) return 'footer';
   if (a.closest('.trace')) return 'trace';
   if (a.closest('.film-link')) return 'film';
-  if (a.closest('.cta-end')) return 'end';
+  if (a.closest('.cta-end, .lp-end')) return 'end';
+  // блоки главной (index.html): у каждого своя метка, чтобы вторую и последнюю белые кнопки и ссылки блоков различать
+  const lp = a.closest('.lp-gain, .lp-who, .lp-usp, .lp-chip, .lp-own');
+  if (lp) return lp.className.match(/lp-(gain|who|usp|chip|own)/)[1];
   const plan = a.closest('.plan');
   if (plan) return /qwen4/i.test(plan.textContent) ? 'plan-q4' : 'plan-q3';
   if (a.closest('.path')) return 'path';
@@ -76,6 +79,7 @@ function area(a) {
 export function trackClicks(page) {
   const on = (ev) => {
     const a = ev.target.closest && ev.target.closest('a[href]'); if (!a) return;
+    if (a.hasAttribute('data-share')) return;   // на телефоне белая кнопка не ведёт в студию, а отправляет ссылку: share_do
     const to = target(a.href); if (!to) return;
     track('click', { page, from: area(a), to });
   };

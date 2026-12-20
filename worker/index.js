@@ -60,7 +60,8 @@ export const EV = {
   s_story: ['tour', 'how', 'model'],      // первая история за открытие: своя (own) или сама (auto: по ссылке, в туре)
   s_explore: ['tour', 'how'],             // первый раз потрогали разбор: токен, перемотка, ползунок
   s_docs: ['tour', 'from'],               // открыли статью Docs из студии
-  share_open: ['tour'], share_do: ['how'],
+  share_open: ['tour'], share_do: ['how', 'page'],   // page=home: «Отправить себе ссылку» на главной с телефона
+  l_story: ['how'],                       // главная: история первого экрана, live или запись (rec-slow, rec-fail, rec-touch)
   s_local: [],                            // в студию загрузили свою модель
   s_model: ['to'], s_mode: ['to'], s_view: ['v'],
   flash_pick: ['m'], flash_connect: ['m'], flash_done: ['m'],
@@ -134,8 +135,10 @@ function statsHtml(days, rows) {
     split('Тур: на каком шаге вышли', 'tour_end', 'n', (t) => t.done !== '1'),
     split('Тур: задание шага выполнено', 'tour_act', 'n'), split('Тур: модель', 'tour_step', 'model', (t) => t.n === 'what'),
     tourTable,
-    funnel('Поделиться', [['своя история', sum('s_story', own)], ['открыли «Поделиться»', sum('share_open')], ['поделились', sum('share_do')]], `Пришли по присланной ссылке: ${sum('s_open', (t) => t.via === 'link')}.`),
-    split('Поделиться: как', 'share_do', 'how'),
+    split('Главная: история первого экрана', 'l_story', 'how'),
+    split('Главная: «Отправить себе ссылку»', 'share_do', 'how', (t) => t.page === 'home'),
+    funnel('Поделиться', [['своя история', sum('s_story', own)], ['открыли «Поделиться»', sum('share_open')], ['поделились', sum('share_do', (t) => !t.page)]], `Пришли по присланной ссылке: ${sum('s_open', (t) => t.via === 'link')}.`),
+    split('Поделиться: как', 'share_do', 'how', (t) => !t.page),
     funnel('Своя модель', [['открыли блокнот Colab', click((t) => t.to === 'colab')], ['загрузили свою модель в студию', sum('s_local')]]),
     split('Colab: откуда', 'click', 'page', (t) => t.to === 'colab'),
     funnel('Docs', [['открыли Docs', sum('view', (t) => t.page === 'docs')], ['из Docs в студию', click((t) => t.page === 'docs' && toStudio(t))]]),

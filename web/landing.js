@@ -6,6 +6,7 @@
 const TRACE3 = [["Once",[["Once",1],["One",0],["The",0],["Lily",0]]],[" upon",[[" upon",1],[" there",0],[",",0],[" a",0]]],[" a",[[" a",1],[" time",0],[" the",0],[" an",0]]],[" time",[[" time",1],[" little",0],[" while",0],[" long",0]]],[",",[[",",0.966],[" there",0.034],[" in",0],[" a",0]]],[" there",[[" there",1],[" in",0],[" a",0],[" two",0]]],[" was",[[" was",1],[" were",0],[" lived",0],[" be",0]]],[" a",[[" a",1],[" an",0],[" two",0],[" another",0]]],[" little",[[" little",0.812],[" big",0.099],[" boy",0.061],[" school",0.029]]],[" girl",[[" girl",0.694],[" boy",0.306],[" school",0],[" duck",0]]],[" named",[[" named",1],[" called",0],[".",0],[" who",0]]],[" Lily",[[" Lily",1],[" Lucy",0],[" Sue",0],[" Sarah",0]]],[".",[[".",1],[" who",0],[" and",0],[".\n",0]]],[" She",[[" She",0.962],[" Lily",0.038],[" One",0],[" They",0]]],[" loved",[[" loved",1],[" had",0],[" was",0],[" liked",0]]],[" to",[[" to",1],[" playing",0],[" cookies",0],[" going",0]]],[" play",[[" play",0.707],[" eat",0.15],[" read",0.142],[" draw",0]]],[" with",[[" with",0.789],[" in",0.139],[" outside",0.072],[" at",0]]],[" her",[[" her",1],[" cookies",0],[" toys",0],[" cookie",0]]],[" toys",[[" toys",1],[" dolls",0],[" friends",0],[" toy",0]]],[" and",[[" and",0.968],[",",0.032],[".",0],[" in",0]]],[" eat",[[" eat",0.471],[" read",0.332],[" run",0.098],[" her",0.061]]],[" cookies",[[" cookies",0.363],[" snacks",0.286],[" yummy",0.184],[" candy",0.132]]],[".",[[".",1],[" with",0],[".\n",0],[",",0]]],[" One",[[" One",1],[" But",0],[" Her",0],[" She",0]]],[" day",[[" day",1],[" sunny",0],[" night",0],[" morning",0]]],[",",[[",",1],[" she",0],[" her",0],[" Lily",0]]],[" she",[[" she",0.514],[" Lily",0.435],[" her",0.051],[" while",0]]],[" went",[[" went",0.771],[" saw",0.136],[" was",0.054],[" found",0.039]]],[" to",[[" to",0.974],[" outside",0.026],[" for",0],[" on",0]]],[" school",[[" school",0.717],[" the",0.283],[" her",0],[" a",0]]],[" and",[[" and",0.603],[" with",0.298],[" to",0.1],[" because",0]]],[" saw",[[" saw",0.955],[" found",0.045],[" played",0],[" met",0]]],[" a",[[" a",0.748],[" her",0.252],[" an",0],[" many",0]]],[" dragon",[[" dragon",0.782],[" big",0.218],[" cookie",0],[" little",0]]],[".",[[".",0.494],[" on",0.381],[" in",0.125],[" with",0]]],[" The",[[" The",0.769],[" She",0.148],[" It",0.084],[" Her",0]]],[" dragon",[[" dragon",1],[" princess",0],[" knight",0],[" story",0]]],[" was",[[" was",1],[" said",0],[" had",0],[" looked",0]]],[" big",[[" very",0.456],[" big",0.39],[" scared",0.079],[" a",0.036]]]];
 // micro-qwen4-UMoLT: первые 40 токенов истории seed 278 (dragon, cookie, school), 8 бит, правила студии по умолчанию для этой модели.
 const TRACE4 = [["One",[["Once",0.872],["One",0.128],["The",0],["It",0]]],[" day",[[" day",1],[" morning",0],[" night",0],[" S",0]]],[",",[[",",1],[" a",0],[" there",0],[" in",0]]],[" a",[[" a",0.976],[" there",0.024],[" Mommy",0],[" it",0]]],[" little",[[" little",0.521],[" boy",0.409],[" big",0.046],[" girl",0.024]]],[" boy",[[" boy",0.799],[" girl",0.201],[" dragon",0],[" bird",0]]],[" named",[[" named",0.954],[" was",0.046],[" went",0],[" and",0]]],[" Tim",[[" Tim",1],[" Timmy",0],[" Tom",0],[" Jack",0]]],[" went",[[" went",0.964],[" was",0.036],[" had",0],[" wanted",0]]],[" to",[[" to",1],[" with",0],[" for",0],[" outside",0]]],[" school",[[" school",1],[" the",0],[" his",0],[" a",0]]],[".",[[".",1],[" with",0],[" for",0],[" and",0]]],[" He",[[" He",0.95],[" It",0.028],[" At",0.022],[" The",0]]],[" was",[[" was",0.841],[" had",0.109],[" saw",0.05],[" liked",0]]],[" very",[[" very",0.919],[" a",0.056],[" excited",0.025],[" happy",0]]],[" excited",[[" excited",0.532],[" happy",0.267],[" hungry",0.187],[" tired",0.015]]],[" because",[[" because",0.517],[" to",0.458],[".",0.025],[" for",0]]],[" he",[[" he",0.825],[" today",0.072],[" it",0.053],[" his",0.05]]],[" had",[[" had",0.651],[" was",0.156],[" loved",0.1],[" knew",0.077]]],[" a",[[" a",0.794],[" never",0.206],[" to",0],[" his",0]]],[" cookie",[[" cookie",0.908],[" big",0.053],[" new",0.039],[" fun",0]]],[" in",[[" in",1],[".",0],[" for",0],[" to",0]]],[" his",[[" his",1],[" the",0],[" her",0],[" front",0]]],[" bag",[[" bag",0.829],[" hand",0.132],[" pocket",0.039],[" back",0]]],[".",[[".",1],[".\n",0],["!",0],[" to",0]]],[" Tim",[[" He",0.499],[" The",0.319],[" Tim",0.138],[" It",0.044]]],[" loved",[[" loved",0.66],[" wanted",0.192],[" was",0.074],["'s",0.059]]],[" cookies",[[" cookies",1],[" cookie",0],[" his",0],[" the",0]]],[".",[[",",0.586],[".",0.141],[" because",0.068],[" and",0.066]]],[" He",[[" He",0.918],[" They",0.052],[" It",0.03],[" The",0]]],[" was",[[" wanted",0.187],[" knew",0.183],[" could",0.182],[" was",0.12]]],[" ready",[[" a",0.251],[" also",0.168],[" happy",0.096],[" ready",0.095]]],[" to",[[" to",1],[" for",0],[" and",0],[" the",0]]],[" eat",[[" eat",1],[" share",0],[" go",0],[" take",0]]],[" it",[[" it",0.71],[" them",0.29],[" the",0],[" one",0]]],[".\n",[[".\n",0.473],[" at",0.198],[" after",0.131],[".",0.127]]],["At",[["At",0.899],["In",0.069],["When",0.032],["Tim",0]]],[" school",[[" school",0.919],[" the",0.032],[" home",0.026],[" lunch",0.023]]],[",",[[",",1],[" was",0],[" Tim",0],[" the",0]]],[" Tim",[[" Tim",1],[" the",0],[" he",0],[" there",0]]]];
+import { track } from './track.js';
 const LIVE = document.querySelector('.lp-live');
 const TRACE = document.querySelector('.trace[data-model="q4"]') ? TRACE4 : TRACE3;
 
@@ -109,9 +110,10 @@ async function shareLink(ev) {
   ev.preventDefault();
   const a = ev.currentTarget, url = new URL(a.getAttribute('href'), document.baseURI).href;
   if (navigator.share) {
-    try { await navigator.share({ title: t('lp.share.title'), url }); return; } catch (e) { if (e.name === 'AbortError') return; }
+    try { await navigator.share({ title: t('lp.share.title'), url }); track('share_do', { how: 'native', page: 'home' }); return; } catch (e) { if (e.name === 'AbortError') return; }
   }
-  try { await navigator.clipboard.writeText(url); } catch { window.prompt(t('lp.share'), url); return; }
+  try { await navigator.clipboard.writeText(url); } catch { track('share_do', { how: 'prompt', page: 'home' }); window.prompt(t('lp.share'), url); return; }
+  track('share_do', { how: 'copy', page: 'home' });
   a.textContent = t('lp.share.copied');
   clearTimeout(a._back); a._back = setTimeout(() => { a.textContent = t('lp.share'); }, 3000);
 }
@@ -126,8 +128,10 @@ async function live() {
   };
   // запись вместо модели; text — строка под окном после печати (функция: она может смениться, пока идёт печать)
   let recording = false, recDone = false;
-  const record = (text) => {
-    recording = true;
+  // l_story: какую историю увидел посетитель первого экрана, один раз за открытие
+  const story = (how) => track('l_story', { how }, 'l_story');
+  const record = (text, how) => {
+    recording = true; story(how);
     link(...REC);
     $('lp-end-h').textContent = t('lp.end.h.alt'); $('lp-end-p').textContent = t('lp.end.p.alt');
     status.classList.remove('loading'); revealP.textContent = '';
@@ -135,9 +139,9 @@ async function live() {
   };
 
   if (window.MQ_TOUCH) {
-    document.querySelectorAll('a[data-story]').forEach((a) => { a.textContent = t('lp.share'); a.addEventListener('click', shareLink); });
+    document.querySelectorAll('a[data-story]').forEach((a) => { a.textContent = t('lp.share'); a.setAttribute('data-share', ''); a.addEventListener('click', shareLink); });
     document.querySelector('.lp-hero .cta-note').textContent = t('lp.share.note');
-    record(() => t('lp.rec.touch'));
+    record(() => t('lp.rec.touch'), 'rec-touch');
     return;
   }
 
@@ -153,7 +157,7 @@ async function live() {
     else if (status.classList.contains('loading')) revealP.textContent = t('lp.loading').replace('{p}', got);
   };
   const slow = setTimeout(() => { if (!recording) { status.classList.add('loading'); progress(); } }, 1500);
-  const late = setTimeout(() => record(recText), Math.max(0, 3500 - performance.now()));
+  const late = setTimeout(() => record(recText, 'rec-slow'), Math.max(0, 3500 - performance.now()));
   const stop = () => { clearTimeout(slow); clearTimeout(late); };
 
   let trace, ms;
@@ -177,12 +181,13 @@ async function live() {
   } catch (e) {
     console.warn('landing: the model did not start, showing the recording', e);
     stop(); failed = true;
-    if (recording) progress(); else record(recText);
+    if (recording) progress(); else record(recText, 'rec-fail');
     return;
   }
   stop();
   if (recording) { ready = true; progress(); return; }
   if (status.classList.contains('loading')) { status.classList.remove('loading'); revealP.textContent = ''; }
+  story('live');
   play(trace, { onDone: () => show(true, t('lp.reveal.p').replace('{s}', secs(ms))) });
 }
 
