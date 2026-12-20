@@ -556,6 +556,12 @@ html[data-m="q3"] [data-only="q4"], html[data-m="q4"] [data-only="q3"], html[dat
   .lp-live { margin-top: 24px; padding: 18px 16px 14px; }
   .lp-live .trace-text { font-size: 16px; min-height: calc(4 * 1.65em); }
   .lp-cands .tc-label { flex-basis: 100%; }
+  /* кандидаты сеткой 2×2: четыре плашки одной ширины, всегда два ряда, поэтому карточка не прыгает по высоте,
+     когда слово длинное; слишком длинное слово обрезается многоточием, процент остаётся виден */
+  .lp-cands .tc-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; gap: 8px; }
+  .lp-cands .tc-list li { justify-content: space-between; min-width: 0; }
+  .lp-cands .tc-list code { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .lp-cands .p { flex: none; }
   .lp-status { margin-top: 16px; font-size: 15px; }
   .lp-hero .btn-open { white-space: normal; height: auto; min-height: 44px; padding: 10px 20px; line-height: 1.25; }
 }

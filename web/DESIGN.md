@@ -294,7 +294,7 @@ same dark background, glass and type as the studio, with one wide text column.
   - **First screen** (`.lp-hero`): one centred column with as little text as possible. The H1 carries the target
     query ("LLM visualization", «визуализация работы нейросети»), one line of lede, then the one thing people
     remember: the live card (`.lp-live`) where the model writes the opening of a story, two sentences in a large mono
-    type, with the candidates of the chosen word in one row under a rule (`.lp-cands`: one chip per word, its fill is the probability, amber for the chosen word, lilac for the rest). Then one line of reveal
+    type, with the candidates of the chosen word in one row under a rule (`.lp-cands`: one chip per word, its fill is the probability, amber for the chosen word, lilac for the rest); on narrow screens the four chips form a fixed 2×2 grid, and the card reserves the height of the whole opening before typing, so nothing jumps. Then one line of reveal
     (`.lp-status`: "Nobody recorded this." in amber, then the real time of the run), the white button and "Free. No
     sign-up." The model is not waiting for a click: micro-qwen3 (8-bit, 1.1 MB, preloaded from the `<head>`) starts loading with the
     page, and the model writes the opening from a random checked order (`PICKS_ALL`) with the studio defaults, so the

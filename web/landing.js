@@ -47,7 +47,10 @@ function play(trace, { onDone = null, fast = false } = {}) {
   cur = { trace, spans: trace.map(([tok], i) => {
     const s = document.createElement('span'); s.className = 'tok'; s.textContent = inText(tok); s.dataset.i = i; s.tabIndex = -1; return s;
   }) };
-  box.classList.remove('done'); box.replaceChildren();
+  box.classList.remove('done');
+  // главная: окно заранее занимает высоту всего текста, поэтому карточка не растёт, пока слова печатаются
+  if (LIVE) { box.style.minHeight = ''; box.replaceChildren(...cur.spans); box.style.minHeight = box.offsetHeight + 'px'; }
+  box.replaceChildren();
   const done = () => { finish(); if (onDone) onDone(); };
   if (reduce) { done(); return; }
   typing = true;
